@@ -11,9 +11,9 @@ export function OutfitCollage({ products }: OutfitCollageProps) {
   const drawnGarments = useDrawnGarments(products);
 
   return (
-    <Box className="flex size-full items-center">
+    <Box className="flex size-full justify-center overflow-hidden">
       <Box
-        className="relative isolate w-full"
+        className="relative isolate h-full shrink-0"
         style={{ aspectRatio: `${CANVAS_SIZE.width} / ${CANVAS_SIZE.height}` }}
       >
         {drawnGarments.map((drawn) => (

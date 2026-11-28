@@ -80,7 +80,11 @@ export const CollectionCardSize = {
 } as const;
 
 // An outfit card's width and image height (`w-outfit`, `h-outfit`), from Figma.
-export const OutfitCardSize = { width: "240px", imageHeight: "300px" } as const;
+export const OutfitCardSize = {
+  width: "240px",
+  imageHeight: "300px",
+  large: { width: "400px", imageHeight: "500px" },
+} as const;
 
 // The home hero's height and the photo's width (`h-hero`, `w-hero-photo`), from Figma.
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;

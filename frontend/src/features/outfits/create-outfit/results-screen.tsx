@@ -161,7 +161,7 @@ export function ResultsScreen({
               leadingIcon={ArrowLeftIcon}
               onClick={() => setSelectedIndex(null)}
             />
-            <Box className="flex h-outfit w-outfit items-center bg-surface">
+            <Box className="h-outfit-lg w-outfit-lg bg-surface">
               <OutfitCollage products={outfitPieces(selected)} />
             </Box>
             <Button
