@@ -19,6 +19,7 @@ import {
   Text,
   useToast,
 } from "@/design-system";
+import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
@@ -82,12 +83,15 @@ export function ResultsScreen({
         title={occasion}
         logoTo="/"
         actions={
-          <Button
-            label="Occasion details"
-            variant="secondary"
-            size="sm"
-            onClick={() => setDetailsOpen(true)}
-          />
+          <>
+            <Button
+              label="Occasion details"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDetailsOpen(true)}
+            />
+            <ExitFlowButton onExit={() => void navigate({ to: "/profile/outfits" })} />
+          </>
         }
       />
       <Modal

@@ -43,22 +43,29 @@ import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 /** The occasion questions, with an X on every step that leaves the flow. */
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
+  const [step, setStep] = useState<Step>("intro");
 
   return (
     <>
-      <OccasionSteps />
+      <OccasionSteps step={step} setStep={setStep} />
       {/* No z-index: it stacks after the steps but before the modals, which portal to the end of
-          the body and so still cover it. */}
-      <ExitFlowButton
-        onExit={() => void navigate({ to: "/profile/outfits" })}
-        className="fixed right-lg top-lg"
-      />
+          the body and so still cover it. The results screen has a header, so its X sits there. */}
+      {step !== "results" && (
+        <ExitFlowButton
+          onExit={() => void navigate({ to: "/profile/outfits" })}
+          className="fixed right-lg top-lg"
+        />
+      )}
     </>
   );
 }
 
-function OccasionSteps() {
-  const [step, setStep] = useState<Step>("intro");
+type OccasionStepsProps = {
+  step: Step;
+  setStep: (step: Step) => void;
+};
+
+function OccasionSteps({ step, setStep }: OccasionStepsProps) {
   // Set by the Edit buttons on Review and in Occasion Details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
