@@ -85,7 +85,7 @@ export function ResultsScreen({
         actions={
           <>
             <Button
-              label="Occasion details"
+              label="Event details"
               variant="secondary"
               size="sm"
               onClick={() => setDetailsOpen(true)}
@@ -97,12 +97,9 @@ export function ResultsScreen({
       <Modal
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
-        title="Occasion Details"
+        title="Event details"
         dismissible
-        actions={[
-          { label: "Cancel", variant: "ghost", onClick: () => setDetailsOpen(false) },
-          { label: "Confirm", variant: "primary", onClick: () => setDetailsOpen(false) },
-        ]}
+        actions={[]}
       >
         <AnswerList
           occasion={occasion}

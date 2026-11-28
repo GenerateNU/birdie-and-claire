@@ -66,7 +66,7 @@ type OccasionStepsProps = {
 };
 
 function OccasionSteps({ step, setStep }: OccasionStepsProps) {
-  // Set by the Edit buttons on Review and in Occasion Details, so Next or Back on the edited step
+  // Set by the Edit buttons on Review and in Event details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
   const [cardOccasion, setCardOccasion] = useState<string | null>(null);
