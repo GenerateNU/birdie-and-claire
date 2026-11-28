@@ -130,7 +130,10 @@ export function ResultsScreen({
                   onClick={() => save("view")}
                 />
               ))}
-            <ExitFlowButton onExit={() => void navigate({ to: "/profile/outfits" })} />
+            <ExitFlowButton
+              onExit={() => void navigate({ to: "/profile/outfits" })}
+              disabled={saveMutation.isPending}
+            />
           </>
         }
       />
@@ -144,6 +147,7 @@ export function ResultsScreen({
         actions={[]}
       >
         <AnswerList
+          disabled={saveMutation.isPending}
           occasion={occasion}
           weatherSummary={weatherSummary}
           vibe={vibe}
@@ -167,7 +171,7 @@ export function ResultsScreen({
             <Button
               label="Customize"
               variant="secondary"
-              className="w-outfit"
+              className="w-outfit-lg"
               disabled={saveMutation.isPending}
               onClick={() =>
                 savedId

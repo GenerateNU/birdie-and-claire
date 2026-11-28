@@ -6,11 +6,12 @@ import { IconButton, Modal } from "@/design-system";
 type ExitFlowButtonProps = {
   /** Runs once the user confirms, and does the leaving. */
   onExit: () => void;
+  disabled?: boolean;
   className?: string;
 };
 
 /** The X out of a full-screen flow, which asks before leaving. */
-export function ExitFlowButton({ onExit, className }: ExitFlowButtonProps) {
+export function ExitFlowButton({ onExit, disabled, className }: ExitFlowButtonProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -20,6 +21,7 @@ export function ExitFlowButton({ onExit, className }: ExitFlowButtonProps) {
         label="Exit"
         variant="ghost"
         onClick={() => setConfirming(true)}
+        disabled={disabled}
         className={className}
       />
       <Modal

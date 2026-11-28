@@ -79,7 +79,8 @@ export const CollectionCardSize = {
   mainWidth: "208px",
 } as const;
 
-// An outfit card's width and image height (`w-outfit`, `h-outfit`), from Figma.
+// An outfit card's width and image height (`w-outfit`, `h-outfit`), and the large size of the
+// single outfit view on the results screen (`w-outfit-lg`, `h-outfit-lg`), from Figma.
 export const OutfitCardSize = {
   width: "240px",
   imageHeight: "300px",
