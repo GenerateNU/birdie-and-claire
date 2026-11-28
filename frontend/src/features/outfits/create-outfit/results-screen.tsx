@@ -138,6 +138,8 @@ export function ResultsScreen({
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
         title="Event details"
+        size="lg"
+        centered
         dismissible
         actions={[]}
       >
