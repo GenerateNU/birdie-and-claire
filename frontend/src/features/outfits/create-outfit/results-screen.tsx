@@ -11,6 +11,7 @@ import type { RecommendationVibe, RecommendationResponse } from "@/api/generated
 import {
   Box,
   Button,
+  Link,
   Modal,
   OutfitCard,
   OutfitSlot,
@@ -47,25 +48,37 @@ export function ResultsScreen({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? undefined : outfits[selectedIndex];
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [savedIds, setSavedIds] = useState<Record<number, string>>({});
+  const savedId = selectedIndex === null ? undefined : savedIds[selectedIndex];
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
-  // A second click can land before the re-render that disables the buttons.
-  const saveStarted = useRef(false);
-  const saveDestination = useRef<"view" | "edit">("view");
+  // Set from the first click, which can land before the re-render that disables the buttons.
+  const pendingSave = useRef<{ index: number; destination: "view" | "edit" } | null>(null);
 
   const saveMutation = useMutation({
     ...createOutfitMutation(),
-    // Awaited so the save stays pending, and the buttons disabled, until the outfit page has opened.
     onSuccess: async (outfit) => {
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
-      await navigate({
-        to: saveDestination.current === "edit" ? "/outfits/$outfitId/edit" : "/outfits/$outfitId",
-        params: { outfitId: outfit.id },
-      });
+
+      if (pendingSave.current?.destination === "edit") {
+        // Awaited so the save stays pending, and the buttons disabled, until the editor has opened.
+        await navigate({ to: "/outfits/$outfitId/edit", params: { outfitId: outfit.id } });
+
+        return;
+      }
+
+      const index = pendingSave.current?.index;
+      pendingSave.current = null;
+
+      if (index !== undefined) {
+        setSavedIds((ids) => ({ ...ids, [index]: outfit.id }));
+      }
+
+      setDetailsOpen(true);
     },
     onError: () => {
-      saveStarted.current = false;
+      pendingSave.current = null;
       toast.show({ message: "Couldn't save the outfit. Try again.", variant: "error" });
     },
   });
@@ -77,12 +90,11 @@ export function ResultsScreen({
   );
 
   function save(destination: "view" | "edit") {
-    if (selectedIndex === null || !selected || saveStarted.current) {
+    if (selectedIndex === null || !selected || pendingSave.current) {
       return;
     }
 
-    saveStarted.current = true;
-    saveDestination.current = destination;
+    pendingSave.current = { index: selectedIndex, destination };
     saveMutation.mutate({
       body: {
         name: `${occasion} outfit ${selectedIndex + 1}`.slice(0, 100),
@@ -105,6 +117,19 @@ export function ResultsScreen({
               size="sm"
               onClick={() => setDetailsOpen(true)}
             />
+            {selected &&
+              (savedId ? (
+                <Link to="/" variant="primary" size="sm">
+                  Home
+                </Link>
+              ) : (
+                <Button
+                  label="Save outfit"
+                  size="sm"
+                  disabled={saveMutation.isPending}
+                  onClick={() => save("view")}
+                />
+              ))}
             <ExitFlowButton onExit={() => void navigate({ to: "/profile/outfits" })} />
           </>
         }
@@ -138,17 +163,15 @@ export function ResultsScreen({
               <OutfitCollage products={outfitPieces(selected)} />
             </Box>
             <Button
-              label="Save outfit"
-              className="w-outfit"
-              disabled={saveMutation.isPending}
-              onClick={() => save("view")}
-            />
-            <Button
               label="Customize"
               variant="secondary"
               className="w-outfit"
               disabled={saveMutation.isPending}
-              onClick={() => save("edit")}
+              onClick={() =>
+                savedId
+                  ? void navigate({ to: "/outfits/$outfitId/edit", params: { outfitId: savedId } })
+                  : save("edit")
+              }
             />
           </Box>
           <Box className="flex flex-col gap-md border-l px-xl py-lg">
