@@ -24,7 +24,6 @@ import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
 import { piecesLine } from "@/features/outfits/saved-outfits";
-import { SaveOutfitDialog } from "@/features/outfits/save-outfit-dialog";
 
 type ResultsScreenProps = {
   occasion: string;
@@ -47,21 +46,21 @@ export function ResultsScreen({
 }: ResultsScreenProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? undefined : outfits[selectedIndex];
-  const [saveDestination, setSaveDestination] = useState<"view" | "edit" | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
-  // A second click can land before the re-render that disables Confirm.
+  // A second click can land before the re-render that disables the buttons.
   const saveStarted = useRef(false);
+  const saveDestination = useRef<"view" | "edit">("view");
 
   const saveMutation = useMutation({
     ...createOutfitMutation(),
-    // Awaited so the save stays pending, and Confirm disabled, until the outfit page has opened.
+    // Awaited so the save stays pending, and the buttons disabled, until the outfit page has opened.
     onSuccess: async (outfit) => {
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
       await navigate({
-        to: saveDestination === "edit" ? "/outfits/$outfitId/edit" : "/outfits/$outfitId",
+        to: saveDestination.current === "edit" ? "/outfits/$outfitId/edit" : "/outfits/$outfitId",
         params: { outfitId: outfit.id },
       });
     },
@@ -76,6 +75,22 @@ export function ResultsScreen({
       tag.length <= 30 &&
       tags.findIndex((other) => other.toLowerCase() === tag.toLowerCase()) === index,
   );
+
+  function save(destination: "view" | "edit") {
+    if (selectedIndex === null || !selected || saveStarted.current) {
+      return;
+    }
+
+    saveStarted.current = true;
+    saveDestination.current = destination;
+    saveMutation.mutate({
+      body: {
+        name: `${occasion} outfit ${selectedIndex + 1}`.slice(0, 100),
+        tags: suggestedTags,
+        product_ids: outfitPieces(selected).map((piece) => piece.id),
+      },
+    });
+  }
 
   return (
     <Box className="flex min-h-screen flex-col">
@@ -125,13 +140,15 @@ export function ResultsScreen({
             <Button
               label="Save outfit"
               className="w-outfit"
-              onClick={() => setSaveDestination("view")}
+              disabled={saveMutation.isPending}
+              onClick={() => save("view")}
             />
             <Button
               label="Customize"
               variant="secondary"
               className="w-outfit"
-              onClick={() => setSaveDestination("edit")}
+              disabled={saveMutation.isPending}
+              onClick={() => save("edit")}
             />
           </Box>
           <Box className="flex flex-col gap-md border-l px-xl py-lg">
@@ -146,25 +163,6 @@ export function ResultsScreen({
               ))}
             </Box>
           </Box>
-          <SaveOutfitDialog
-            open={saveDestination !== null}
-            savedName={`${occasion} outfit ${selectedIndex + 1}`.slice(0, 100)}
-            savedDescription=""
-            savedTags={suggestedTags}
-            productsChanged
-            saving={saveMutation.isPending}
-            onCancel={() => setSaveDestination(null)}
-            onSave={(values) => {
-              if (saveStarted.current) {
-                return;
-              }
-
-              saveStarted.current = true;
-              saveMutation.mutate({
-                body: { ...values, product_ids: outfitPieces(selected).map((piece) => piece.id) },
-              });
-            }}
-          />
         </Box>
       ) : (
         <Box className="flex flex-col items-center gap-xxxl p-xxxl">
