@@ -18,15 +18,15 @@ import (
 
 type ProductRepository interface {
 	Exists(ctx context.Context, productID uuid.UUID) (bool, error)
-	// FindSimilar ranks a slot's products by distance to embedding, less a bonus per matching niceTag and a bonus when the
-	// product's labeled type is one of typePicks. Tags match both the store's tags and the labeled tag lists, except
-	// that a labeled color never excludes; pass them lowercase. typePicks and excludeProductIDs may be nil.
-	FindSimilar(ctx context.Context, embedding []float32, slot models.ProductSlot, excludeTags, niceTags, typePicks []string, excludeProductIDs []uuid.UUID, limit int) ([]ScoredProduct, error)
+	// FindSimilar ranks a slot's products by distance to the embedding, less a bonus per matching nice tag and a bonus
+	// when the product's labeled type is one of the type picks.
+	FindSimilar(ctx context.Context, params FindSimilarParams) ([]ScoredProduct, error)
 	// GetEmbedding returns a nil embedding for a product that has none yet, and ErrNotFound for a missing product.
 	GetEmbedding(ctx context.Context, productID uuid.UUID) ([]float32, models.ProductSlot, error)
 	// UpsertShopifyProduct inserts or updates the product as a Birdie & Claire product and marks it active.
 	UpsertShopifyProduct(ctx context.Context, product shopify.ShopifyProduct, slot models.ProductSlot) (SyncedProduct, error)
-	SaveAttributes(ctx context.Context, productID uuid.UUID, attributes models.ProductAttributes, attributesHash string) error
+	// SaveLabels stores what the catalog sync's LLM labeled the product with, and the hash of what it labeled from.
+	SaveLabels(ctx context.Context, productID uuid.UUID, attributes models.ProductAttributes, secondaryType *string, attributesHash string) error
 	SaveEmbedding(ctx context.Context, productID uuid.UUID, embedding []float32, embeddingHash string) error
 	ClearEmbedding(ctx context.Context, productID uuid.UUID) error
 	// DeactivateShopifyProductsExcept marks inactive every active Birdie & Claire product whose shopify_id is not in
@@ -45,6 +45,21 @@ const (
 	// untuned: docs/Style_Preferences_Design.md's starting point for a product whose type the shopper picked
 	typePickBonus = 0.05
 )
+
+// FindSimilarParams says which products FindSimilar ranks and how. Tags match both the store's tags and the labeled
+// tag lists, except that a labeled color never excludes; pass them lowercase. Every list may be nil.
+type FindSimilarParams struct {
+	Embedding         []float32
+	Slot              models.ProductSlot
+	ExcludeTags       []string
+	NiceTags          []string
+	TypePicks         []string
+	ExcludeProductIDs []uuid.UUID
+	// SameSecondaryTypeAs keeps only the products whose secondary type is this product's, NULL matching NULL. Nil keeps
+	// every secondary type.
+	SameSecondaryTypeAs *uuid.UUID
+	Limit               int
+}
 
 // ScoredProduct is a FindSimilar result. A lower score is a better match.
 type ScoredProduct struct {
@@ -134,11 +149,12 @@ func (r *productRepository) FindPurchaseInfo(ctx context.Context, userID uuid.UU
 	return infos, nil
 }
 
-func (r *productRepository) FindSimilar(ctx context.Context, embedding []float32, slot models.ProductSlot, excludeTags, niceTags, typePicks []string, excludeProductIDs []uuid.UUID, limit int) ([]ScoredProduct, error) {
+func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarParams) ([]ScoredProduct, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		-- Ranked and limited before the image join, so only the returned products look up an image.
 		WITH ranked AS (
-			SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type,
+				p.created_at, p.updated_at,
 				-- <=> is pgvector's cosine distance, so smaller means more similar.
 				(p.embedding <=> $1)
 					- $4::float8 * (SELECT count(*) FROM unnest(all_tags.tags) tag WHERE tag = ANY($5::text[]))
@@ -164,11 +180,13 @@ func (r *productRepository) FindSimilar(ctx context.Context, embedding []float32
 				AND NOT EXISTS (SELECT 1 FROM unnest(all_tags.excludable_tags) tag WHERE tag = ANY($3::text[]))
 				-- <> ALL over a NULL array is NULL and would drop every row, so a nil list becomes an empty one
 				AND p.id <> ALL(COALESCE($7::uuid[], '{}'))
+				AND ($10::uuid IS NULL
+					OR p.secondary_type IS NOT DISTINCT FROM (SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10))
 			ORDER BY score, p.id
 			LIMIT $6
 		)
-		SELECT r.id, r.shopify_id, r.handle, r.title, r.product_type, r.slot, r.source, r.tags, r.created_at, r.updated_at,
-			first_image.url, r.score
+		SELECT r.id, r.shopify_id, r.handle, r.title, r.product_type, r.slot, r.source, r.tags, r.secondary_type, r.created_at,
+			r.updated_at, first_image.url, r.score
 		FROM ranked r
 		LEFT JOIN LATERAL (
 			SELECT pi.url
@@ -178,9 +196,10 @@ func (r *productRepository) FindSimilar(ctx context.Context, embedding []float32
 			LIMIT 1
 		) first_image ON true
 		ORDER BY r.score, r.id
-	`, pgvector.NewVector(embedding), slot, excludeTags, bonusPerTag, niceTags, limit, excludeProductIDs, typePickBonus, typePicks)
+	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
+		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs)
 	if err != nil {
-		return nil, fmt.Errorf("find similar products in slot %s: %w", slot, err)
+		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -196,17 +215,18 @@ func (r *productRepository) FindSimilar(ctx context.Context, embedding []float32
 			&scored.Product.Slot,
 			&scored.Product.Source,
 			&scored.Product.Tags,
+			&scored.Product.SecondaryType,
 			&scored.Product.CreatedAt,
 			&scored.Product.UpdatedAt,
 			&scored.Product.ImageURL,
 			&scored.Score,
 		); err != nil {
-			return nil, fmt.Errorf("scan similar product in slot %s: %w", slot, err)
+			return nil, fmt.Errorf("scan similar product in slot %s: %w", params.Slot, err)
 		}
 		products = append(products, scored)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate similar products in slot %s: %w", slot, err)
+		return nil, fmt.Errorf("iterate similar products in slot %s: %w", params.Slot, err)
 	}
 	return products, nil
 }
@@ -242,14 +262,14 @@ func (r *productRepository) UpsertShopifyProduct(ctx context.Context, product sh
 	return synced, nil
 }
 
-func (r *productRepository) SaveAttributes(ctx context.Context, productID uuid.UUID, attributes models.ProductAttributes, attributesHash string) error {
+func (r *productRepository) SaveLabels(ctx context.Context, productID uuid.UUID, attributes models.ProductAttributes, secondaryType *string, attributesHash string) error {
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE products
-		SET attributes = $2, attributes_hash = $3
+		SET attributes = $2, secondary_type = $3, attributes_hash = $4
 		WHERE id = $1
-	`, productID, attributes, attributesHash)
+	`, productID, attributes, secondaryType, attributesHash)
 	if err != nil {
-		return fmt.Errorf("save attributes of product %s: %w", productID, err)
+		return fmt.Errorf("save labels of product %s: %w", productID, err)
 	}
 	return nil
 }
@@ -385,8 +405,8 @@ func listProductPage[T any](
 			ORDER BY sorted_at DESC, id DESC
 			LIMIT $4
 		)
-		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
-			first_image.url, page.sorted_at,
+		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at,
+			p.updated_at, first_image.url, page.sorted_at,
 			EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id)
 		FROM page
 		JOIN products p ON p.id = page.id
@@ -453,6 +473,7 @@ func productScanTargets(product *models.ProductResponse) []any {
 		&product.Source,
 		// text[] scans into []string.
 		&product.Tags,
+		&product.SecondaryType,
 		&product.CreatedAt,
 		&product.UpdatedAt,
 		&product.ImageURL,

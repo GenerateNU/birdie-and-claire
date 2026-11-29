@@ -4,8 +4,10 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 )
 
@@ -36,16 +38,17 @@ type ProductCategory string
 
 // Product represents a row from the products table, without its embedding.
 type Product struct {
-	ID          uuid.UUID     `json:"id"`
-	ShopifyID   int64         `json:"shopify_id"`
-	Handle      string        `json:"handle"`
-	Title       string        `json:"title"`
-	ProductType *string       `json:"product_type"`
-	Slot        ProductSlot   `json:"slot" enum:"top,bottom,accessory,shoe,one_piece"`
-	Source      ProductSource `json:"source" enum:"birdie_and_claire,demo" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale"`
-	Tags        []string      `json:"tags" nullable:"false"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID            uuid.UUID             `json:"id"`
+	ShopifyID     int64                 `json:"shopify_id"`
+	Handle        string                `json:"handle"`
+	Title         string                `json:"title"`
+	ProductType   *string               `json:"product_type"`
+	Slot          ProductSlot           `json:"slot" enum:"top,bottom,accessory,shoe,one_piece"`
+	Source        ProductSource         `json:"source" enum:"birdie_and_claire,demo" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale"`
+	Tags          []string              `json:"tags" nullable:"false"`
+	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
+	CreatedAt     time.Time             `json:"created_at"`
+	UpdatedAt     time.Time             `json:"updated_at"`
 }
 
 // ProductResponse is a product with its first image, so a client can draw it without fetching its images.
@@ -96,6 +99,39 @@ var (
 		Fit:     []string{"slim", "regular", "relaxed", "oversized"},
 	}
 )
+
+// A product's secondary type comes from its own slot's list. A plain top, a regular dress or jumpsuit, and every
+// bottom and shoe have none. Socks and tights are left off the accessory list because no slot rule in the catalog sync
+// maps their Shopify categories to accessories.
+var (
+	TopSecondaryTypes       = []string{"cardigan", "sweater", "vest", "blazer", "jacket", "coat", "poncho"}
+	OnePieceSecondaryTypes  = []string{"pinafore", "slip_dress", "overalls"}
+	AccessorySecondaryTypes = []string{"hat", "scarf", "gloves", "belt", "bag", "necklace", "earrings", "bracelet", "ring",
+		"watch", "sunglasses"}
+)
+
+// ProductSecondaryType is one of the values SecondaryTypesForSlot returns.
+type ProductSecondaryType string
+
+// Schema lists every slot's secondary types and null. An enum tag cannot put null in the list, so a client generated
+// from it would treat the field as never null.
+func (ProductSecondaryType) Schema(huma.Registry) *huma.Schema {
+	values := slices.Concat(TopSecondaryTypes, OnePieceSecondaryTypes, AccessorySecondaryTypes)
+	return &huma.Schema{Type: huma.TypeString, Nullable: true, Enum: append(enumValues(values), nil)}
+}
+
+// SecondaryTypesForSlot returns the secondary types a product in slot can have, nil for a slot that has none.
+func SecondaryTypesForSlot(slot ProductSlot) []string {
+	switch slot {
+	case SlotTop:
+		return TopSecondaryTypes
+	case SlotOnePiece:
+		return OnePieceSecondaryTypes
+	case SlotAccessory:
+		return AccessorySecondaryTypes
+	}
+	return nil
+}
 
 func (a ProductAttributes) Value() (driver.Value, error) {
 	encoded, err := json.Marshal(a)

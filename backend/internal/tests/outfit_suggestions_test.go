@@ -264,3 +264,27 @@ func TestSuggestRespectsLimit(t *testing.T) {
 		t.Fatalf("got %d products, want 1", len(got.Suggestions[anchor]))
 	}
 }
+
+func TestSuggestOffersOnlyTheAnchorsSecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	jacket := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("jacket"), embedding: productEmbedding(0)})
+	plainTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.01)})
+	// each candidate is closer to its anchor than the other kind, so only the secondary type keeps it out
+	nearJacket := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("jacket"), embedding: productEmbedding(0.2)})
+	nearPlainTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.21)})
+	cardigan := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("cardigan"), embedding: productEmbedding(0.005)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, jacket, plainTop)
+	ownIDs := []uuid.UUID{jacket, plainTop, nearJacket, nearPlainTop, cardigan}
+
+	got, err := service.Suggest(auth.WithUserID(context.Background(), ownerID), outfitID, []uuid.UUID{jacket, plainTop}, 30)
+	if err != nil {
+		t.Fatalf("Suggest: %v", err)
+	}
+	if ids, want := suggestedIDs(got.Suggestions[jacket], ownIDs), []uuid.UUID{nearJacket}; !slices.Equal(ids, want) {
+		t.Fatalf("jacket suggestions = %v, want only the other jacket %v", ids, want)
+	}
+	if ids, want := suggestedIDs(got.Suggestions[plainTop], ownIDs), []uuid.UUID{nearPlainTop}; !slices.Equal(ids, want) {
+		t.Fatalf("plain top suggestions = %v, want only the other untyped top %v", ids, want)
+	}
+}
