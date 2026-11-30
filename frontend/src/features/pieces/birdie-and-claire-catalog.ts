@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 import { listBirdieAndClaireProductsInfiniteQueryKey } from "@/api/generated/@tanstack/react-query.gen";
 import type { ListBirdieAndClaireProductsData } from "@/api/generated/types.gen";
@@ -37,17 +37,20 @@ export const ownedCatalogFilter: CatalogFilter = {
   owned_only: true,
 };
 
-/** Refetches every tab and the owned list. Both mark owned pieces, so adding or removing one changes
- * them. */
+/** Refetches every list of Birdie & Claire products, such as these tabs and the outfit editor's
+ * picker. They mark or show owned pieces, so adding or removing one changes them. */
 export function invalidateBirdieAndClaireCatalog(queryClient: QueryClient) {
-  const filters = [...catalogTabs.map((tab) => tab.filter), ownedCatalogFilter];
+  return queryClient.invalidateQueries({ predicate: isBirdieAndClaireProductList });
+}
 
-  return Promise.all(
-    filters.map((filter) =>
-      queryClient.invalidateQueries({
-        // Matches the list's pages whatever their limit, since TanStack compares keys as a subset.
-        queryKey: listBirdieAndClaireProductsInfiniteQueryKey({ query: filter }),
-      }),
-    ),
-  );
+const [{ _id: productListId }] = listBirdieAndClaireProductsInfiniteQueryKey({
+  query: ownedCatalogFilter,
+});
+
+function isBirdieAndClaireProductList(query: Query): boolean {
+  // SAFETY: a generated query key is a one-item array of the client's params, which carry the
+  // operation id. A hand-written key starts with a string, which has no `_infinite`, so never matches.
+  const [params] = query.queryKey as ReturnType<typeof listBirdieAndClaireProductsInfiniteQueryKey>;
+
+  return params._infinite === true && params._id === productListId;
 }
