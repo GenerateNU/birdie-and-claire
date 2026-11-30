@@ -32,6 +32,7 @@ Each product needs these labels, written by a multimodal LLM or a decision model
 | `shoe_type` | sneakers, boots, sandals, heels, flats | shoes only, otherwise null | type boost and exclusions |
 | `bottom_type` | pants, skirt, shorts | bottoms only, otherwise null | type boost and exclusions |
 | `neckline_type` | high, modest, low | tops only, otherwise null | a neckline boost later |
+| `secondary_type` | tops: cardigan, sweater, vest, blazer, jacket, coat, poncho; one-pieces: pinafore, slip_dress, overalls; accessories: hat, scarf, gloves, belt, bag, necklace, earrings, bracelet, ring, watch, sunglasses | tops, one-pieces and accessories, from the product's own slot's list; null for a plain top, a regular dress or jumpsuit, and every bottom and shoe. The column stores `''` for those once labeled, and NULL for a product not labeled since its last slot change; the API returns both as null | swap suggestions of the same kind (a product not labeled yet gets its whole slot), and the frontend's stacking rules. A real column, not part of `attributes`, so the catalog can be filtered on it |
 | `product_target` | women, men, girls, boys, unisex | every product | keeping products B&C doesn't sell out of outfits |
 | `ai_tags` | colors, formality, occasions, season, pattern, fabric and fit, from the lists below | every product | nice-tag and exclude-tag matching, and the embedded text |
 | `style_notes` | one short sentence | every product | not used in ranking |
