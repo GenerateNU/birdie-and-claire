@@ -68,6 +68,34 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
@@ -105,6 +133,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -384,6 +413,34 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
@@ -421,6 +478,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -552,6 +610,34 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
@@ -589,6 +675,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -723,6 +810,34 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
@@ -759,6 +874,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
