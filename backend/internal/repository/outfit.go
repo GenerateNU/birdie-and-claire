@@ -55,7 +55,7 @@ func (r *outfitRepository) Create(ctx context.Context, params models.CreateOutfi
 			RETURNING outfit_id, product_id
 		)
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		-- A WITH's parts share one snapshot, so the outfit_products table can't see these rows yet.
 		FROM new_outfit_products op
@@ -113,7 +113,7 @@ type querier interface {
 func getOutfitByID(ctx context.Context, dbOrTx querier, id uuid.UUID, userID uuid.UUID) (models.Outfit, []models.ProductResponse, error) {
 	rows, err := dbOrTx.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id
@@ -222,7 +222,7 @@ func (r *outfitRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid
 func (r *outfitRepository) GetShared(ctx context.Context, id uuid.UUID) (models.Outfit, string, []models.ProductResponse, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, COALESCE(u.name, ''),
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		JOIN users u ON u.id = o.user_id
@@ -315,7 +315,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 			LIMIT $4
 		)
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, o.total,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfit_page o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id
@@ -348,7 +348,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 func (r *outfitRepository) ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id

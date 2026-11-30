@@ -594,12 +594,12 @@ func TestCatalogSyncRelabelsAProductThatChangesSlot(t *testing.T) {
 	tests := []struct {
 		category string
 		answer   string
-		// nil when the new slot's list leaves the product untyped
-		want *string
+		// "" when the new slot's list leaves the product untyped
+		want string
 	}{
-		{"Apparel & Accessories > Clothing Accessories > Scarves & Shawls", labelAnswer("women", "", "", "", "scarf", emptyTagLists), new("scarf")},
+		{"Apparel & Accessories > Clothing Accessories > Scarves & Shawls", labelAnswer("women", "", "", "", "scarf", emptyTagLists), "scarf"},
 		// the model repeats the old slot's value, which is not on a bottom's list
-		{"Apparel & Accessories > Clothing > Skirts", cardiganLabels(), nil},
+		{"Apparel & Accessories > Clothing > Skirts", cardiganLabels(), ""},
 	}
 	for _, tt := range tests {
 		product.Category = tt.category
@@ -609,10 +609,49 @@ func TestCatalogSyncRelabelsAProductThatChangesSlot(t *testing.T) {
 		if calls := len(labeler.Requests()); calls != 1 {
 			t.Fatalf("moving to %q made %d label calls, want 1", tt.category, calls)
 		}
-		got := storedSecondaryType(t, db, product.ID)
-		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
-			t.Fatalf("after moving to %q, secondary_type = %v, want %v", tt.category, got, tt.want)
+		if got := storedSecondaryType(t, db, product.ID); got == nil || *got != tt.want {
+			t.Fatalf("after moving to %q, secondary_type = %v, want %q", tt.category, got, tt.want)
 		}
+	}
+}
+
+func TestCatalogSyncForgetsTheSecondaryTypeWhenASlotChangeIsNotRelabeled(t *testing.T) {
+	failingLabeler := &llmtest.Fake{Err: errors.New("gateway unavailable")}
+	tests := []struct {
+		name string
+		// moveToBottom changes the product the way the case needs and returns the labeler for the run after the move
+		moveToBottom func(product *shopify.ShopifyProduct) llm.Client
+		wantSyncErr  bool
+	}{
+		{"the relabel fails", func(*shopify.ShopifyProduct) llm.Client { return failingLabeler }, true},
+		{"Shopify is processing an image", func(product *shopify.ShopifyProduct) llm.Client {
+			product.HasProcessingImages = true
+			return emptyLabeler()
+		}, false},
+		{"the product lost its images", func(product *shopify.ShopifyProduct) llm.Client {
+			product.Images = []shopify.ShopifyImage{}
+			return emptyLabeler()
+		}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := openSyncTestDB(t)
+			product := newSyncProduct(t, db, topsCategory, 1)
+			runSyncWithLabeler(t, db, &recordingEmbedder{}, &llmtest.Fake{Text: cardiganLabels()}, product)
+
+			product.Category = "Apparel & Accessories > Clothing > Skirts"
+			labeler := tt.moveToBottom(&product)
+			catalog := &fakeCatalog{products: []shopify.ShopifyProduct{product}}
+			err := services.NewCatalogSyncService(repository.New(db), catalog, &recordingEmbedder{}, labeler).Sync(context.Background())
+			if (err != nil) != tt.wantSyncErr {
+				t.Fatalf("Sync error = %v, want an error: %v", err, tt.wantSyncErr)
+			}
+
+			if got := storedSecondaryType(t, db, product.ID); got != nil {
+				t.Fatalf("a top moved to bottoms without a new label has secondary_type %q, want NULL", *got)
+			}
+		})
 	}
 }
 

@@ -26,8 +26,9 @@ type OutfitService interface {
 	Unshare(ctx context.Context, id uuid.UUID) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetShared(ctx context.Context, id uuid.UUID) (models.SharedOutfitResponse, error)
-	// Suggest returns products like each requested product, in its slot and with its secondary type, leaving out the
-	// outfit's products and the requested ones. A product missing from the catalog fails the call with errs.ErrNotFound.
+	// Suggest returns products like each requested product, in its slot and, once it is labeled, with its secondary
+	// type, leaving out the outfit's products and the requested ones. A product missing from the catalog fails the call
+	// with errs.ErrNotFound.
 	Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (models.OutfitSuggestionsResponse, error)
 }
 
@@ -193,14 +194,17 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 			continue
 		}
 
-		// a swap keeps the piece's kind, so a jacket is offered jackets and a plain top plain tops
-		similar, err := s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
-			Embedding:           embedding,
-			Slot:                slot,
-			ExcludeProductIDs:   excludeProductIDs,
-			SameSecondaryTypeAs: &productID,
-			Limit:               limit,
-		})
+		params := repository.FindSimilarParams{
+			Embedding:         embedding,
+			Slot:              slot,
+			ExcludeProductIDs: excludeProductIDs,
+			Limit:             limit,
+		}
+		// a swap keeps the piece's kind (a jacket gets jackets); a bottom or shoe has no kind, so it skips the filter
+		if len(models.SecondaryTypesForSlot(slot)) > 0 {
+			params.SameSecondaryTypeAs = &productID
+		}
+		similar, err := s.repo.Product.FindSimilar(ctx, params)
 		if err != nil {
 			return models.OutfitSuggestionsResponse{}, err
 		}

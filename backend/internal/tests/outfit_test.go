@@ -434,9 +434,10 @@ func TestProductReadsReturnTheSecondaryType(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	hat := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, secondaryType: new("hat"), embedding: productEmbedding(0)})
-	untyped := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, embedding: productEmbedding(0.1)})
+	unlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, embedding: productEmbedding(0.1)})
+	labeledUntyped := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, secondaryType: new(""), embedding: productEmbedding(0.2)})
 	outfits := repository.NewOutfitRepository(db)
-	created, createdProducts, err := outfits.Create(ctx, models.CreateOutfitParams{Name: "fit", ProductIDs: []uuid.UUID{hat, untyped}}, insertTestUser(t, db))
+	created, createdProducts, err := outfits.Create(ctx, models.CreateOutfitParams{Name: "fit", ProductIDs: []uuid.UUID{hat, unlabeled, labeledUntyped}}, insertTestUser(t, db))
 	if err != nil {
 		t.Fatalf("create outfit: %v", err)
 	}
@@ -464,7 +465,7 @@ func TestProductReadsReturnTheSecondaryType(t *testing.T) {
 		t.Fatalf("ListByIDs: %d outfits, %v", len(byID), err)
 	}
 	reads["ListByIDs"] = byID[0].Products
-	page, err := repository.NewProductRepository(db).ListUnownedProducts(ctx, insertTestUser(t, db), pagination.CursorParams{Limit: 2})
+	page, err := repository.NewProductRepository(db).ListUnownedProducts(ctx, insertTestUser(t, db), pagination.CursorParams{Limit: 3})
 	if err != nil {
 		t.Fatalf("ListUnownedProducts: %v", err)
 	}
@@ -480,15 +481,25 @@ func TestProductReadsReturnTheSecondaryType(t *testing.T) {
 	}
 
 	for read, products := range reads {
-		types := map[uuid.UUID]*models.ProductSecondaryType{}
-		for _, product := range products {
-			types[product.ID] = product.SecondaryType
-		}
-		if got, found := types[hat]; !found || got == nil || *got != "hat" {
-			t.Errorf("%s: hat's secondary_type = %v (found %v), want hat", read, got, found)
-		}
-		if got, found := types[untyped]; !found || got != nil {
-			t.Errorf("%s: untyped product's secondary_type = %v (found %v), want null", read, got, found)
+		checkSecondaryTypes(t, read, products, hat, unlabeled, labeledUntyped)
+	}
+}
+
+// checkSecondaryTypes checks that one read returns hat's type and null for both products with no type: NULL and an
+// empty string mean the same to a client.
+func checkSecondaryTypes(t *testing.T, read string, products []models.ProductResponse, hat, unlabeled, labeledUntyped uuid.UUID) {
+	t.Helper()
+
+	types := map[uuid.UUID]*models.ProductSecondaryType{}
+	for _, product := range products {
+		types[product.ID] = product.SecondaryType
+	}
+	if got, found := types[hat]; !found || got == nil || *got != "hat" {
+		t.Errorf("%s: hat's secondary_type = %v (found %v), want hat", read, got, found)
+	}
+	for name, id := range map[string]uuid.UUID{"unlabeled": unlabeled, "labeled untyped": labeledUntyped} {
+		if got, found := types[id]; !found || got != nil {
+			t.Errorf("%s: %s product's secondary_type = %v (found %v), want null", read, name, got, found)
 		}
 	}
 }

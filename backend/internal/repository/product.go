@@ -55,8 +55,8 @@ type FindSimilarParams struct {
 	NiceTags          []string
 	TypePicks         []string
 	ExcludeProductIDs []uuid.UUID
-	// SameSecondaryTypeAs keeps only the products whose secondary type is this product's, NULL matching NULL. Nil keeps
-	// every secondary type.
+	// SameSecondaryTypeAs keeps only the products with this product's secondary type, when it has been labeled. Nil
+	// keeps every secondary type.
 	SameSecondaryTypeAs *uuid.UUID
 	Limit               int
 }
@@ -153,8 +153,8 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 	rows, err := r.db.QueryContext(ctx, `
 		-- Ranked and limited before the image join, so only the returned products look up an image.
 		WITH ranked AS (
-			SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type,
-				p.created_at, p.updated_at,
+			SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags,
+				NULLIF(p.secondary_type, '') AS secondary_type, p.created_at, p.updated_at,
 				-- <=> is pgvector's cosine distance, so smaller means more similar.
 				(p.embedding <=> $1)
 					- $4::float8 * (SELECT count(*) FROM unnest(all_tags.tags) tag WHERE tag = ANY($5::text[]))
@@ -180,8 +180,10 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 				AND NOT EXISTS (SELECT 1 FROM unnest(all_tags.excludable_tags) tag WHERE tag = ANY($3::text[]))
 				-- <> ALL over a NULL array is NULL and would drop every row, so a nil list becomes an empty one
 				AND p.id <> ALL(COALESCE($7::uuid[], '{}'))
-				AND ($10::uuid IS NULL
-					OR p.secondary_type IS NOT DISTINCT FROM (SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10))
+				-- an unlabeled (NULL) anchor keeps the whole slot; a labeled one keeps only candidates with its exact value, so
+				-- '' matches '' and unlabeled candidates drop out
+				AND ($10::uuid IS NULL OR p.secondary_type IS NOT DISTINCT FROM
+					COALESCE((SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10), p.secondary_type))
 			ORDER BY score, p.id
 			LIMIT $6
 		)
@@ -243,6 +245,8 @@ func (r *productRepository) UpsertShopifyProduct(ctx context.Context, product sh
 				product_type = EXCLUDED.product_type,
 				tags = EXCLUDED.tags,
 				slot = EXCLUDED.slot,
+				-- the old type may not exist in the new slot, so it waits for the next label as unknown
+				secondary_type = CASE WHEN products.slot IS DISTINCT FROM EXCLUDED.slot THEN NULL ELSE products.secondary_type END,
 				active = true,
 				updated_at = now()
 			-- an unchanged product keeps its updated_at, so a rerun changes nothing
@@ -265,7 +269,8 @@ func (r *productRepository) UpsertShopifyProduct(ctx context.Context, product sh
 func (r *productRepository) SaveLabels(ctx context.Context, productID uuid.UUID, attributes models.ProductAttributes, secondaryType *string, attributesHash string) error {
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE products
-		SET attributes = $2, secondary_type = $3, attributes_hash = $4
+		-- '' records that the product was labeled and has no type
+		SET attributes = $2, secondary_type = COALESCE($3, ''), attributes_hash = $4
 		WHERE id = $1
 	`, productID, attributes, secondaryType, attributesHash)
 	if err != nil {
@@ -405,7 +410,7 @@ func listProductPage[T any](
 			ORDER BY sorted_at DESC, id DESC
 			LIMIT $4
 		)
-		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.secondary_type, p.created_at,
+		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at,
 			p.updated_at, first_image.url, page.sorted_at,
 			EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id)
 		FROM page

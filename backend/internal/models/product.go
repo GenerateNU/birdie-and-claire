@@ -110,7 +110,9 @@ var (
 		"watch", "sunglasses"}
 )
 
-// ProductSecondaryType is one of the values SecondaryTypesForSlot returns.
+// ProductSecondaryType is one of the values SecondaryTypesForSlot returns. products.secondary_type holds one of three
+// states: NULL when the product is not labeled yet or its slot changed since the last label, an empty string when it
+// was labeled and has no secondary type, or the type. The API returns both NULL and the empty string as null.
 type ProductSecondaryType string
 
 // Schema lists every slot's secondary types and null. An enum tag cannot put null in the list, so a client generated
