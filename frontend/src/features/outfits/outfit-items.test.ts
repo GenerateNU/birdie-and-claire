@@ -1,37 +1,149 @@
 import { describe, expect, test } from "bun:test";
 
-import { placeOnCanvas, type Product } from "@/features/outfits/outfit-items";
+import { zProductResponse } from "@/api/generated/zod.gen";
+import {
+  OVERLAY_DRESS_TYPES,
+  placeOnCanvas,
+  TOP_DEPTHS,
+  type Product,
+} from "@/features/outfits/outfit-items";
 
-function top(id: string, title: string): Product {
-  return { id, title, slot: "top", image_url: `https://example.com/${id}.png` };
+function product(
+  id: string,
+  slot: Product["slot"],
+  secondaryType: Product["secondary_type"] = null,
+): Product {
+  return {
+    id,
+    title: id,
+    slot,
+    secondary_type: secondaryType,
+    handle: id,
+    source: "birdie_and_claire",
+    image_url: `https://example.com/${id}.png`,
+  };
 }
 
-const blazer = top("blazer", "Blazer");
+const shirt = product("shirt", "top");
 
-const tee = top("tee", "Tee");
+const tee = product("tee", "top");
+
+const dress = product("dress", "one_piece");
+
+const cardigan = product("cardigan", "top", "cardigan");
+
+// The store doesn't sell jackets, coats, or blazers yet.
+const jacket = product("jacket", "top", "jacket");
+
+const coat = product("coat", "top", "coat");
+
+const blazer = product("blazer", "top", "blazer");
+
+function spotOf(placements: ReturnType<typeof placeOnCanvas>, id: string) {
+  const placement = placements.find((candidate) => candidate.product.id === id);
+
+  if (placement === undefined) {
+    throw new Error(`${id} was not placed`);
+  }
+
+  return placement.spot;
+}
 
 describe("placeOnCanvas", () => {
   test("gives spots in the order given, not by title", () => {
-    const teeFirst = placeOnCanvas([tee, blazer]);
-    const blazerFirst = placeOnCanvas([blazer, tee]);
+    const teeFirst = placeOnCanvas([tee, shirt]);
+    const shirtFirst = placeOnCanvas([shirt, tee]);
 
-    expect(teeFirst.map((placement) => placement.product.id)).toEqual(["tee", "blazer"]);
-    expect(teeFirst[0].spot).toBe(blazerFirst[0].spot);
-    expect(teeFirst[1].spot).toBe(blazerFirst[1].spot);
+    expect(teeFirst.map((placement) => placement.product.id)).toEqual(["tee", "shirt"]);
+    expect(teeFirst[0].spot).toBe(shirtFirst[0].spot);
+    expect(teeFirst[1].spot).toBe(shirtFirst[1].spot);
     expect(teeFirst[0].spot).not.toBe(teeFirst[1].spot);
   });
 
   test("layers a top over a one-piece", () => {
-    const dress: Product = {
-      id: "dress",
-      title: "Dress",
-      slot: "one_piece",
-      image_url: "https://example.com/dress.png",
-    };
+    const placements = placeOnCanvas([shirt, dress]);
 
-    const [blazerPlacement, dressPlacement] = placeOnCanvas([blazer, dress]);
+    expect(spotOf(placements, "shirt").layer).toBeGreaterThan(spotOf(placements, "dress").layer);
+  });
 
-    expect(dressPlacement.product.id).toBe("dress");
-    expect(blazerPlacement.spot.layer).toBeGreaterThan(dressPlacement.spot.layer);
+  test("layers a jacket over a dress", () => {
+    const placements = placeOnCanvas([jacket, dress]);
+
+    expect(spotOf(placements, "jacket").layer).toBeGreaterThan(spotOf(placements, "dress").layer);
+  });
+
+  test("layers a coat over a cardigan over a plain top, whatever the order", () => {
+    const placements = placeOnCanvas([coat, cardigan, shirt]);
+
+    const shirtLayer = spotOf(placements, "shirt").layer;
+    const cardiganLayer = spotOf(placements, "cardigan").layer;
+    const coatLayer = spotOf(placements, "coat").layer;
+
+    expect(cardiganLayer).toBeGreaterThan(shirtLayer);
+    expect(coatLayer).toBeGreaterThan(cardiganLayer);
+    expect(new Set([shirtLayer, cardiganLayer, coatLayer]).size).toBe(3);
+  });
+
+  test("puts a second top at the same depth beside the body", () => {
+    const placements = placeOnCanvas([jacket, blazer]);
+
+    expect(spotOf(placements, "blazer").centerX).toBeLessThan(spotOf(placements, "jacket").centerX);
+    expect(spotOf(placements, "blazer")).toBe(placeOnCanvas([shirt, tee])[1].spot);
+  });
+
+  test("gives a hat and a necklace each its own spot, off the accessory column", () => {
+    const placements = placeOnCanvas([
+      product("hat", "accessory", "hat"),
+      product("necklace", "accessory", "necklace"),
+    ]);
+
+    const column = placeOnCanvas([product("plain", "accessory")])[0].spot;
+
+    const hatSpot = spotOf(placements, "hat");
+    const necklaceSpot = spotOf(placements, "necklace");
+
+    expect(hatSpot).not.toBe(necklaceSpot);
+    expect(hatSpot.centerX).not.toBe(column.centerX);
+    expect(necklaceSpot.centerX).not.toBe(column.centerX);
+    expect(hatSpot.anchor.y).toBeLessThan(necklaceSpot.anchor.y);
+  });
+
+  test("puts an unlabeled accessory, one with no spot of its own, and a second hat in the column", () => {
+    const [beret, capInColumn] = placeOnCanvas([
+      product("beret", "accessory", "hat"),
+      product("cap", "accessory", "hat"),
+    ]);
+
+    const [unlabeled] = placeOnCanvas([product("unlabeled", "accessory")]);
+    const [gloves] = placeOnCanvas([product("gloves", "accessory", "gloves")]);
+
+    expect(beret.spot).not.toBe(capInColumn.spot);
+    expect(unlabeled.spot).toBe(capInColumn.spot);
+    expect(gloves.spot).toBe(capInColumn.spot);
+  });
+});
+
+describe("secondary types", () => {
+  test("cover every type the API sends", () => {
+    // Accessories with no spot of their own fall back to the column, so no table lists them all.
+    const accessoryTypes = [
+      "hat",
+      "scarf",
+      "gloves",
+      "belt",
+      "bag",
+      "necklace",
+      "earrings",
+      "bracelet",
+      "ring",
+      "watch",
+      "sunglasses",
+    ];
+
+    const sorted = [...Object.keys(TOP_DEPTHS), ...OVERLAY_DRESS_TYPES, ...accessoryTypes];
+
+    expect(sorted.toSorted()).toEqual(
+      zProductResponse.shape.secondary_type.unwrap().options.toSorted(),
+    );
   });
 });

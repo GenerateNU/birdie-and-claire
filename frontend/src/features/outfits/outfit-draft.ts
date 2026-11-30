@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 
-import type { Product } from "@/features/outfits/outfit-items";
+import { OVERLAY_DRESS_TYPES, type Product } from "@/features/outfits/outfit-items";
 
 /**
  * A product in the draft. `original` is the product that first held its spot, when the editor
@@ -33,13 +33,27 @@ function edit(state: DraftState, items: DraftItem[]): DraftState {
   return { ...state, items, past: [...state.past, state.items], future: [] };
 }
 
-// A one-piece takes the place of a top and a bottom, so adding either side clears the other.
-function clashes(added: Product["slot"], existing: Product["slot"]) {
-  if (added === "one_piece") {
-    return existing === "top" || existing === "bottom";
+// Adding either side of a clash clears the other.
+function clashes(added: Product, existing: Product) {
+  if (added.slot === "one_piece") {
+    return clashesWithOnePiece(added, existing);
   }
 
-  return existing === "one_piece" && (added === "top" || added === "bottom");
+  return existing.slot === "one_piece" && clashesWithOnePiece(existing, added);
+}
+
+// Every one-piece takes a bottom's place. A regular dress (null) also takes a plain top's place,
+// while a top with a type, like a cardigan, goes over it. An overlay dress goes over any top.
+function clashesWithOnePiece(onePiece: Product, other: Product) {
+  if (other.slot === "bottom") {
+    return true;
+  }
+
+  return (
+    other.slot === "top" &&
+    other.secondary_type === null &&
+    !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type)
+  );
 }
 
 export function draftReducer(state: DraftState, action: DraftAction): DraftState {
@@ -49,7 +63,7 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
         return state;
       }
 
-      const kept = state.items.filter((item) => !clashes(action.product.slot, item.product.slot));
+      const kept = state.items.filter((item) => !clashes(action.product, item.product));
 
       return edit(state, [...kept, { product: action.product, original: action.product }]);
     }
