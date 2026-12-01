@@ -189,7 +189,14 @@ func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch,
 	if err != nil {
 		return nil, fmt.Errorf("embed %s phrase: %w", slot.name, err)
 	}
-	return s.repo.Product.FindSimilar(ctx, embedding, slot.name, excludeTags, niceTags, slot.typePicks, nil, productsPerSlot)
+	return s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding:   embedding,
+		Slot:        slot.name,
+		ExcludeTags: excludeTags,
+		NiceTags:    niceTags,
+		TypePicks:   slot.typePicks,
+		Limit:       productsPerSlot,
+	})
 }
 
 // the errors give sizes only, since the phrases and tags are the model's reading of shopper text
