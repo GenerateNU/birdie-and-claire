@@ -40,8 +40,9 @@ type ProductRepository interface {
 }
 
 const (
-	// untuned: a guess at how much one matching nice tag is worth in cosine distance
-	bonusPerTag = 0.02
+	// measured on the style preferences eval pairs against the Birdie & Claire catalog; see
+	// docs/Style_Preferences_Design.md
+	bonusPerTag = 0.05
 	// untuned: docs/Style_Preferences_Design.md's starting point for a product whose type the shopper picked
 	typePickBonus = 0.05
 )
