@@ -23,6 +23,14 @@ const (
 	SlotOnePiece ProductSlot = "one_piece"
 )
 
+// ProductSlots is every product_slot enum value, in the enum's head-to-toe order.
+var ProductSlots = []ProductSlot{SlotTop, SlotOnePiece, SlotBottom, SlotShoe, SlotAccessory}
+
+// Schema gives every slot field and query param in the spec the ProductSlots enum, so none repeats the list in a tag.
+func (ProductSlot) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Enum: enumValues(ProductSlots)}
+}
+
 // ProductSource is where a product comes from, one of the product_source enum's values.
 type ProductSource string
 
@@ -43,7 +51,7 @@ type Product struct {
 	Handle        string                `json:"handle"`
 	Title         string                `json:"title"`
 	ProductType   *string               `json:"product_type"`
-	Slot          ProductSlot           `json:"slot" enum:"top,bottom,accessory,shoe,one_piece"`
+	Slot          ProductSlot           `json:"slot"`
 	Source        ProductSource         `json:"source" enum:"birdie_and_claire,demo" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale"`
 	Tags          []string              `json:"tags" nullable:"false"`
 	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
