@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
 import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text } from "@/design-system";
@@ -23,11 +23,37 @@ export function Welcome({ onStart }: WelcomeProps) {
           <Box className="flex flex-col items-center gap-xs">
             <Text variant="display">Let's Get To Know You!</Text>
             <Text variant="body-l">
-              Tell us about your preferences and style so we can personalize your recommendations!
+              Enter your preferences and style so the style can personalize some recommendations!
             </Text>
           </Box>
           <Button label="Start" className="w-full" onClick={onStart} />
         </Box>
+      </Box>
+    </Page>
+  );
+}
+
+// The Figma prototype moves on from this screen after two seconds.
+const exploreStyleDelayMs = 2000;
+
+type ExploreStyleProps = {
+  onDone: () => void;
+};
+
+export function ExploreStyle({ onDone }: ExploreStyleProps) {
+  useEffect(() => {
+    const timeout = setTimeout(onDone, exploreStyleDelayMs);
+
+    return () => clearTimeout(timeout);
+  }, [onDone]);
+
+  return (
+    <Page className="flex items-center justify-center">
+      <Box className="flex flex-col items-center gap-lg text-center">
+        <Text variant="display">Now let's explore your style and preferences!</Text>
+        <Text variant="heading-m-italic">
+          Input your vibe and preferences for neckline, bottoms, and shoes!
+        </Text>
       </Box>
     </Page>
   );

@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { replaceCurrentUserStylePreferencesMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { StylePreferences } from "@/api/generated/types.gen";
@@ -11,6 +11,7 @@ import { takeReturnPath } from "@/features/auth/return-path";
 import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import {
   ChoiceQuestion,
+  ExploreStyle,
   OwnedPiecesLayout,
   Welcome,
 } from "@/features/onboarding/onboarding-screens";
@@ -32,7 +33,14 @@ export const Route = createFileRoute("/_signedIn/onboarding")({
   component: Onboarding,
 });
 
-const introSteps = ["welcome", "owns-pieces", "add-method", "shop-login", "pick-pieces"] as const;
+const introSteps = [
+  "welcome",
+  "owns-pieces",
+  "add-method",
+  "shop-login",
+  "pick-pieces",
+  "explore-style",
+] as const;
 
 type IntroStep = (typeof introSteps)[number];
 
@@ -56,6 +64,7 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
   switch (step) {
     case "welcome":
     case "owns-pieces":
+    case "explore-style":
       return null;
     case "add-method":
       return "owns-pieces";
@@ -98,6 +107,8 @@ function OnboardingSteps() {
 
   const back = previousStep(step);
 
+  const goToStyle = useCallback(() => setStep("style"), []);
+
   function toggle(field: PreferenceField, value: PreferenceValue, pressed: boolean) {
     setPreferences((current) => togglePreference(current, field, value, pressed));
   }
@@ -124,6 +135,10 @@ function OnboardingSteps() {
     return <Welcome onStart={() => setStep("owns-pieces")} />;
   }
 
+  if (step === "explore-style") {
+    return <ExploreStyle onDone={goToStyle} />;
+  }
+
   if (!isPreferenceField(step)) {
     return (
       <OwnedPiecesLayout onBack={back === null ? null : () => setStep(back)} stage="owned-items">
@@ -132,7 +147,7 @@ function OnboardingSteps() {
             heading={<Text variant="heading-l">Do you own any Birdie & Claire clothes?</Text>}
             options={[
               { value: "add-method", label: "Yes, I'm an existing customer!" },
-              { value: "style", label: "No, I'm new!" },
+              { value: "explore-style", label: "No, I'm new!" },
             ]}
             onSelect={setStep}
           />
@@ -175,7 +190,7 @@ function OnboardingSteps() {
           dismissible
           size="lg"
         >
-          <PiecePicker onSaved={() => setStep("style")} />
+          <PiecePicker onSaved={() => setStep("explore-style")} />
         </Modal>
       </OwnedPiecesLayout>
     );
