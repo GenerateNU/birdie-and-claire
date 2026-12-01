@@ -23,6 +23,8 @@ type ProductRepository interface {
 	FindSimilar(ctx context.Context, params FindSimilarParams) ([]ScoredProduct, error)
 	// GetEmbedding returns a nil embedding for a product that has none yet, and ErrNotFound for a missing product.
 	GetEmbedding(ctx context.Context, productID uuid.UUID) ([]float32, models.ProductSlot, error)
+	// GetAverageEmbedding averages the embeddings of the products that have one, and returns nil when none do.
+	GetAverageEmbedding(ctx context.Context, productIDs []uuid.UUID) ([]float32, error)
 	// UpsertShopifyProduct inserts or updates the product as a Birdie & Claire product and marks it active.
 	UpsertShopifyProduct(ctx context.Context, product shopify.ShopifyProduct, slot models.ProductSlot) (SyncedProduct, error)
 	// SaveLabels stores what the catalog sync's LLM labeled the product with, and the hash of what it labeled from.
@@ -112,6 +114,23 @@ func (r *productRepository) GetEmbedding(ctx context.Context, productID uuid.UUI
 		return nil, slot, nil
 	}
 	return embedding.Slice(), slot, nil
+}
+
+func (r *productRepository) GetAverageEmbedding(ctx context.Context, productIDs []uuid.UUID) ([]float32, error) {
+	var embedding *pgvector.Vector
+	// avg skips NULL embeddings, and is NULL when every one is
+	err := r.db.QueryRowContext(ctx, `
+		SELECT avg(embedding)
+		FROM products
+		WHERE id = ANY($1)
+	`, productIDs).Scan(&embedding)
+	if err != nil {
+		return nil, fmt.Errorf("average embeddings of %d products: %w", len(productIDs), err)
+	}
+	if embedding == nil {
+		return nil, nil
+	}
+	return embedding.Slice(), nil
 }
 
 func (r *productRepository) FindPurchaseInfo(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID]models.ProductPurchaseInfo, error) {
