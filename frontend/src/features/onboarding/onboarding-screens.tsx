@@ -1,9 +1,12 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useEffect, type ReactNode } from "react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { motion, type Variants } from "motion/react";
+import type { ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
 import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text } from "@/design-system";
+import { Spacing } from "@/design-system/tokens/spacing";
 import { OnboardingStepper, type OnboardingStage } from "@/features/onboarding/onboarding-stepper";
+import { fitFields, questions } from "@/features/style-preferences/style-preferences";
 
 // Every screen reuses the landing hero until design exports the onboarding photos.
 
@@ -23,7 +26,7 @@ export function Welcome({ onStart }: WelcomeProps) {
           <Box className="flex flex-col items-center gap-xs">
             <Text variant="display">Let's Get To Know You!</Text>
             <Text variant="body-l">
-              Enter your preferences and style so the style can personalize some recommendations!
+              Enter your preferences and style so the styler can personalize some recommendations!
             </Text>
           </Box>
           <Button label="Start" className="w-full" onClick={onStart} />
@@ -33,28 +36,44 @@ export function Welcome({ onStart }: WelcomeProps) {
   );
 }
 
-// The Figma prototype moves on from this screen after two seconds.
-const exploreStyleDelayMs = 2000;
+const fitFieldNames = new Intl.ListFormat("en", { type: "conjunction" }).format(
+  fitFields.map((field) => questions[field].name.toLowerCase()),
+);
 
-type ExploreStyleProps = {
-  onDone: () => void;
+const MotionBox = motion.create(Box);
+
+// Slower than the app's default transition on purpose: design wants shoppers to pause and read
+// this screen before they continue. Reduced motion keeps the fade and drops the rise.
+const exploreStyleReveal: Variants = {
+  hidden: { opacity: 0, y: Spacing.lg },
+  shown: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } },
 };
 
-export function ExploreStyle({ onDone }: ExploreStyleProps) {
-  useEffect(() => {
-    const timeout = setTimeout(onDone, exploreStyleDelayMs);
+type ExploreStyleProps = {
+  onContinue: () => void;
+};
 
-    return () => clearTimeout(timeout);
-  }, [onDone]);
-
+export function ExploreStyle({ onContinue }: ExploreStyleProps) {
   return (
     <Page className="flex items-center justify-center">
-      <Box className="flex flex-col items-center gap-lg text-center">
-        <Text variant="display">Now let's explore your style and preferences!</Text>
-        <Text variant="heading-m-italic">
-          Input your vibe and preferences for neckline, bottoms, and shoes!
-        </Text>
-      </Box>
+      <MotionBox
+        className="flex flex-col items-center gap-xxl text-center"
+        initial="hidden"
+        animate="shown"
+        transition={{ staggerChildren: 0.5 }}
+      >
+        <MotionBox variants={exploreStyleReveal}>
+          <Text variant="display">Now let’s explore your style and preferences!</Text>
+        </MotionBox>
+        <MotionBox variants={exploreStyleReveal}>
+          <Text variant="heading-m-italic">
+            Input your vibe and preferences for {fitFieldNames}!
+          </Text>
+        </MotionBox>
+        <MotionBox variants={exploreStyleReveal}>
+          <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onContinue} />
+        </MotionBox>
+      </MotionBox>
     </Page>
   );
 }

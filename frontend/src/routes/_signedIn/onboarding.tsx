@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { replaceCurrentUserStylePreferencesMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { StylePreferences } from "@/api/generated/types.gen";
@@ -107,8 +107,6 @@ function OnboardingSteps() {
 
   const back = previousStep(step);
 
-  const goToStyle = useCallback(() => setStep("style"), []);
-
   function toggle(field: PreferenceField, value: PreferenceValue, pressed: boolean) {
     setPreferences((current) => togglePreference(current, field, value, pressed));
   }
@@ -136,7 +134,7 @@ function OnboardingSteps() {
   }
 
   if (step === "explore-style") {
-    return <ExploreStyle onDone={goToStyle} />;
+    return <ExploreStyle onContinue={() => setStep("style")} />;
   }
 
   if (!isPreferenceField(step)) {
