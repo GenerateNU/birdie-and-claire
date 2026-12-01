@@ -84,16 +84,26 @@ export function SlotPicker({
   onPick,
   onBack,
 }: SlotPickerProps) {
-  // Suggestions are products similar to the one in the spot, so they need a spot and an outfit.
-  const suggestions =
-    spot !== null && suggestionsOutfitId !== null
-      ? { outfitId: suggestionsOutfitId, original: spot.original }
-      : null;
-
   const tabs: PickerTab[] =
-    suggestions === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
+    suggestionsOutfitId === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
 
-  const [tab, setTab] = useState<PickerTab>(suggestions === null ? "catalog" : "suggested");
+  // Adding to an empty slot makes the product its spot's original, and the picker stays open on
+  // that spot. Suggestions stay on the slot's list until the user opens a different spot, so the
+  // list they picked from doesn't change.
+  const [addedProductId, setAddedProductId] = useState<string | null>(null);
+
+  const suggestionsFor: SuggestionsFor =
+    spot === null || spot.original.id === addedProductId ? { slot } : { original: spot.original };
+
+  function pick(product: Product) {
+    if (spot === null) {
+      setAddedProductId(product.id);
+    }
+
+    onPick(product);
+  }
+
+  const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
   const { title, plural } = SLOT_NAMES[slot];
   const currentProductId = spot?.currentProductId ?? null;
 
@@ -134,13 +144,13 @@ export function SlotPicker({
         onValueChange={setTab}
         disabled={false}
       >
-        {tab === "suggested" && suggestions !== null && (
+        {tab === "suggested" && suggestionsOutfitId !== null && (
           <SuggestedItems
-            outfitId={suggestions.outfitId}
-            original={suggestions.original}
+            outfitId={suggestionsOutfitId}
+            suggestionsFor={suggestionsFor}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={onPick}
+            onPick={pick}
           />
         )}
         {tab === "owned" && (
@@ -149,7 +159,7 @@ export function SlotPicker({
             list="owned"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={onPick}
+            onPick={pick}
           />
         )}
         {tab === "catalog" && (
@@ -158,7 +168,7 @@ export function SlotPicker({
             list="catalog"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={onPick}
+            onPick={pick}
           />
         )}
       </Tabs>
@@ -166,9 +176,12 @@ export function SlotPicker({
   );
 }
 
+/** Products like a spot's original item, or products for a slot that go with the saved outfit. */
+type SuggestionsFor = { original: Product } | { slot: ProductSlot };
+
 type SuggestedItemsProps = {
   outfitId: string;
-  original: Product;
+  suggestionsFor: SuggestionsFor;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
@@ -176,16 +189,19 @@ type SuggestedItemsProps = {
 
 function SuggestedItems({
   outfitId,
-  original,
+  suggestionsFor,
   currentProductId,
   takenProductIds,
   onPick,
 }: SuggestedItemsProps) {
-  // Asked about the spot's original item, so the list doesn't change as the user swaps.
+  // Asked about the original item or the slot, not the current pick, so the list doesn't change as the user swaps.
   const suggestionsQuery = useQuery({
     ...suggestOutfitItemsOptions({
       path: { id: outfitId },
-      query: { product_id: [original.id], limit: SUGGESTION_LIMIT },
+      query:
+        "slot" in suggestionsFor
+          ? { slot: suggestionsFor.slot, limit: SUGGESTION_LIMIT }
+          : { product_id: [suggestionsFor.original.id], limit: SUGGESTION_LIMIT },
     }),
     staleTime: SUGGESTIONS_STALE_MS,
     refetchOnWindowFocus: false,
@@ -205,8 +221,14 @@ function SuggestedItems({
     );
   }
 
-  // The original leads, so the user can swap back to it.
-  const products = [original, ...(suggestionsQuery.data.suggestions[original.id] ?? [])];
+  const products =
+    "slot" in suggestionsFor
+      ? suggestionsQuery.data.slot_suggestions
+      : // The original leads, so the user can swap back to it.
+        [
+          suggestionsFor.original,
+          ...(suggestionsQuery.data.suggestions[suggestionsFor.original.id] ?? []),
+        ];
 
   return (
     <ItemGrid
