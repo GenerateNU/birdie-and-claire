@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
@@ -34,6 +34,11 @@ export function SignupScreen({
       onSubmit(name, email);
     },
   });
+
+  const fieldEmpty = useStore(
+    form.store,
+    (state) => state.values.name.trim() === "" || state.values.email.trim() === "",
+  );
 
   return (
     <AuthScreen title="Create an Account">
@@ -72,7 +77,13 @@ export function SignupScreen({
             />
           )}
         </form.Field>
-        <Button label="Sign up" type="submit" loading={sending} loadingLabel="Signing up…" />
+        <Button
+          label="Sign up"
+          type="submit"
+          loading={sending}
+          loadingLabel="Signing up…"
+          disabled={fieldEmpty}
+        />
         <Button
           label="Back"
           variant="ghost"
