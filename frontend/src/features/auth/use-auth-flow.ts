@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { useToast } from "@/design-system";
 import { sendCode } from "@/features/auth/otp";
-import { takeReturnPath } from "@/features/auth/return-path";
 
 type Step = "login-email" | "signup" | "verify" | "verified";
 
@@ -55,11 +54,11 @@ export function useAuthFlow() {
     }
 
     const timer = setTimeout(() => {
-      window.location.assign(takeReturnPath() ?? "/");
+      window.location.assign(path === "signup" ? "/onboarding" : "/");
     }, VERIFIED_REDIRECT_MS);
 
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [path, step]);
 
   function choosePath(nextPath: AuthPath) {
     setPath(nextPath);

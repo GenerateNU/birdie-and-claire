@@ -3,7 +3,6 @@ import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
 import { Button, Form, TextField } from "@/design-system";
-import { NAME_ERROR } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
 
@@ -55,7 +54,7 @@ export function SignupScreen({
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
-              error={field.state.meta.isValid ? undefined : NAME_ERROR}
+              error={field.state.meta.errors.at(0)?.message}
               disabled={sending}
             />
           )}
