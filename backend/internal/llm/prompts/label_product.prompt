@@ -20,6 +20,7 @@ Every fixed-list field takes values only from this vocabulary, written exactly a
 
 - product_target is who the product is made for.
 - Set only the type field for this product's slot: neckline_type for a top, bottom_type for a bottom, shoe_type for a shoe. Leave the other two as "". Pick the closest value: a wedge counts as heels, ballet flats and ballerinas count as flats, and leggings, jeans, trousers and capris count as pants. A high neckline covers the collarbone, such as a turtleneck or mock neck; modest sits at or near the collarbone, such as a crew neck, boat neck or shallow V; low shows the chest, such as a deep V, strapless or wide scoop.
+- secondary_type says what kind of piece this is within its slot, and its list holds only this slot's values. Pick the closest value: a wrap or zip-up sweater that opens down the front counts as cardigan, a pullover or hoodie sweater counts as sweater, a shacket counts as jacket, a trench counts as coat, and a tote counts as bag. Leave it "" for a plain top such as a tee, tank, blouse, polo or turtleneck, for a regular dress or jumpsuit, and when the list is empty. Judge it from the photos, not the title alone: a store can file a chunky cardigan or a shacket under plain tops. An empty value is better than a guess.
 - Trust the photos over the store's own fields. Stores often mistype products.
 - For tags, pick every value that fits: every color you can see, including each color the store offers, and every occasion and season the product suits. An empty list is better than a guess.
 {{role "user"}}

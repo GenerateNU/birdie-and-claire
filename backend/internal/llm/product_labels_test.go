@@ -12,7 +12,7 @@ import (
 )
 
 const productLabelsAnswer = `{"product_target":"women","neckline_type":"modest","bottom_type":"","shoe_type":"",` +
-	`"tags":{"colors":["navy"],"formality":[],"occasions":[],"season":[],"pattern":[],"fabric":[],"fit":[]}}`
+	`"secondary_type":"sweater","tags":{"colors":["navy"],"formality":[],"occasions":[],"season":[],"pattern":[],"fabric":[],"fit":[]}}`
 
 func imageURLParts(content any) []string {
 	parts, _ := content.([]any)
@@ -48,8 +48,9 @@ func TestLabelProductSendsTheStoreDataAndEveryImage(t *testing.T) {
 		t.Fatalf("messages = %+v, want exactly system then user", sent.Messages)
 	}
 	system := messageText(sent.Messages[0].Content)
-	if !strings.Contains(system, "fills the top slot") || !strings.Contains(system, `"date_night"`) {
-		t.Errorf("system message = %s\nwant the slot and the tag vocabulary", system)
+	if !strings.Contains(system, "fills the top slot") || !strings.Contains(system, `"date_night"`) ||
+		!strings.Contains(system, `"secondary_type":["cardigan"`) {
+		t.Errorf("system message = %s\nwant the slot, the tag vocabulary and the top's secondary types", system)
 	}
 	// json escapes quotes and angle brackets, so store text cannot close the object or the block around it
 	encoded, _ := json.Marshal(labeledProduct{Title: input.Title, Description: input.Description, Tags: input.Tags, StoreDetails: input.StoreDetails})
@@ -102,7 +103,7 @@ func TestLabelProductRetriesAnAnswerWithoutATargetOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LabelProduct: %v", err)
 	}
-	if got.ProductTarget != "women" || stub.calls() != 2 {
-		t.Errorf("target = %q after %d calls, want women from the second answer", got.ProductTarget, stub.calls())
+	if got.Attributes.ProductTarget != "women" || stub.calls() != 2 {
+		t.Errorf("target = %q after %d calls, want women from the second answer", got.Attributes.ProductTarget, stub.calls())
 	}
 }

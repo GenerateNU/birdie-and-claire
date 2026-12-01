@@ -429,6 +429,81 @@ func TestOutfitProductsCarryFirstImage(t *testing.T) {
 	}
 }
 
+// Every query that returns a product returns its secondary type, null for an untyped one.
+func TestProductReadsReturnTheSecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	hat := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, secondaryType: new("hat"), embedding: productEmbedding(0)})
+	unlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, embedding: productEmbedding(0.1)})
+	labeledUntyped := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, secondaryType: new(""), embedding: productEmbedding(0.2)})
+	outfits := repository.NewOutfitRepository(db)
+	created, createdProducts, err := outfits.Create(ctx, models.CreateOutfitParams{Name: "fit", ProductIDs: []uuid.UUID{hat, unlabeled, labeledUntyped}}, insertTestUser(t, db))
+	if err != nil {
+		t.Fatalf("create outfit: %v", err)
+	}
+	t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM outfits WHERE id = $1`, created.ID) })
+	if err := outfits.Share(ctx, created.ID, created.UserID); err != nil {
+		t.Fatalf("share outfit: %v", err)
+	}
+
+	reads := map[string][]models.ProductResponse{"Create": createdProducts}
+	_, reads["GetByID"], err = outfits.GetByID(ctx, created.ID, created.UserID)
+	if err != nil {
+		t.Fatalf("GetByID: %v", err)
+	}
+	_, _, reads["GetShared"], err = outfits.GetShared(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("GetShared: %v", err)
+	}
+	listed, _, err := outfits.List(ctx, created.UserID, nil, pagination.CursorParams{Limit: 1})
+	if err != nil || len(listed) == 0 {
+		t.Fatalf("List: %d outfits, %v", len(listed), err)
+	}
+	reads["List"] = listed[0].Products
+	byID, err := outfits.ListByIDs(ctx, []uuid.UUID{created.ID})
+	if err != nil || len(byID) != 1 {
+		t.Fatalf("ListByIDs: %d outfits, %v", len(byID), err)
+	}
+	reads["ListByIDs"] = byID[0].Products
+	page, err := repository.NewProductRepository(db).ListUnownedProducts(ctx, insertTestUser(t, db), pagination.CursorParams{Limit: 3})
+	if err != nil {
+		t.Fatalf("ListUnownedProducts: %v", err)
+	}
+	reads["ListUnownedProducts"] = page.Items
+	similar, err := repository.NewProductRepository(db).FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding: productEmbedding(0), Slot: models.SlotAccessory, Limit: everyProduct,
+	})
+	if err != nil {
+		t.Fatalf("FindSimilar: %v", err)
+	}
+	for _, scored := range similar {
+		reads["FindSimilar"] = append(reads["FindSimilar"], scored.Product)
+	}
+
+	for read, products := range reads {
+		checkSecondaryTypes(t, read, products, hat, unlabeled, labeledUntyped)
+	}
+}
+
+// checkSecondaryTypes checks that one read returns hat's type and null for both products with no type: NULL and an
+// empty string mean the same to a client.
+func checkSecondaryTypes(t *testing.T, read string, products []models.ProductResponse, hat, unlabeled, labeledUntyped uuid.UUID) {
+	t.Helper()
+
+	types := map[uuid.UUID]*models.ProductSecondaryType{}
+	for _, product := range products {
+		types[product.ID] = product.SecondaryType
+	}
+	if got, found := types[hat]; !found || got == nil || *got != "hat" {
+		t.Errorf("%s: hat's secondary_type = %v (found %v), want hat", read, got, found)
+	}
+	for name, id := range map[string]uuid.UUID{"unlabeled": unlabeled, "labeled untyped": labeledUntyped} {
+		if got, found := types[id]; !found || got != nil {
+			t.Errorf("%s: %s product's secondary_type = %v (found %v), want null", read, name, got, found)
+		}
+	}
+}
+
 // Outfit products come back head to toe, whatever order they were saved in.
 func TestOutfitProductsListHeadToToe(t *testing.T) {
 	db := openTestDB(t)

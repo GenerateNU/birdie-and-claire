@@ -68,7 +68,9 @@ type findSimilarCall struct {
 	excludeTags []string
 	niceTags    []string
 	typePicks   []string
-	limit       int
+	// nil on every recommender search, which keeps every secondary type
+	sameSecondaryTypeAs *uuid.UUID
+	limit               int
 }
 
 // fakeProducts answers FindSimilar with limit products titled "<slot> <rank>", or counts[slot] of them when set. Each
@@ -84,10 +86,12 @@ type fakeProducts struct {
 	calls []findSimilarCall
 }
 
-func (p *fakeProducts) FindSimilar(_ context.Context, embedding []float32, slot models.ProductSlot, excludeTags, niceTags, typePicks []string, _ []uuid.UUID, limit int) ([]repository.ScoredProduct, error) {
+func (p *fakeProducts) FindSimilar(_ context.Context, params repository.FindSimilarParams) ([]repository.ScoredProduct, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.calls = append(p.calls, findSimilarCall{embedding: embedding, slot: slot, excludeTags: excludeTags, niceTags: niceTags, typePicks: typePicks, limit: limit})
+	p.calls = append(p.calls, findSimilarCall{embedding: params.Embedding, slot: params.Slot, excludeTags: params.ExcludeTags,
+		niceTags: params.NiceTags, typePicks: params.TypePicks, sameSecondaryTypeAs: params.SameSecondaryTypeAs, limit: params.Limit})
+	slot, limit := params.Slot, params.Limit
 	if p.err != nil {
 		return nil, p.err
 	}
@@ -177,6 +181,11 @@ func TestRecommendSearchesEverySlot(t *testing.T) {
 	}
 	if !slices.Equal(shoe.excludeTags, []string{"white"}) || !slices.Equal(shoe.niceTags, []string{"pastel"}) || shoe.limit != productsPerSlot {
 		t.Errorf("shoe call = %+v, want the expanded tags and a limit of %d", shoe, productsPerSlot)
+	}
+	for slot, call := range calls {
+		if call.sameSecondaryTypeAs != nil {
+			t.Errorf("%s search matched a secondary type, want every secondary type searched", slot)
+		}
 	}
 }
 
