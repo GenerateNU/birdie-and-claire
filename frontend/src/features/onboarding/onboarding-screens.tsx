@@ -33,16 +33,13 @@ export function Welcome({ onStart }: WelcomeProps) {
   );
 }
 
-// The Figma prototype moves on from this screen after two seconds.
-const exploreStyleDelayMs = 2000;
-
 type ExploreStyleProps = {
   onDone: () => void;
 };
 
 export function ExploreStyle({ onDone }: ExploreStyleProps) {
   useEffect(() => {
-    const timeout = setTimeout(onDone, exploreStyleDelayMs);
+    const timeout = setTimeout(onDone, 2000);
 
     return () => clearTimeout(timeout);
   }, [onDone]);
