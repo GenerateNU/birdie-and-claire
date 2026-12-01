@@ -10,6 +10,10 @@ runs:
         install: true
         install_args: bun
 
+    # mise run would otherwise install every tool in mise.toml before each frontend task.
+    - run: echo "MISE_TASK_RUN_AUTO_INSTALL=false" >> "$GITHUB_ENV"
+      shell: bash
+
     - run: bun install --frozen-lockfile
       shell: bash
       working-directory: frontend
