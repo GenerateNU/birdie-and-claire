@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   ItemCard,
+  LoadMoreSentinel,
   SearchField,
   Skeleton,
   Tabs,
@@ -26,7 +27,6 @@ import {
 } from "@/design-system";
 import { SLOT_NAMES, type Product, type ProductSlot } from "@/features/outfits/outfit-items";
 import { canFetchNextPage } from "@/features/outfits/saved-outfits";
-import { LoadMoreSentinel } from "@/features/pieces/load-more-sentinel";
 import { usePagination } from "@/lib/use-pagination";
 
 /** The spot being swapped, or null when the picker fills an empty slot. */
@@ -364,7 +364,7 @@ function ItemGrid({
           />
         </li>
       ))}
-      {onLoadMore && <LoadMoreSentinel onVisible={onLoadMore} />}
+      {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} />}
     </ul>
   );
 }
