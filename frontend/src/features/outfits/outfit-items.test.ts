@@ -32,6 +32,9 @@ const dress = product("dress", "one_piece");
 
 const cardigan = product("cardigan", "top", "cardigan");
 
+// The store doesn't sell an overlay one-piece yet.
+const pinafore = product("pinafore", "one_piece", "pinafore");
+
 // The store doesn't sell jackets, coats, or blazers yet.
 const jacket = product("jacket", "top", "jacket");
 
@@ -60,10 +63,19 @@ describe("placeOnCanvas", () => {
     expect(teeFirst[0].spot).not.toBe(teeFirst[1].spot);
   });
 
-  test("layers a top over a one-piece", () => {
-    const placements = placeOnCanvas([shirt, dress]);
+  test("layers an overlay one-piece over a plain top", () => {
+    const placements = placeOnCanvas([shirt, pinafore]);
 
-    expect(spotOf(placements, "shirt").layer).toBeGreaterThan(spotOf(placements, "dress").layer);
+    expect(spotOf(placements, "pinafore").layer).toBeGreaterThan(spotOf(placements, "shirt").layer);
+  });
+
+  // A cardigan is the lowest depth a top with a type can have.
+  test("layers a top with a type over an overlay one-piece", () => {
+    const placements = placeOnCanvas([pinafore, cardigan]);
+
+    expect(spotOf(placements, "cardigan").layer).toBeGreaterThan(
+      spotOf(placements, "pinafore").layer,
+    );
   });
 
   test("layers a jacket over a dress", () => {

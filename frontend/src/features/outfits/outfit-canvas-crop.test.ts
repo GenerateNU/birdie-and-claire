@@ -5,7 +5,8 @@ import { cardCropRange } from "@/features/outfits/outfit-canvas-stage";
 import { placeOnCanvas, type Product } from "@/features/outfits/outfit-items";
 
 // One product for every spot a garment can take: a top at each depth and one beside the body, a
-// bottom, a one-piece, a pair of shoes, each accessory with its own spot, and three in the column.
+// bottom, a regular and an overlay one-piece, a pair of shoes, each accessory with its own spot,
+// and three in the column.
 const PIECES: Pick<Product, "slot" | "secondary_type">[] = [
   { slot: "top", secondary_type: null },
   { slot: "top", secondary_type: "cardigan" },
@@ -14,6 +15,7 @@ const PIECES: Pick<Product, "slot" | "secondary_type">[] = [
   { slot: "top", secondary_type: null },
   { slot: "bottom", secondary_type: null },
   { slot: "one_piece", secondary_type: null },
+  { slot: "one_piece", secondary_type: "pinafore" },
   { slot: "shoe", secondary_type: null },
   { slot: "accessory", secondary_type: "hat" },
   { slot: "accessory", secondary_type: "scarf" },

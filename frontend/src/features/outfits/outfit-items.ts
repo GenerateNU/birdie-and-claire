@@ -73,7 +73,7 @@ const TOP_DEPTH_1: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 214,
-  layer: 5,
+  layer: 6,
 };
 
 // The houndstooth jacket over the button-up in the Figma's Builder Space frame.
@@ -81,7 +81,7 @@ const TOP_DEPTH_2: CanvasSpot = {
   centerX: 464,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 232,
-  layer: 6,
+  layer: 7,
 };
 
 // Not in the Figma yet. Wider than a jacket, with the collar a little higher.
@@ -89,7 +89,7 @@ const TOP_DEPTH_3: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 140 },
   garmentWidth: 250,
-  layer: 7,
+  layer: 8,
 };
 
 // Indexed by depth.
@@ -100,7 +100,7 @@ const TOP_BESIDE: CanvasSpot = {
   centerX: 236,
   anchor: { edge: "top", y: 47 },
   garmentWidth: 190,
-  layer: 8,
+  layer: 9,
 };
 
 // The waistband starts above the top's hem, so the top covers it.
@@ -120,6 +120,9 @@ const ONE_PIECE: CanvasSpot = {
   layer: 3,
 };
 
+// Where ONE_PIECE is, above a plain top and below a top with a type.
+const OVERLAY_ONE_PIECE: CanvasSpot = { ...ONE_PIECE, layer: 5 };
+
 const SHOE: CanvasSpot = {
   centerX: 464,
   anchor: { edge: "bottom", y: 748 },
@@ -136,7 +139,7 @@ const ACCESSORIES: CanvasSpot[] = [60, 300, 540].map((y) => ({
 }));
 
 // Accessories worn on the body draw over every garment, like the Figma's belt over the jacket.
-const WORN_ACCESSORY_LAYER = 9;
+const WORN_ACCESSORY_LAYER = 10;
 
 // The beret, belt, and purse are from the Figma's Builder Space frame. The scarf and necklace are
 // not in the Figma yet: the scarf wraps the neck and the necklace hangs below the collar.
@@ -190,7 +193,7 @@ function spotsFor(product: Product): CanvasSpot[] {
     }
 
     case "one_piece":
-      return [ONE_PIECE];
+      return OVERLAY_DRESS_TYPES.has(product.secondary_type) ? [OVERLAY_ONE_PIECE] : [ONE_PIECE];
 
     case "bottom":
       return [BOTTOM];

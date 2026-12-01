@@ -33,7 +33,7 @@ function edit(state: DraftState, items: DraftItem[]): DraftState {
   return { ...state, items, past: [...state.past, state.items], future: [] };
 }
 
-// Adding either side of a clash clears the other.
+// Adding or swapping in either side of a clash clears the other.
 function clashes(added: Product, existing: Product) {
   if (added.slot === "one_piece") {
     return clashesWithOnePiece(added, existing);
@@ -42,10 +42,9 @@ function clashes(added: Product, existing: Product) {
   return existing.slot === "one_piece" && clashesWithOnePiece(existing, added);
 }
 
-// Every one-piece takes a bottom's place. A regular dress (null) also takes a plain top's place,
-// while a top with a type, like a cardigan, goes over it. An overlay dress goes over any top.
+// A one-piece clears bottoms and one-pieces, and a regular dress (null) also clears plain tops.
 function clashesWithOnePiece(onePiece: Product, other: Product) {
-  if (other.slot === "bottom") {
+  if (other.slot === "bottom" || other.slot === "one_piece") {
     return true;
   }
 
@@ -76,9 +75,11 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
         return state;
       }
 
-      const items = state.items.map((item, itemIndex) =>
-        itemIndex === index ? { product: action.product, original: item.original } : item,
-      );
+      const items = state.items
+        .map((item, itemIndex) =>
+          itemIndex === index ? { product: action.product, original: item.original } : item,
+        )
+        .filter((item, itemIndex) => itemIndex === index || !clashes(action.product, item.product));
 
       return edit(state, items);
     }
