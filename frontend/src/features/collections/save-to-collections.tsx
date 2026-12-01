@@ -69,8 +69,15 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
         }),
       );
 
-      if (results.some((result) => result.status === "rejected")) {
-        throw new Error("Some collection changes failed");
+      const failures = results.filter(
+        (result): result is PromiseRejectedResult => result.status === "rejected",
+      );
+
+      if (failures.length > 0) {
+        throw new AggregateError(
+          failures.map((failure) => failure.reason),
+          "Some collection changes failed",
+        );
       }
     },
     onSettled: (_data, _error, changes) => {
@@ -127,6 +134,8 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
 
     saveMutation.mutate(unsavedChanges, {
       onSuccess: onClose,
+      // Some changes may have saved before one failed, so the boxes start over from what the
+      // refetch says is saved.
       onError: () => setUserChecks({}),
     });
   }
