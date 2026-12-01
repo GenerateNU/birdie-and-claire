@@ -531,3 +531,83 @@ func TestListCollectionsSaysWhichHoldTheOutfitOnlyWhenAsked(t *testing.T) {
 		}
 	}
 }
+
+func TestCollectionOutfitRoutes(t *testing.T) {
+	db := openTestDB(t)
+	userID := insertTestUser(t, db)
+	collection := createCollection(t, repository.NewCollectionRepository(db), userID, "fits")
+	outfitID := insertTestOutfitFor(t, db, userID)
+	strangersOutfit, _ := insertTestOutfit(t, db)
+	controller := controllers.NewCollectionController(services.NewCollectionService(repository.New(db)))
+
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
+	// Each handler stands in for the auth middleware, which the test API does not run.
+	huma.Register(api, huma.Operation{
+		OperationID: "add-collection-outfit", Method: http.MethodPut, Path: "/api/v1/collections/{id}/outfits/{outfit_id}", DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, input *controllers.CollectionOutfitInput) (*struct{}, error) {
+		return controller.AddOutfit(auth.WithUserID(ctx, userID), input)
+	})
+	huma.Register(api, huma.Operation{
+		OperationID: "remove-collection-outfit", Method: http.MethodDelete, Path: "/api/v1/collections/{id}/outfits/{outfit_id}", DefaultStatus: http.StatusNoContent,
+	}, func(ctx context.Context, input *controllers.CollectionOutfitInput) (*struct{}, error) {
+		return controller.RemoveOutfit(auth.WithUserID(ctx, userID), input)
+	})
+	huma.Register(api, huma.Operation{
+		OperationID: "list-collections", Method: http.MethodGet, Path: "/api/v1/collections",
+	}, func(ctx context.Context, input *controllers.ListUserCollectionsInput) (*controllers.ListUserCollectionsOutput, error) {
+		return controller.ListUserCollections(auth.WithUserID(ctx, userID), input)
+	})
+
+	path := "/api/v1/collections/" + collection.ID.String() + "/outfits/"
+	tests := []struct {
+		name         string
+		send         func() *httptest.ResponseRecorder
+		want         int
+		wantBodyHas  string
+		wantBodyLack string
+	}{
+		{name: "add", send: func() *httptest.ResponseRecorder { return api.Put(path + outfitID.String()) }, want: http.StatusNoContent},
+		{name: "add again", send: func() *httptest.ResponseRecorder { return api.Put(path + outfitID.String()) }, want: http.StatusNoContent},
+		{name: "add someone else's outfit", send: func() *httptest.ResponseRecorder { return api.Put(path + strangersOutfit.String()) }, want: http.StatusNotFound},
+		{
+			name: "list asking about the outfit",
+			send: func() *httptest.ResponseRecorder {
+				return api.Get("/api/v1/collections?outfit_id=" + outfitID.String())
+			},
+			want:        http.StatusOK,
+			wantBodyHas: `"contains_outfit":true`,
+		},
+		{
+			name:         "list without asking",
+			send:         func() *httptest.ResponseRecorder { return api.Get("/api/v1/collections") },
+			want:         http.StatusOK,
+			wantBodyLack: "contains_outfit",
+		},
+		{name: "list with a malformed outfit_id", send: func() *httptest.ResponseRecorder { return api.Get("/api/v1/collections?outfit_id=nope") }, want: http.StatusUnprocessableEntity},
+		{
+			name: "list asking about the nil UUID",
+			send: func() *httptest.ResponseRecorder {
+				return api.Get("/api/v1/collections?outfit_id=" + uuid.Nil.String())
+			},
+			want:        http.StatusOK,
+			wantBodyHas: `"contains_outfit":false`,
+		},
+		{name: "remove", send: func() *httptest.ResponseRecorder { return api.Delete(path + outfitID.String()) }, want: http.StatusNoContent},
+		{name: "remove again", send: func() *httptest.ResponseRecorder { return api.Delete(path + outfitID.String()) }, want: http.StatusNoContent},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := test.send()
+			body := response.Body.String()
+			if response.Code != test.want {
+				t.Fatalf("status = %d, want %d: %s", response.Code, test.want, body)
+			}
+			if test.wantBodyHas != "" && !strings.Contains(body, test.wantBodyHas) {
+				t.Errorf("body = %s, want it to contain %s", body, test.wantBodyHas)
+			}
+			if test.wantBodyLack != "" && strings.Contains(body, test.wantBodyLack) {
+				t.Errorf("body = %s, want no %s", body, test.wantBodyLack)
+			}
+		})
+	}
+}

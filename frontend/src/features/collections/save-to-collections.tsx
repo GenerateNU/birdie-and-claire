@@ -8,6 +8,7 @@ import {
   listCollectionOutfitsInfiniteQueryKey,
   listCollectionsInfiniteOptions,
   listCollectionsQueryKey,
+  listOutfitsInfiniteQueryKey,
   removeCollectionOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -83,6 +84,9 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
       for (const { collectionId } of changes) {
         void queryClient.invalidateQueries({
           queryKey: listCollectionOutfitsInfiniteQueryKey({ path: { id: collectionId } }),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: listOutfitsInfiniteQueryKey({ query: { collection_id: collectionId } }),
         });
       }
 

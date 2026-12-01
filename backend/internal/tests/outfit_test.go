@@ -360,7 +360,7 @@ func TestOutfitDescriptionAndTagsRoundTrip(t *testing.T) {
 			wantDescriptionAndTags(t, "create", created, test.wantDescription, test.wantTags)
 			wantDescriptionAndTags(t, "get", got, test.wantDescription, test.wantTags)
 
-			listed, _, err := outfits.List(ctx, userID, pagination.CursorParams{Limit: 50})
+			listed, _, err := outfits.List(ctx, userID, nil, pagination.CursorParams{Limit: 50})
 			if err != nil {
 				t.Fatalf("list outfits: %v", err)
 			}
@@ -455,7 +455,7 @@ func TestProductReadsReturnTheSecondaryType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetShared: %v", err)
 	}
-	listed, _, err := outfits.List(ctx, created.UserID, pagination.CursorParams{Limit: 1})
+	listed, _, err := outfits.List(ctx, created.UserID, nil, pagination.CursorParams{Limit: 1})
 	if err != nil || len(listed) == 0 {
 		t.Fatalf("List: %d outfits, %v", len(listed), err)
 	}
