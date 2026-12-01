@@ -3,8 +3,21 @@ import { describe, expect, test } from "bun:test";
 import { draftReducer, hasSameProducts, initialDraft } from "@/features/outfits/outfit-draft";
 import type { Product } from "@/features/outfits/outfit-items";
 
-function product(id: string, title: string, slot: Product["slot"] = "top"): Product {
-  return { id, title, slot, image_url: null };
+function product(
+  id: string,
+  title: string,
+  slot: Product["slot"] = "top",
+  secondaryType: Product["secondary_type"] = null,
+): Product {
+  return {
+    id,
+    title,
+    slot,
+    secondary_type: secondaryType,
+    handle: id,
+    source: "birdie_and_claire",
+    image_url: null,
+  };
 }
 
 const shirt = product("shirt", "Shirt");
@@ -18,6 +31,17 @@ const sweater = product("sweater", "Sweater");
 const trousers = product("trousers", "Trousers", "bottom");
 
 const dress = product("dress", "Dress", "one_piece");
+
+const cardigan = product("cardigan", "Cardigan", "top", "cardigan");
+
+// The store doesn't sell a jacket yet.
+const jacket = product("jacket", "Jacket", "top", "jacket");
+
+const pinafore = product("pinafore", "Pinafore", "one_piece", "pinafore");
+
+const sundress = product("sundress", "Sundress", "one_piece");
+
+const crewneck = product("crewneck", "Crewneck", "top", "sweater");
 
 function productIds(state: ReturnType<typeof initialDraft>) {
   return state.items.map((item) => item.product.id);
@@ -61,6 +85,70 @@ describe("add", () => {
     ]);
   });
 
+  test("a regular dress keeps a cardigan and clears a plain top", () => {
+    const start = initialDraft([shirt, cardigan]);
+
+    const state = draftReducer(start, { type: "add", product: dress });
+
+    expect(productIds(state)).toEqual(["cardigan", "dress"]);
+  });
+
+  test("a plain top clears a regular dress", () => {
+    const start = initialDraft([dress]);
+
+    expect(productIds(draftReducer(start, { type: "add", product: shirt }))).toEqual(["shirt"]);
+  });
+
+  test("a jacket goes over a dress already in the draft", () => {
+    const start = initialDraft([dress]);
+
+    expect(productIds(draftReducer(start, { type: "add", product: jacket }))).toEqual([
+      "dress",
+      "jacket",
+    ]);
+  });
+
+  test("a pinafore keeps a plain top, and a plain top keeps a pinafore", () => {
+    const pinaforeAdded = draftReducer(initialDraft([shirt]), { type: "add", product: pinafore });
+    const shirtAdded = draftReducer(initialDraft([pinafore]), { type: "add", product: shirt });
+
+    expect(productIds(pinaforeAdded)).toEqual(["shirt", "pinafore"]);
+    expect(productIds(shirtAdded)).toEqual(["pinafore", "shirt"]);
+  });
+
+  test("every dress clears a bottom, and a bottom clears every dress", () => {
+    const pinaforeAdded = draftReducer(initialDraft([trousers, cardigan]), {
+      type: "add",
+      product: pinafore,
+    });
+
+    const trousersAdded = draftReducer(initialDraft([pinafore, cardigan]), {
+      type: "add",
+      product: trousers,
+    });
+
+    expect(productIds(pinaforeAdded)).toEqual(["cardigan", "pinafore"]);
+    expect(productIds(trousersAdded)).toEqual(["cardigan", "trousers"]);
+  });
+
+  test("an unlabeled top counts as a plain top and an unlabeled one-piece as a regular dress", () => {
+    const unlabeledTop = product("unlabeled-top", "Top", "top", null);
+    const unlabeledDress = product("unlabeled-dress", "Dress", "one_piece", null);
+
+    const state = draftReducer(initialDraft([unlabeledTop, cardigan]), {
+      type: "add",
+      product: unlabeledDress,
+    });
+
+    expect(productIds(state)).toEqual(["cardigan", "unlabeled-dress"]);
+  });
+
+  test("a second one-piece replaces the first", () => {
+    const state = draftReducer(initialDraft([dress, boots]), { type: "add", product: sundress });
+
+    expect(productIds(state)).toEqual(["boots", "sundress"]);
+  });
+
   test("undo brings back what the one-piece cleared", () => {
     const added = draftReducer(initialDraft([shirt, trousers]), { type: "add", product: dress });
 
@@ -97,6 +185,55 @@ describe("swap", () => {
 
     expect(draftReducer(start, { type: "swap", originId: "shirt", product: jeans })).toBe(start);
     expect(draftReducer(start, { type: "swap", originId: "shirt", product: shirt })).toBe(start);
+  });
+});
+
+describe("swap clears what clashes with the new product", () => {
+  test("a cardigan swapped for a plain top clears a regular dress", () => {
+    const state = draftReducer(initialDraft([dress, cardigan]), {
+      type: "swap",
+      originId: "cardigan",
+      product: shirt,
+    });
+
+    expect(state.items).toEqual([{ product: shirt, original: cardigan }]);
+  });
+
+  test("a pinafore swapped for a regular dress clears a plain top", () => {
+    const state = draftReducer(initialDraft([pinafore, shirt]), {
+      type: "swap",
+      originId: "pinafore",
+      product: dress,
+    });
+
+    expect(state.items).toEqual([{ product: dress, original: pinafore }]);
+  });
+
+  test("a cardigan swapped for a sweater keeps a regular dress", () => {
+    const state = draftReducer(initialDraft([dress, cardigan]), {
+      type: "swap",
+      originId: "cardigan",
+      product: crewneck,
+    });
+
+    expect(productIds(state)).toEqual(["dress", "crewneck"]);
+  });
+
+  test("one undo brings back the swapped and the cleared pieces", () => {
+    const start = initialDraft([dress, cardigan]);
+    const swapped = draftReducer(start, { type: "swap", originId: "cardigan", product: shirt });
+
+    expect(draftReducer(swapped, { type: "undo" }).items).toEqual(start.items);
+  });
+
+  test("a one-piece swapped for another one-piece leaves just the new one", () => {
+    const state = draftReducer(initialDraft([dress]), {
+      type: "swap",
+      originId: "dress",
+      product: sundress,
+    });
+
+    expect(state.items).toEqual([{ product: sundress, original: dress }]);
   });
 });
 

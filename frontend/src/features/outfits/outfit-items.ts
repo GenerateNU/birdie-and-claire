@@ -2,7 +2,7 @@ import type { ProductResponse } from "@/api/generated/types.gen";
 
 export type Product = Pick<
   ProductResponse,
-  "id" | "title" | "handle" | "slot" | "source" | "image_url"
+  "id" | "title" | "handle" | "slot" | "source" | "image_url" | "secondary_type"
 >;
 
 /**
@@ -27,6 +27,27 @@ export type CanvasSpot = {
 
 export type ProductSlot = ProductResponse["slot"];
 
+type SecondaryType = NonNullable<ProductResponse["secondary_type"]>;
+
+/** A top draws over a top at a lower depth, and a null type is depth 0. */
+export const TOP_DEPTHS: Partial<Record<SecondaryType, 1 | 2 | 3>> = {
+  cardigan: 1,
+  sweater: 1,
+  vest: 1,
+  blazer: 2,
+  jacket: 2,
+  // Provisional: whether a poncho layers like a jacket is Robiya's call.
+  poncho: 2,
+  coat: 3,
+};
+
+/** One-pieces worn over a top, so adding one keeps every top. */
+export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new Set([
+  "pinafore",
+  "slip_dress",
+  "overalls",
+]);
+
 /** The editor's slot cards, in the order they show. */
 export const SLOT_ORDER: ProductSlot[] = ["top", "one_piece", "bottom", "shoe", "accessory"];
 
@@ -47,12 +68,39 @@ const TOP: CanvasSpot = {
   layer: 4,
 };
 
-// Left of the body, for a second top such as a jacket or sweater.
+// Not in the Figma yet. Between a plain top and a jacket.
+const TOP_DEPTH_1: CanvasSpot = {
+  centerX: 466,
+  anchor: { edge: "top", y: 146 },
+  garmentWidth: 214,
+  layer: 6,
+};
+
+// The houndstooth jacket over the button-up in the Figma's Builder Space frame.
+const TOP_DEPTH_2: CanvasSpot = {
+  centerX: 464,
+  anchor: { edge: "top", y: 146 },
+  garmentWidth: 232,
+  layer: 7,
+};
+
+// Not in the Figma yet. Wider than a jacket, with the collar a little higher.
+const TOP_DEPTH_3: CanvasSpot = {
+  centerX: 466,
+  anchor: { edge: "top", y: 140 },
+  garmentWidth: 250,
+  layer: 8,
+};
+
+// Indexed by depth.
+const TOP_ON_BODY: CanvasSpot[] = [TOP, TOP_DEPTH_1, TOP_DEPTH_2, TOP_DEPTH_3];
+
+// Left of the body, for a second top at the same depth.
 const TOP_BESIDE: CanvasSpot = {
   centerX: 236,
   anchor: { edge: "top", y: 47 },
   garmentWidth: 190,
-  layer: 8,
+  layer: 9,
 };
 
 // The waistband starts above the top's hem, so the top covers it.
@@ -72,6 +120,9 @@ const ONE_PIECE: CanvasSpot = {
   layer: 3,
 };
 
+// Where ONE_PIECE is, above a plain top and below a top with a type.
+const OVERLAY_ONE_PIECE: CanvasSpot = { ...ONE_PIECE, layer: 5 };
+
 const SHOE: CanvasSpot = {
   centerX: 464,
   anchor: { edge: "bottom", y: 748 },
@@ -79,7 +130,7 @@ const SHOE: CanvasSpot = {
   layer: 3,
 };
 
-// Slots don't say where on the body an accessory goes, so accessories stack in a column right of it.
+// For accessories with no spot of their own, a column right of the body.
 const ACCESSORIES: CanvasSpot[] = [60, 300, 540].map((y) => ({
   centerX: 696,
   anchor: { edge: "top", y },
@@ -87,20 +138,72 @@ const ACCESSORIES: CanvasSpot[] = [60, 300, 540].map((y) => ({
   layer: 1,
 }));
 
-// Each slot lists the spots it can take, in the order it tries them.
-const SPOTS_BY_SLOT: Record<ProductSlot, CanvasSpot[]> = {
-  top: [TOP, TOP_BESIDE],
-  one_piece: [ONE_PIECE],
-  bottom: [BOTTOM],
-  shoe: [SHOE],
-  accessory: ACCESSORIES,
+// Accessories worn on the body draw over every garment, like the Figma's belt over the jacket.
+const WORN_ACCESSORY_LAYER = 10;
+
+// The beret, belt, and purse are from the Figma's Builder Space frame. The scarf and necklace are
+// not in the Figma yet: the scarf wraps the neck and the necklace hangs below the collar.
+const ACCESSORY_SPOTS: Partial<Record<SecondaryType, CanvasSpot>> = {
+  hat: {
+    centerX: 461,
+    anchor: { edge: "top", y: 19 },
+    garmentWidth: 74,
+    layer: WORN_ACCESSORY_LAYER,
+  },
+  belt: {
+    centerX: 544,
+    anchor: { edge: "top", y: 397 },
+    garmentWidth: 117,
+    layer: WORN_ACCESSORY_LAYER,
+  },
+  bag: {
+    centerX: 330,
+    anchor: { edge: "top", y: 381 },
+    garmentWidth: 94,
+    layer: WORN_ACCESSORY_LAYER,
+  },
+  scarf: {
+    centerX: 466,
+    anchor: { edge: "top", y: 140 },
+    garmentWidth: 120,
+    layer: WORN_ACCESSORY_LAYER,
+  },
+  necklace: {
+    centerX: 466,
+    anchor: { edge: "top", y: 158 },
+    garmentWidth: 64,
+    layer: WORN_ACCESSORY_LAYER,
+  },
 };
 
-/**
- * Gives each product with a photo the first free spot its slot can take, in the order given, so a
- * product swapped into a draft's place keeps that place's spot. Products left without a spot show
- * only in the details list.
- */
+/** The spots a product can take, in the order it tries them. */
+function spotsFor(product: Product): CanvasSpot[] {
+  switch (product.slot) {
+    case "top": {
+      const depth = product.secondary_type === null ? 0 : (TOP_DEPTHS[product.secondary_type] ?? 0);
+
+      return [TOP_ON_BODY[depth], TOP_BESIDE];
+    }
+
+    case "accessory": {
+      const ownSpot =
+        product.secondary_type === null ? undefined : ACCESSORY_SPOTS[product.secondary_type];
+
+      return ownSpot === undefined ? ACCESSORIES : [ownSpot, ...ACCESSORIES];
+    }
+
+    case "one_piece":
+      return OVERLAY_DRESS_TYPES.has(product.secondary_type) ? [OVERLAY_ONE_PIECE] : [ONE_PIECE];
+
+    case "bottom":
+      return [BOTTOM];
+
+    case "shoe":
+      return [SHOE];
+  }
+}
+
+/** Gives each product with a photo the first free spot its slot and type allow, in list order. */
 export function placeOnCanvas(
   products: Product[],
 ): { product: Product; photoUrl: string; spot: CanvasSpot }[] {
@@ -112,7 +215,8 @@ export function placeOnCanvas(
       continue;
     }
 
-    const spot = SPOTS_BY_SLOT[product.slot].find((candidate) => !takenSpots.has(candidate));
+    // Of two products that want one spot, the earlier wins and the later takes its next spot.
+    const spot = spotsFor(product).find((candidate) => !takenSpots.has(candidate));
 
     if (spot === undefined) {
       continue;
