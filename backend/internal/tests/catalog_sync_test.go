@@ -27,7 +27,7 @@ const (
 )
 
 // a valid label with nothing on any list
-const emptyLabels = `{"product_target":"women","neckline_type":"","bottom_type":"","shoe_type":"","tags":` + emptyTagLists + `}`
+const emptyLabels = `{"product_target":"women","neckline_type":"","bottom_type":"","shoe_type":"","secondary_type":"","tags":` + emptyTagLists + `}`
 
 func emptyLabeler() *llmtest.Fake {
 	return &llmtest.Fake{Text: emptyLabels}
@@ -472,6 +472,20 @@ func storedAttributes(t *testing.T, db *sql.DB, shopifyID int64) *models.Product
 	return attributes
 }
 
+func storedSecondaryType(t *testing.T, db *sql.DB, shopifyID int64) *string {
+	t.Helper()
+
+	var secondaryType *string
+	if err := db.QueryRow(`SELECT secondary_type FROM products WHERE shopify_id = $1`, shopifyID).Scan(&secondaryType); err != nil {
+		t.Fatalf("get secondary type of product %d: %v", shopifyID, err)
+	}
+	return secondaryType
+}
+
+func cardiganLabels() string {
+	return labelAnswer("women", "modest", "", "", "cardigan", emptyTagLists)
+}
+
 func TestCatalogSyncLabelsProductButEmbedsOnlyTitleAndTags(t *testing.T) {
 	db := openSyncTestDB(t)
 	product := newSyncProduct(t, db, topsCategory, 1)
@@ -522,7 +536,7 @@ func TestCatalogSyncEmbedsAndRetriesAProductThatFailedToLabel(t *testing.T) {
 	product := newSyncProduct(t, db, topsCategory, 1)
 	catalog := &fakeCatalog{products: []shopify.ShopifyProduct{product}}
 	emb := &recordingEmbedder{}
-	catalogSync := services.NewCatalogSyncService(repository.New(db), catalog, emb, &failingOnceLabeler{Fake: llmtest.Fake{Text: emptyLabels}})
+	catalogSync := services.NewCatalogSyncService(repository.New(db), catalog, emb, &failingOnceLabeler{Fake: llmtest.Fake{Text: cardiganLabels()}})
 
 	if err := catalogSync.Sync(ctx); err == nil {
 		t.Fatal("Sync with a failing labeler returned nil, want the label error")
@@ -533,6 +547,9 @@ func TestCatalogSyncEmbedsAndRetriesAProductThatFailedToLabel(t *testing.T) {
 	if attributes := storedAttributes(t, db, product.ID); attributes != nil {
 		t.Fatalf("after a failed label, attributes = %+v, want none", attributes)
 	}
+	if secondaryType := storedSecondaryType(t, db, product.ID); secondaryType != nil {
+		t.Fatalf("after a failed label, secondary_type = %q, want NULL", *secondaryType)
+	}
 
 	if err := catalogSync.Sync(ctx); err != nil {
 		t.Fatalf("second Sync: %v", err)
@@ -540,13 +557,15 @@ func TestCatalogSyncEmbedsAndRetriesAProductThatFailedToLabel(t *testing.T) {
 	if storedAttributes(t, db, product.ID) == nil {
 		t.Fatal("the next run did not retry the failed label")
 	}
+	if secondaryType := storedSecondaryType(t, db, product.ID); secondaryType == nil || *secondaryType != "cardigan" {
+		t.Fatalf("after the retried label, secondary_type = %v, want cardigan", secondaryType)
+	}
 }
 
 func TestCatalogSyncKeepsOldLabelsWhenRelabelingFails(t *testing.T) {
 	db := openSyncTestDB(t)
 	product := newSyncProduct(t, db, topsCategory, 1)
-	labels := `{"product_target":"women","neckline_type":"modest","bottom_type":"","shoe_type":"","tags":` + emptyTagLists + `}`
-	runSyncWithLabeler(t, db, &recordingEmbedder{}, &llmtest.Fake{Text: labels}, product)
+	runSyncWithLabeler(t, db, &recordingEmbedder{}, &llmtest.Fake{Text: cardiganLabels()}, product)
 
 	product.Description = "Now with pockets."
 	catalog := &fakeCatalog{products: []shopify.ShopifyProduct{product}}
@@ -559,8 +578,80 @@ func TestCatalogSyncKeepsOldLabelsWhenRelabelingFails(t *testing.T) {
 	if attributes == nil || attributes.NecklineType == nil || *attributes.NecklineType != "modest" {
 		t.Fatalf("after a failed relabel, attributes = %+v, want the earlier modest neckline kept", attributes)
 	}
+	if secondaryType := storedSecondaryType(t, db, product.ID); secondaryType == nil || *secondaryType != "cardigan" {
+		t.Fatalf("after a failed relabel, secondary_type = %v, want the earlier cardigan kept", secondaryType)
+	}
 	if !mustFindSyncedRow(t, db, product.ID).hasEmbedding {
 		t.Fatal("a failed relabel cleared the product's embedding")
+	}
+}
+
+func TestCatalogSyncRelabelsAProductThatChangesSlot(t *testing.T) {
+	db := openSyncTestDB(t)
+	product := newSyncProduct(t, db, topsCategory, 1)
+	runSyncWithLabeler(t, db, &recordingEmbedder{}, &llmtest.Fake{Text: cardiganLabels()}, product)
+
+	tests := []struct {
+		category string
+		answer   string
+		// "" when the new slot's list leaves the product untyped
+		want string
+	}{
+		{"Apparel & Accessories > Clothing Accessories > Scarves & Shawls", labelAnswer("women", "", "", "", "scarf", emptyTagLists), "scarf"},
+		// the model repeats the old slot's value, which is not on a bottom's list
+		{"Apparel & Accessories > Clothing > Skirts", cardiganLabels(), ""},
+	}
+	for _, tt := range tests {
+		product.Category = tt.category
+		labeler := &llmtest.Fake{Text: tt.answer}
+		runSyncWithLabeler(t, db, &recordingEmbedder{}, labeler, product)
+
+		if calls := len(labeler.Requests()); calls != 1 {
+			t.Fatalf("moving to %q made %d label calls, want 1", tt.category, calls)
+		}
+		if got := storedSecondaryType(t, db, product.ID); got == nil || *got != tt.want {
+			t.Fatalf("after moving to %q, secondary_type = %v, want %q", tt.category, got, tt.want)
+		}
+	}
+}
+
+func TestCatalogSyncForgetsTheSecondaryTypeWhenASlotChangeIsNotRelabeled(t *testing.T) {
+	failingLabeler := &llmtest.Fake{Err: errors.New("gateway unavailable")}
+	tests := []struct {
+		name string
+		// moveToBottom changes the product the way the case needs and returns the labeler for the run after the move
+		moveToBottom func(product *shopify.ShopifyProduct) llm.Client
+		wantSyncErr  bool
+	}{
+		{"the relabel fails", func(*shopify.ShopifyProduct) llm.Client { return failingLabeler }, true},
+		{"Shopify is processing an image", func(product *shopify.ShopifyProduct) llm.Client {
+			product.HasProcessingImages = true
+			return emptyLabeler()
+		}, false},
+		{"the product lost its images", func(product *shopify.ShopifyProduct) llm.Client {
+			product.Images = []shopify.ShopifyImage{}
+			return emptyLabeler()
+		}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := openSyncTestDB(t)
+			product := newSyncProduct(t, db, topsCategory, 1)
+			runSyncWithLabeler(t, db, &recordingEmbedder{}, &llmtest.Fake{Text: cardiganLabels()}, product)
+
+			product.Category = "Apparel & Accessories > Clothing > Skirts"
+			labeler := tt.moveToBottom(&product)
+			catalog := &fakeCatalog{products: []shopify.ShopifyProduct{product}}
+			err := services.NewCatalogSyncService(repository.New(db), catalog, &recordingEmbedder{}, labeler).Sync(context.Background())
+			if (err != nil) != tt.wantSyncErr {
+				t.Fatalf("Sync error = %v, want an error: %v", err, tt.wantSyncErr)
+			}
+
+			if got := storedSecondaryType(t, db, product.ID); got != nil {
+				t.Fatalf("a top moved to bottoms without a new label has secondary_type %q, want NULL", *got)
+			}
+		})
 	}
 }
 
@@ -659,7 +750,9 @@ func TestCatalogSyncDeactivatesMissingProductAndKeepsSavedOutfit(t *testing.T) {
 	if !mustFindSyncedRow(t, db, kept.ID).active {
 		t.Fatal("a product still in the store was deactivated")
 	}
-	similar, err := repository.NewProductRepository(db).FindSimilar(ctx, productEmbedding(0), models.SlotTop, nil, nil, nil, nil, everyProduct)
+	similar, err := repository.NewProductRepository(db).FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding: productEmbedding(0), Slot: models.SlotTop, Limit: everyProduct,
+	})
 	if err != nil {
 		t.Fatalf("FindSimilar: %v", err)
 	}

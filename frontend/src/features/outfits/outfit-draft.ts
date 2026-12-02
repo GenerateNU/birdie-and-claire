@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 
-import type { Product } from "@/features/outfits/outfit-items";
+import { OVERLAY_DRESS_TYPES, type Product } from "@/features/outfits/outfit-items";
 
 /**
  * A product in the draft. `original` is the product that first held its spot, when the editor
@@ -33,13 +33,26 @@ function edit(state: DraftState, items: DraftItem[]): DraftState {
   return { ...state, items, past: [...state.past, state.items], future: [] };
 }
 
-// A one-piece takes the place of a top and a bottom, so adding either side clears the other.
-function clashes(added: Product["slot"], existing: Product["slot"]) {
-  if (added === "one_piece") {
-    return existing === "top" || existing === "bottom";
+// Adding or swapping in either side of a clash clears the other.
+function clashes(added: Product, existing: Product) {
+  if (added.slot === "one_piece") {
+    return clashesWithOnePiece(added, existing);
   }
 
-  return existing === "one_piece" && (added === "top" || added === "bottom");
+  return existing.slot === "one_piece" && clashesWithOnePiece(existing, added);
+}
+
+// A one-piece clears bottoms and one-pieces, and a regular dress (null) also clears plain tops.
+function clashesWithOnePiece(onePiece: Product, other: Product) {
+  if (other.slot === "bottom" || other.slot === "one_piece") {
+    return true;
+  }
+
+  return (
+    other.slot === "top" &&
+    other.secondary_type === null &&
+    !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type)
+  );
 }
 
 export function draftReducer(state: DraftState, action: DraftAction): DraftState {
@@ -49,7 +62,7 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
         return state;
       }
 
-      const kept = state.items.filter((item) => !clashes(action.product.slot, item.product.slot));
+      const kept = state.items.filter((item) => !clashes(action.product, item.product));
 
       return edit(state, [...kept, { product: action.product, original: action.product }]);
     }
@@ -62,9 +75,11 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
         return state;
       }
 
-      const items = state.items.map((item, itemIndex) =>
-        itemIndex === index ? { product: action.product, original: item.original } : item,
-      );
+      const items = state.items
+        .map((item, itemIndex) =>
+          itemIndex === index ? { product: action.product, original: item.original } : item,
+        )
+        .filter((item, itemIndex) => itemIndex === index || !clashes(action.product, item.product));
 
       return edit(state, items);
     }

@@ -178,11 +178,11 @@ func (s *catalogSyncService) refreshAttributes(ctx context.Context, product shop
 		return nil
 	}
 
-	attributes, err := llm.LabelProduct(ctx, s.llm, input)
+	labels, err := llm.LabelProduct(ctx, s.llm, input)
 	if err != nil {
 		return err
 	}
-	return s.repo.Product.SaveAttributes(ctx, synced.ID, attributes, hash)
+	return s.repo.Product.SaveLabels(ctx, synced.ID, labels.Attributes, labels.SecondaryType, hash)
 }
 
 // refreshEmbedding leaves the attributes out of the embedded text. On the store's catalog, adding them retrieved no

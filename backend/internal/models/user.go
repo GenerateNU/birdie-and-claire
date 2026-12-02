@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 )
 
@@ -27,14 +28,26 @@ type CurrentUserResponse struct {
 	StylePreferences *StylePreferences `json:"style_preferences,omitzero" doc:"Missing until the user finishes the onboarding preference steps"`
 }
 
+// Styles are the onboarding Style answers, in onboarding's order.
+var Styles = []string{"chic_avant_garde", "timeless_sophisticated", "colorful_eclectic", "comfortable_relaxed"}
+
 // StylePreferences are the user's onboarding answers. An empty list means no preference.
 type StylePreferences struct {
-	Style    []string `json:"style" enum:"chic_avant_garde,timeless_sophisticated,colorful_eclectic,comfortable_relaxed" uniqueItems:"true" nullable:"false"`
-	Neckline []string `json:"neckline" enum:"modest,high,low" uniqueItems:"true" nullable:"false"`
-	Bottoms  []string `json:"bottoms" enum:"pants,skirt,shorts" uniqueItems:"true" nullable:"false"`
-	Shoes    []string `json:"shoes" enum:"sneakers,boots,sandals,heels,flats" uniqueItems:"true" nullable:"false"`
+	Style    []string `json:"style" uniqueItems:"true" nullable:"false"`
+	Neckline []string `json:"neckline" uniqueItems:"true" nullable:"false"`
+	Bottoms  []string `json:"bottoms" uniqueItems:"true" nullable:"false"`
+	Shoes    []string `json:"shoes" uniqueItems:"true" nullable:"false"`
 	// IncludeOnePieces lets recommendations offer a dress or jumpsuit in place of a top and a bottom.
 	IncludeOnePieces bool `json:"include_one_pieces"`
+}
+
+// TransformSchema takes each list's allowed values from Styles and the product type lists, so the API, the labeler and
+// the prompts all read one copy.
+func (StylePreferences) TransformSchema(_ huma.Registry, schema *huma.Schema) *huma.Schema {
+	for name, values := range map[string][]string{"style": Styles, "neckline": NecklineTypes, "bottoms": BottomTypes, "shoes": ShoeTypes} {
+		schema.Properties[name].Items.Enum = enumValues(values)
+	}
+	return schema
 }
 
 func (p StylePreferences) Value() (driver.Value, error) {

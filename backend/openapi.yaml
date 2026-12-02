@@ -68,16 +68,44 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
         slot:
           enum:
             - top
-            - bottom
-            - accessory
-            - shoe
             - one_piece
+            - bottom
+            - shoe
+            - accessory
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale
@@ -105,6 +133,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -130,6 +159,9 @@ components:
     CollectionSummaryResponse:
       additionalProperties: false
       properties:
+        contains_outfit:
+          description: Whether the collection holds the outfit the request's outfit_id names. Left out when the request names no outfit.
+          type: boolean
         created_at:
           format: date-time
           type: string
@@ -384,16 +416,44 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
         slot:
           enum:
             - top
-            - bottom
-            - accessory
-            - shoe
             - one_piece
+            - bottom
+            - shoe
+            - accessory
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale
@@ -421,6 +481,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -518,6 +579,11 @@ components:
     OutfitSuggestionsResponse:
       additionalProperties: false
       properties:
+        slot_suggestions:
+          description: "For slot: the slot's products closest to the saved outfit's products"
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+          type: array
         suggestions:
           additionalProperties:
             items:
@@ -525,9 +591,11 @@ components:
             type:
               - array
               - "null"
+          description: "For product_id: each requested product ID mapped to the products like it"
           type: object
       required:
         - suggestions
+        - slot_suggestions
       type: object
     OwnedProductResponse:
       additionalProperties: false
@@ -552,16 +620,44 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
         slot:
           enum:
             - top
-            - bottom
-            - accessory
-            - shoe
             - one_piece
+            - bottom
+            - shoe
+            - accessory
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale
@@ -589,6 +685,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -723,16 +820,44 @@ components:
           type:
             - string
             - "null"
+        secondary_type:
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          enum:
+            - cardigan
+            - sweater
+            - vest
+            - blazer
+            - jacket
+            - coat
+            - poncho
+            - pinafore
+            - slip_dress
+            - overalls
+            - hat
+            - scarf
+            - gloves
+            - belt
+            - bag
+            - necklace
+            - earrings
+            - bracelet
+            - ring
+            - watch
+            - sunglasses
+            - null
+          type:
+            - string
+            - "null"
         shopify_id:
           format: int64
           type: integer
         slot:
           enum:
             - top
-            - bottom
-            - accessory
-            - shoe
             - one_piece
+            - bottom
+            - shoe
+            - accessory
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale
@@ -759,6 +884,7 @@ components:
         - slot
         - source
         - tags
+        - secondary_type
         - created_at
         - updated_at
       type: object
@@ -1015,8 +1141,8 @@ components:
         neckline:
           items:
             enum:
-              - modest
               - high
+              - modest
               - low
             type: string
           type: array
@@ -1184,7 +1310,7 @@ paths:
         - outfits
   /api/v1/collections:
     get:
-      description: Newest first, each with its outfit count and up to 4 thumbnails.
+      description: Newest first, each with its outfit count and up to 4 thumbnails. With outfit_id, each also says whether it holds that outfit.
       operationId: list-collections
       parameters:
         - description: Max items to return
@@ -1204,6 +1330,13 @@ paths:
           name: cursor
           schema:
             description: Opaque cursor from a previous page's next_cursor
+            type: string
+        - description: Outfit to look for in each collection, which sets contains_outfit
+          explode: false
+          in: query
+          name: outfit_id
+          schema:
+            description: Outfit to look for in each collection, which sets contains_outfit
             type: string
       responses:
         "200":
@@ -1386,6 +1519,71 @@ paths:
       summary: List the outfits in one of the authenticated user's collections
       tags:
         - collections
+  /api/v1/collections/{id}/outfits/{outfit_id}:
+    delete:
+      description: The outfit stays saved. Removing an outfit the collection does not hold changes nothing. Someone else's collection and a missing one both return 404.
+      operationId: remove-collection-outfit
+      parameters:
+        - description: Collection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Collection ID
+            type: string
+        - description: Outfit ID
+          in: path
+          name: outfit_id
+          required: true
+          schema:
+            description: Outfit ID
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - bearer: []
+      summary: Remove an outfit from one of the authenticated user's collections
+      tags:
+        - collections
+    put:
+      description: Adding an outfit the collection already holds changes nothing. A collection or outfit that is missing or someone else's returns 404.
+      operationId: add-collection-outfit
+      parameters:
+        - description: Collection ID
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Collection ID
+            type: string
+        - description: Outfit ID
+          in: path
+          name: outfit_id
+          required: true
+          schema:
+            description: Outfit ID
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - bearer: []
+      summary: Add an outfit to one of the authenticated user's collections
+      tags:
+        - collections
   /api/v1/embedder/warm:
     post:
       description: "Boots a Modal container ahead of an embed call and reports how long it took: tens of seconds on a cold start, well under one when a container is already up. Modal keeps the container warm for about 60 seconds."
@@ -1410,6 +1608,7 @@ paths:
         - embedder
   /api/v1/outfits:
     get:
+      description: Newest first. With collection_id, only that collection's outfits; someone else's collection and a missing one both return 404.
       operationId: list-outfits
       parameters:
         - description: Max items to return
@@ -1429,6 +1628,13 @@ paths:
           name: cursor
           schema:
             description: Opaque cursor from a previous page's next_cursor
+            type: string
+        - description: Only outfits in this collection; total then counts only those
+          explode: false
+          in: query
+          name: collection_id
+          schema:
+            description: Only outfits in this collection; total then counts only those
             type: string
       responses:
         "200":
@@ -1678,7 +1884,7 @@ paths:
         - outfits
   /api/v1/outfits/{id}/suggestions:
     get:
-      description: Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results are keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way.
+      description: "Set exactly one of product_id and slot. Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results go in suggestions, keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way. With slot, results go in slot_suggestions: the slot's products closest to the average embedding of every product in the saved outfit, including any already in that slot, leaving those products out. The saved outfit counts, not unsaved changes, and an outfit with no embedded products gets an empty list."
       operationId: suggest-outfit-items
       parameters:
         - description: Outfit ID
@@ -1688,27 +1894,38 @@ paths:
           schema:
             description: Outfit ID
             type: string
-        - description: Catalog products to find similar products for; repeat the parameter, up to 10 times
+        - description: Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot
           explode: true
           in: query
           name: product_id
-          required: true
           schema:
-            description: Catalog products to find similar products for; repeat the parameter, up to 10 times
+            description: Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot
             items:
               type: string
             maxItems: 10
-            minItems: 1
             type:
               - array
               - "null"
-        - description: Most products to return for each product
+        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+          explode: false
+          in: query
+          name: slot
+          schema:
+            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+            enum:
+              - top
+              - one_piece
+              - bottom
+              - shoe
+              - accessory
+            type: string
+        - description: Most products to return for each product, or for the slot
           explode: false
           in: query
           name: limit
           schema:
             default: 12
-            description: Most products to return for each product
+            description: Most products to return for each product, or for the slot
             format: int64
             maximum: 30
             minimum: 1
@@ -1728,7 +1945,7 @@ paths:
           description: Error
       security:
         - bearer: []
-      summary: Suggest products similar to products of an outfit
+      summary: Suggest products for an outfit, like given products or for a slot
       tags:
         - outfits
   /api/v1/products:
@@ -1805,10 +2022,10 @@ paths:
             items:
               enum:
                 - top
-                - bottom
                 - one_piece
-                - accessory
+                - bottom
                 - shoe
+                - accessory
               type: string
             minItems: 1
             type: array
@@ -1960,7 +2177,7 @@ paths:
         - users
   /api/v1/users/me/pieces:
     get:
-      description: Most recently added first.
+      description: Most recently added first, demo and inactive products included. product_type and exclude_product_type work as they do on list-birdie-and-claire-products.
       operationId: list-current-user-pieces
       parameters:
         - description: Max items to return
@@ -1980,6 +2197,35 @@ paths:
           name: cursor
           schema:
             description: Opaque cursor from a previous page's next_cursor
+            type: string
+        - description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+          explode: true
+          in: query
+          name: slot
+          schema:
+            description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+            items:
+              enum:
+                - top
+                - one_piece
+                - bottom
+                - shoe
+                - accessory
+              type: string
+            type: array
+        - description: Only products of this product type
+          explode: false
+          in: query
+          name: product_type
+          schema:
+            description: Only products of this product type
+            type: string
+        - description: Leave out products of this product type. Products with no type stay in.
+          explode: false
+          in: query
+          name: exclude_product_type
+          schema:
+            description: Leave out products of this product type. Products with no type stay in.
             type: string
       responses:
         "200":

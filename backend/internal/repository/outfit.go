@@ -31,7 +31,7 @@ type OutfitRepository interface {
 	Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Share(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Unshare(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
-	List(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
+	List(ctx context.Context, userID uuid.UUID, collectionID *uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
 	ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error)
 }
 
@@ -55,7 +55,7 @@ func (r *outfitRepository) Create(ctx context.Context, params models.CreateOutfi
 			RETURNING outfit_id, product_id
 		)
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		-- A WITH's parts share one snapshot, so the outfit_products table can't see these rows yet.
 		FROM new_outfit_products op
@@ -113,7 +113,7 @@ type querier interface {
 func getOutfitByID(ctx context.Context, dbOrTx querier, id uuid.UUID, userID uuid.UUID) (models.Outfit, []models.ProductResponse, error) {
 	rows, err := dbOrTx.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id
@@ -222,7 +222,7 @@ func (r *outfitRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid
 func (r *outfitRepository) GetShared(ctx context.Context, id uuid.UUID) (models.Outfit, string, []models.ProductResponse, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, COALESCE(u.name, ''),
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		JOIN users u ON u.id = o.user_id
@@ -289,8 +289,9 @@ func (r *outfitRepository) Unshare(ctx context.Context, id uuid.UUID, userID uui
 }
 
 // List returns up to params.Limit+1 of the user's outfits with their products, newest first, so the caller can tell
-// if more remain, and how many outfits the user has in all.
-func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) ([]models.OutfitResponse, int, error) {
+// if more remain, and how many outfits the user has in all. A non-nil collectionID keeps only the outfits in that
+// collection, total included, and does not check who owns it.
+func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, collectionID *uuid.UUID, params pagination.CursorParams) ([]models.OutfitResponse, int, error) {
 	afterCreatedAt, err := params.After().Time("created_at")
 	if err != nil {
 		return nil, 0, fmt.Errorf("list outfits for user %s: after cursor created_at: %w", userID, err)
@@ -307,6 +308,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 			SELECT id, user_id, name, description, tags, shared_at, created_at, updated_at, count(*) OVER () AS total
 			FROM outfits
 			WHERE user_id = $1
+				AND ($5::uuid IS NULL OR id IN (SELECT outfit_id FROM collection_outfits WHERE collection_id = $5::uuid))
 		), outfit_page AS (
 			SELECT id, user_id, name, description, tags, shared_at, created_at, updated_at, total
 			FROM user_outfits
@@ -315,7 +317,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 			LIMIT $4
 		)
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, o.total,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfit_page o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id
@@ -330,7 +332,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 		-- Outfits stay newest first and together, and each one's products run head to toe, the order its page lists them in.
 		ORDER BY o.created_at DESC, o.id DESC,
 			p.slot, p.id
-	`, userID, afterCreatedAt, afterID, params.Limit+1)
+	`, userID, afterCreatedAt, afterID, params.Limit+1, collectionID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list outfits for user %s: %w", userID, err)
 	}
@@ -348,7 +350,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 func (r *outfitRepository) ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at,
-			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, p.created_at, p.updated_at,
+			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
 		LEFT JOIN outfit_products op ON op.outfit_id = o.id
@@ -411,12 +413,13 @@ type productColumns struct {
 	handle, title         sql.NullString
 	slot, source          sql.NullString
 	productType, imageURL *string
+	secondaryType         *models.ProductSecondaryType
 	tags                  []string
 	createdAt, updatedAt  sql.NullTime
 }
 
 func (c *productColumns) targets() []any {
-	return []any{&c.id, &c.shopifyID, &c.handle, &c.title, &c.productType, &c.slot, &c.source, &c.tags, &c.createdAt, &c.updatedAt, &c.imageURL}
+	return []any{&c.id, &c.shopifyID, &c.handle, &c.title, &c.productType, &c.slot, &c.source, &c.tags, &c.secondaryType, &c.createdAt, &c.updatedAt, &c.imageURL}
 }
 
 // response reports false for the row of an outfit with no products.
@@ -426,16 +429,17 @@ func (c *productColumns) response() (models.ProductResponse, bool) {
 	}
 	return models.ProductResponse{
 		Product: models.Product{
-			ID:          c.id.UUID,
-			ShopifyID:   c.shopifyID.Int64,
-			Handle:      c.handle.String,
-			Title:       c.title.String,
-			ProductType: c.productType,
-			Slot:        models.ProductSlot(c.slot.String),
-			Source:      models.ProductSource(c.source.String),
-			Tags:        c.tags,
-			CreatedAt:   c.createdAt.Time,
-			UpdatedAt:   c.updatedAt.Time,
+			ID:            c.id.UUID,
+			ShopifyID:     c.shopifyID.Int64,
+			Handle:        c.handle.String,
+			Title:         c.title.String,
+			ProductType:   c.productType,
+			Slot:          models.ProductSlot(c.slot.String),
+			Source:        models.ProductSource(c.source.String),
+			Tags:          c.tags,
+			SecondaryType: c.secondaryType,
+			CreatedAt:     c.createdAt.Time,
+			UpdatedAt:     c.updatedAt.Time,
 		},
 		ImageURL: c.imageURL,
 	}, true
