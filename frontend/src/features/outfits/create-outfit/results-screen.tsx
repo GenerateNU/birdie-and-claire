@@ -55,6 +55,8 @@ export function ResultsScreen({
   const queryClient = useQueryClient();
   // Set from the first click, which can land before the re-render that disables the buttons.
   const pendingSave = useRef<{ index: number; destination: "view" | "edit" } | null>(null);
+  // The same destination as state, so only the button that was clicked shows it is loading.
+  const [savingDestination, setSavingDestination] = useState<"view" | "edit" | null>(null);
 
   const saveMutation = useMutation({
     ...createOutfitMutation(),
@@ -70,6 +72,7 @@ export function ResultsScreen({
 
       const index = pendingSave.current?.index;
       pendingSave.current = null;
+      setSavingDestination(null);
 
       if (index !== undefined) {
         setSavedIds((ids) => ({ ...ids, [index]: outfit.id }));
@@ -79,6 +82,7 @@ export function ResultsScreen({
     },
     onError: () => {
       pendingSave.current = null;
+      setSavingDestination(null);
       toast.show({ message: "Couldn't save the outfit. Try again.", variant: "error" });
     },
   });
@@ -95,6 +99,7 @@ export function ResultsScreen({
     }
 
     pendingSave.current = { index: selectedIndex, destination };
+    setSavingDestination(destination);
     saveMutation.mutate({
       body: {
         name: `${occasion} outfit ${selectedIndex + 1}`.slice(0, 100),
@@ -127,12 +132,14 @@ export function ResultsScreen({
                   label="Save outfit"
                   size="sm"
                   disabled={saveMutation.isPending}
+                  loading={savingDestination === "view"}
                   onClick={() => save("view")}
                 />
               ))}
             <ExitFlowButton
               onExit={() => void navigate({ to: "/profile/outfits" })}
               disabled={saveMutation.isPending}
+              skipConfirm={Boolean(savedId)}
             />
           </>
         }
@@ -163,6 +170,7 @@ export function ResultsScreen({
               variant="ghost"
               size="sm"
               leadingIcon={ArrowLeftIcon}
+              disabled={saveMutation.isPending}
               onClick={() => setSelectedIndex(null)}
             />
             <Box className="h-outfit-lg w-outfit-lg bg-surface">
@@ -173,6 +181,7 @@ export function ResultsScreen({
               variant="secondary"
               className="w-outfit-lg"
               disabled={saveMutation.isPending}
+              loading={savingDestination === "edit"}
               onClick={() =>
                 savedId
                   ? void navigate({ to: "/outfits/$outfitId/edit", params: { outfitId: savedId } })
