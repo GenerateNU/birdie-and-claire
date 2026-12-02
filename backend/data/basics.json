@@ -6,6 +6,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "black-jeans.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -25,6 +26,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "white-jeans.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -44,6 +46,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "denim-jeans.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -63,6 +66,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "camel-jeans.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -82,6 +86,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "grey-jeans.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -101,6 +106,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "black-trousers.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -120,6 +126,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "camel-trousers.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -139,6 +146,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "grey-trousers.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "pants",
     "tags": {
@@ -158,6 +166,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "black-skirt.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "skirt",
     "tags": {
@@ -177,6 +186,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "denim-skirt.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "skirt",
     "tags": {
@@ -196,6 +206,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "black-shorts.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "shorts",
     "tags": {
@@ -215,6 +226,7 @@
     "slot": "bottom",
     "source": "basic",
     "image_file": "white-shorts.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "bottom_type": "shorts",
     "tags": {
@@ -234,6 +246,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "white-sneakers.png",
+    "source_url": "https://pixabay.com/photos/sneakers-shoes-fitness-feet-sport-5408669/",
     "product_target": "women",
     "shoe_type": "sneakers",
     "tags": {
@@ -253,6 +266,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-sneakers.png",
+    "source_url": "https://pixabay.com/photos/shoes-foot-daily-comfortable-4973964/",
     "product_target": "women",
     "shoe_type": "sneakers",
     "tags": {
@@ -272,6 +286,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-boots.png",
+    "source_url": "https://pixabay.com/photos/leather-fashion-foot-clothing-3262960/",
     "product_target": "women",
     "shoe_type": "boots",
     "tags": {
@@ -291,6 +306,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "camel-boots.png",
+    "source_url": "https://pixabay.com/photos/walking-boots-boots-leather-3054634/",
     "product_target": "women",
     "shoe_type": "boots",
     "tags": {
@@ -310,6 +326,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-loafers.png",
+    "source_url": "https://pixabay.com/photos/shoes-menswear-footwear-6710770/",
     "product_target": "women",
     "shoe_type": "flats",
     "tags": {
@@ -329,6 +346,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-ballet-flats.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "shoe_type": "flats",
     "tags": {
@@ -348,6 +366,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-pumps.png",
+    "source_url": "https://pixabay.com/photos/shoe-heel-fashion-shoes-bootee-506826/",
     "product_target": "women",
     "shoe_type": "heels",
     "tags": {
@@ -367,6 +386,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "black-sandals.png",
+    "source_url": "https://www.pexels.com/photo/black-leather-sandals-26965812/",
     "product_target": "women",
     "shoe_type": "sandals",
     "tags": {
@@ -386,6 +406,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "white-sandals.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "shoe_type": "sandals",
     "tags": {
@@ -405,6 +426,7 @@
     "slot": "shoe",
     "source": "basic",
     "image_file": "camel-sandals.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "shoe_type": "sandals",
     "tags": {
@@ -424,6 +446,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "white-tee.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "neckline_type": "modest",
     "tags": {
@@ -443,6 +466,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "black-tee.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "neckline_type": "modest",
     "tags": {
@@ -462,6 +486,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "white-button-down.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "neckline_type": "modest",
     "tags": {
@@ -481,6 +506,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "black-camisole.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "neckline_type": "low",
     "tags": {
@@ -500,6 +526,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "camel-trench.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "tags": {
       "colors": ["camel"],
@@ -518,6 +545,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "black-blazer.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "tags": {
       "colors": ["black"],
@@ -536,6 +564,7 @@
     "slot": "top",
     "source": "basic",
     "image_file": "denim-jacket.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "tags": {
       "colors": ["blue"],
@@ -554,6 +583,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "black-belt.png",
+    "source_url": "https://pixabay.com/photos/belt-brown-leather-2146914/",
     "product_target": "women",
     "tags": {
       "colors": ["black"],
@@ -572,6 +602,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "camel-belt.png",
+    "source_url": "https://pixabay.com/photos/belt-belt-buckle-metal-leather-139757/",
     "product_target": "women",
     "tags": {
       "colors": ["camel"],
@@ -590,6 +621,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "black-bag.png",
+    "source_url": "https://www.pexels.com/photo/black-elegant-leather-handbag-against-white-background-26736140/",
     "product_target": "women",
     "tags": {
       "colors": ["black"],
@@ -608,6 +640,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "camel-bag.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "tags": {
       "colors": ["camel"],
@@ -626,6 +659,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "gold-hoops.png",
+    "source_url": "https://www.pexels.com/photo/close-up-shot-of-gold-earrings-on-white-surface-12194348/",
     "product_target": "women",
     "tags": {
       "colors": ["gold"],
@@ -644,6 +678,7 @@
     "slot": "accessory",
     "source": "basic",
     "image_file": "black-sunglasses.png",
+    "source_url": "generated:openai",
     "product_target": "women",
     "tags": {
       "colors": ["black"],

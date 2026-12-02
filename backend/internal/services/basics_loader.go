@@ -163,8 +163,8 @@ func validateBasic(basic models.Basic) error {
 	if basic.ID == uuid.Nil {
 		return errors.New("id is required")
 	}
-	if basic.Name == "" || basic.ProductType == "" || basic.ImageFile == "" {
-		return errors.New("name, product_type and image_file are required")
+	if basic.Name == "" || basic.ProductType == "" || basic.ImageFile == "" || basic.SourceURL == "" {
+		return errors.New("name, product_type, image_file and source_url are required")
 	}
 	if basic.Source != models.SourceBasic {
 		return fmt.Errorf("source is %q, want %q", basic.Source, models.SourceBasic)

@@ -20,7 +20,7 @@ func TestParseBasicsRejectsValuesOffTheirLists(t *testing.T) {
 	const validTags = `{"colors": ["black"], "formality": ["casual"], "occasions": ["everyday"], "season": ["summer"], "pattern": ["solid"], "fabric": ["denim"], "fit": ["regular"]}`
 	entry := func(extra, tags string) string {
 		return `[{"id": "22e8e7f2-752b-4744-98c1-4b314b660e79", "name": "Black Jeans", "product_type": "Jeans", "slot": "bottom",
-			"source": "basic", "image_file": "black-jeans.png", "product_target": "women", ` + extra + `"tags": ` + tags + `}]`
+			"source": "basic", "image_file": "black-jeans.png", "source_url": "generated:openai", "product_target": "women", ` + extra + `"tags": ` + tags + `}]`
 	}
 
 	tests := []struct {

@@ -76,7 +76,13 @@ func TestBasicLoadsIdempotentlyWithoutShopifyIdentity(t *testing.T) {
 	}
 
 	// large enough that other products in the slot cannot push the basic out
-	scored, err := repo.Product.FindSimilar(ctx, queryEmbedding, models.SlotBottom, nil, []string{"denim"}, []string{"pants"}, nil, 1000)
+	scored, err := repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding: queryEmbedding,
+		Slot:      models.SlotBottom,
+		NiceTags:  []string{"denim"},
+		TypePicks: []string{"pants"},
+		Limit:     1000,
+	})
 	if err != nil {
 		t.Fatalf("FindSimilar: %v", err)
 	}
