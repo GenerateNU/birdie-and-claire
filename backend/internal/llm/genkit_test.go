@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"birdie-and-claire/internal/models"
+
 	"github.com/firebase/genkit/go/plugins/middleware"
 )
 
@@ -835,14 +837,20 @@ func TestExpandAnswersSendsStylePreferencesWithTheirInstruction(t *testing.T) {
 	if _, err := ExpandAnswers(context.Background(), client, brunchAnswers, "bottoms: skirt; shoes: flats", true); err != nil {
 		t.Fatalf("ExpandAnswers: %v", err)
 	}
+	styleValues, err := json.Marshal(models.Styles)
+	if err != nil {
+		t.Fatalf("encode style values: %v", err)
+	}
 
 	sent := stub.requests()[0]
 	if len(sent.Messages) != 2 {
 		t.Fatalf("messages = %+v, want the rendered system and user messages", sent.Messages)
 	}
-	const wantInstruction = "When weather or vibe is missing, infer it from the occasion. The object may also have saved preferences, " +
-		"the shoes and bottoms the shopper usually likes. The occasion always comes first: use a saved preference only in " +
-		"its own slot and only when it suits the occasion, and otherwise ignore it. Saved preferences never add exclude_tags.\n"
+	wantInstruction := "When weather or vibe is missing, infer it from the occasion. The object may also have saved preferences, " +
+		"the shoes and bottoms the shopper usually likes and the styles the shopper usually wears, from " + string(styleValues) + ". " +
+		"The occasion always comes first: use a saved shoes or bottoms preference only in its own slot, let a saved style " +
+		"shape every slot's phrase, and use either only when it suits the occasion, and otherwise ignore it. Saved " +
+		"preferences never add exclude_tags.\n"
 	if system := messageText(sent.Messages[0].Content); !strings.Contains(system, wantInstruction) {
 		t.Errorf("system message = %s\nwant the saved preferences instruction right after the weather and vibe line", system)
 	}

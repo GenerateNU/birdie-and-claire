@@ -22,6 +22,7 @@ type ModalProps = {
   /** Lets a click outside, Esc, and a close button dismiss it. Without it, only an action closes. */
   dismissible?: boolean;
   size?: ModalSize;
+  centered?: boolean;
   /** Makes it a split modal. See ModalPanel. */
   image?: string | null;
   children?: ReactNode;
@@ -37,6 +38,7 @@ export function Modal({
   leadingAction,
   dismissible = false,
   size,
+  centered,
   image,
   children,
 }: ModalProps) {
@@ -74,6 +76,7 @@ export function Modal({
             actions={actions}
             leadingAction={leadingAction}
             size={size}
+            centered={centered}
             image={image}
             onClose={dismissible ? onClose : undefined}
             titleId={titleId}

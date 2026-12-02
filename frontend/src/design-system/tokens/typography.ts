@@ -5,7 +5,7 @@ type TypeStyle = [
 
 export const FontFamily = {
   sans: ["Montserrat", "system-ui", "sans-serif"],
-  serif: ["Instrument Serif", "Georgia", "serif"],
+  serif: ["Newsreader", "Georgia", "serif"],
 };
 
 // Each key becomes a `text-<key>` class that sets size, line height, and weight. A class can't set
