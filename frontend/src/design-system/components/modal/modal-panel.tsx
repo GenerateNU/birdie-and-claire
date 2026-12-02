@@ -54,6 +54,7 @@ type ModalPanelProps = {
   /** Sits at the left of the action row, apart from `actions`, like a destructive Delete. */
   leadingAction?: ModalAction;
   size?: ModalSize;
+  centered?: boolean;
   /** Shows the close button. */
   onClose?: () => void;
   /** Makes it a split modal: a photo beside the content, or the surface color for `null`. A split
@@ -72,6 +73,7 @@ export function ModalPanel({
   actions,
   leadingAction,
   size = "sm",
+  centered = false,
   onClose,
   image,
   titleId,
@@ -80,12 +82,17 @@ export function ModalPanel({
   const widthClasses = modalWidthClasses[image === undefined ? size : "lg"];
 
   return (
-    <Box className={`${widthClasses} flex max-w-full bg-card text-primary shadow-modal`}>
+    <Box
+      className={`${widthClasses} flex max-w-full bg-card text-primary shadow-modal ${centered ? "rounded-xl" : ""}`}
+    >
       {image !== undefined && <ModalImage image={image} />}
       <Box className="flex min-w-0 flex-1 flex-col">
         <Box className="flex items-center gap-md border-b px-xl py-lg">
           <Box className="flex min-w-0 flex-1 flex-col gap-xxs break-words">
-            <h2 id={titleId} className="font-serif text-heading-m">
+            <h2
+              id={titleId}
+              className={`font-serif text-heading-m ${centered ? "text-center" : ""}`}
+            >
               {title}
             </h2>
             {subtitle && <p className="text-body-m text-secondary">{subtitle}</p>}
