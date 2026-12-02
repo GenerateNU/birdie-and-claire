@@ -1,8 +1,9 @@
-import { ArrowRightIcon } from "@phosphor-icons/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { ArrowRightIcon, TShirtIcon } from "@phosphor-icons/react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import { Box, Button, Link, Text } from "@/design-system";
+import { Box, Divider, Link, Modal, Text } from "@/design-system";
 import { signOut } from "@/features/account/account";
+import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/settings/")({
   component: SettingsPage,
@@ -10,24 +11,43 @@ export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/setting
 
 function SettingsPage() {
   const { email } = Route.useRouteContext();
+  const navigate = useNavigate();
 
   return (
     <>
-      <Text variant="heading" className="mb-lg">
-        Your Info
-      </Text>
-      <Box className="mb-xl">
-        <Text variant="subheading">Email</Text>
-        <Text variant="body">{email}</Text>
-      </Box>
-      <Link
-        to="/profile/settings/style-preferences"
-        className="mb-xl flex items-center justify-between border border-primary px-md py-sm text-body-m hover:bg-surface focus-ring"
+      <AllOutfitsPage collectionId={undefined} />
+      <Modal
+        open
+        onClose={() => void navigate({ to: "/profile/outfits" })}
+        title="Your Info"
+        size="md"
+        actions={[
+          { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
+          {
+            label: "Done",
+            variant: "primary",
+            onClick: () => void navigate({ to: "/profile/outfits" }),
+          },
+        ]}
       >
-        Style Preferences
-        <ArrowRightIcon size={16} aria-hidden="true" />
-      </Link>
-      <Button label="Sign out" variant="secondary" onClick={signOut} />
+        <Box className="flex flex-col gap-lg">
+          <Box className="flex flex-col gap-xs p-xs">
+            <Text variant="subheading">Email</Text>
+            <Text variant="body-l">{email}</Text>
+          </Box>
+          <Divider className="my-xs" />
+          <Link
+            to="/profile/settings/style-preferences"
+            className="flex items-center justify-between border border-primary bg-card px-lg py-md hover:bg-hover focus-ring"
+          >
+            <Box className="flex items-center gap-sm text-heading-s">
+              <TShirtIcon size={20} aria-hidden="true" />
+              Style Preferences
+            </Box>
+            <ArrowRightIcon size={16} aria-hidden="true" />
+          </Link>
+        </Box>
+      </Modal>
     </>
   );
 }

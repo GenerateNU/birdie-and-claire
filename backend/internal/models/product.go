@@ -4,8 +4,10 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 )
 
@@ -21,6 +23,14 @@ const (
 	SlotOnePiece ProductSlot = "one_piece"
 )
 
+// ProductSlots is every product_slot enum value, in the enum's head-to-toe order.
+var ProductSlots = []ProductSlot{SlotTop, SlotOnePiece, SlotBottom, SlotShoe, SlotAccessory}
+
+// Schema gives every slot field and query param in the spec the ProductSlots enum, so none repeats the list in a tag.
+func (ProductSlot) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Enum: enumValues(ProductSlots)}
+}
+
 // ProductSource is where a product comes from, one of the product_source enum's values.
 type ProductSource string
 
@@ -28,6 +38,8 @@ const (
 	SourceBirdieAndClaire ProductSource = "birdie_and_claire"
 	// SourceDemo is the seeded catalog, kept as filler until basics replace it.
 	SourceDemo ProductSource = "demo"
+	// SourceBasic is a plain staple the store does not sell, such as jeans or sneakers. It has no Shopify ID or handle.
+	SourceBasic ProductSource = "basic"
 )
 
 // ProductCategory is a tab of the Birdie & Claire catalog in the Add Items picker. The slots and product types each one
@@ -36,16 +48,17 @@ type ProductCategory string
 
 // Product represents a row from the products table, without its embedding.
 type Product struct {
-	ID          uuid.UUID     `json:"id"`
-	ShopifyID   int64         `json:"shopify_id"`
-	Handle      string        `json:"handle"`
-	Title       string        `json:"title"`
-	ProductType *string       `json:"product_type"`
-	Slot        ProductSlot   `json:"slot" enum:"top,bottom,accessory,shoe,one_piece"`
-	Source      ProductSource `json:"source" enum:"birdie_and_claire,demo" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler that is not for sale"`
-	Tags        []string      `json:"tags" nullable:"false"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID            uuid.UUID             `json:"id"`
+	ShopifyID     *int64                `json:"shopify_id" doc:"null for a product the store does not sell"`
+	Handle        *string               `json:"handle" doc:"null for a product the store does not sell"`
+	Title         string                `json:"title"`
+	ProductType   *string               `json:"product_type"`
+	Slot          ProductSlot           `json:"slot"`
+	Source        ProductSource         `json:"source" enum:"birdie_and_claire,demo,basic" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale"`
+	Tags          []string              `json:"tags" nullable:"false"`
+	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
+	CreatedAt     time.Time             `json:"created_at"`
+	UpdatedAt     time.Time             `json:"updated_at"`
 }
 
 // ProductResponse is a product with its first image, so a client can draw it without fetching its images.
@@ -77,8 +90,8 @@ type ProductTags struct {
 	Fit       []string `json:"fit"`
 }
 
-// The lists come from docs/Style_Preferences_Design.md. The type lists repeat StylePreferences' enum values, which a
-// saved pick is compared against.
+// The lists come from docs/Style_Preferences_Design.md. The type lists are also StylePreferences' allowed values, so a
+// saved pick compares against a label directly.
 var (
 	ProductTargets   = []string{"women", "men", "girls", "boys", "unisex"}
 	NecklineTypes    = []string{"high", "modest", "low"}
@@ -86,7 +99,7 @@ var (
 	ShoeTypes        = []string{"sneakers", "boots", "sandals", "heels", "flats"}
 	ProductTagValues = ProductTags{
 		Colors: []string{"black", "white", "grey", "charcoal", "navy", "blue", "green", "olive", "red", "pink", "purple",
-			"orange", "yellow", "brown", "beige", "cream", "gold", "silver", "bronze", "multi"},
+			"orange", "yellow", "brown", "beige", "camel", "cream", "gold", "silver", "bronze", "multi"},
 		Formality: []string{"casual", "smart_casual", "semi_formal", "formal"},
 		Occasions: []string{"everyday", "work", "party", "date_night", "wedding_guest", "brunch", "beach", "travel",
 			"workout", "lounge", "funeral"},
@@ -96,6 +109,41 @@ var (
 		Fit:     []string{"slim", "regular", "relaxed", "oversized"},
 	}
 )
+
+// A product's secondary type comes from its own slot's list. A plain top, a regular dress or jumpsuit, and every
+// bottom and shoe have none. Socks and tights are left off the accessory list because no slot rule in the catalog sync
+// maps their Shopify categories to accessories.
+var (
+	TopSecondaryTypes       = []string{"cardigan", "sweater", "vest", "blazer", "jacket", "coat", "poncho"}
+	OnePieceSecondaryTypes  = []string{"pinafore", "slip_dress", "overalls"}
+	AccessorySecondaryTypes = []string{"hat", "scarf", "gloves", "belt", "bag", "necklace", "earrings", "bracelet", "ring",
+		"watch", "sunglasses"}
+)
+
+// ProductSecondaryType is one of the values SecondaryTypesForSlot returns. products.secondary_type holds one of three
+// states: NULL when the product is not labeled yet or its slot changed since the last label, an empty string when it
+// was labeled and has no secondary type, or the type. The API returns both NULL and the empty string as null.
+type ProductSecondaryType string
+
+// Schema lists every slot's secondary types and null. An enum tag cannot put null in the list, so a client generated
+// from it would treat the field as never null.
+func (ProductSecondaryType) Schema(huma.Registry) *huma.Schema {
+	values := slices.Concat(TopSecondaryTypes, OnePieceSecondaryTypes, AccessorySecondaryTypes)
+	return &huma.Schema{Type: huma.TypeString, Nullable: true, Enum: append(enumValues(values), nil)}
+}
+
+// SecondaryTypesForSlot returns the secondary types a product in slot can have, nil for a slot that has none.
+func SecondaryTypesForSlot(slot ProductSlot) []string {
+	switch slot {
+	case SlotTop:
+		return TopSecondaryTypes
+	case SlotOnePiece:
+		return OnePieceSecondaryTypes
+	case SlotAccessory:
+		return AccessorySecondaryTypes
+	}
+	return nil
+}
 
 func (a ProductAttributes) Value() (driver.Value, error) {
 	encoded, err := json.Marshal(a)
@@ -112,6 +160,19 @@ func (a *ProductAttributes) Scan(src any) error {
 		return fmt.Errorf("scan product attributes: unexpected type %T", src)
 	}
 	return json.Unmarshal(raw, a)
+}
+
+// Basic is one entry of data/basics.json: a staple the loader adds as a product with source basic. Its attributes are
+// written by hand, so nothing calls an LLM to load it.
+type Basic struct {
+	ID          uuid.UUID     `json:"id"`
+	Name        string        `json:"name"`
+	ProductType string        `json:"product_type"`
+	Slot        ProductSlot   `json:"slot"`
+	Source      ProductSource `json:"source"`
+	// ImageFile is the transparent PNG's name inside the images folder.
+	ImageFile string `json:"image_file"`
+	ProductAttributes
 }
 
 // ProductPurchaseInfo is what an outfit's detail needs to decide whether a product can be bought.

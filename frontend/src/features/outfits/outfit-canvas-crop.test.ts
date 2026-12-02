@@ -4,32 +4,44 @@ import { OutfitCardSize } from "@/design-system/tokens/layout";
 import { cardCropRange } from "@/features/outfits/outfit-canvas-stage";
 import { placeOnCanvas, type Product } from "@/features/outfits/outfit-items";
 
-// One product for every spot a garment can take: two tops, a bottom, a one-piece, a pair of shoes,
-// and three accessories.
-const SLOTS: Product["slot"][] = [
-  "top",
-  "top",
-  "bottom",
-  "one_piece",
-  "shoe",
-  "accessory",
-  "accessory",
-  "accessory",
+// One product for every spot a garment can take: a top at each depth and one beside the body, a
+// bottom, a regular and an overlay one-piece, a pair of shoes, each accessory with its own spot,
+// and three in the column.
+const PIECES: Pick<Product, "slot" | "secondary_type">[] = [
+  { slot: "top", secondary_type: null },
+  { slot: "top", secondary_type: "cardigan" },
+  { slot: "top", secondary_type: "jacket" },
+  { slot: "top", secondary_type: "coat" },
+  { slot: "top", secondary_type: null },
+  { slot: "bottom", secondary_type: null },
+  { slot: "one_piece", secondary_type: null },
+  { slot: "one_piece", secondary_type: "pinafore" },
+  { slot: "shoe", secondary_type: null },
+  { slot: "accessory", secondary_type: "hat" },
+  { slot: "accessory", secondary_type: "scarf" },
+  { slot: "accessory", secondary_type: "necklace" },
+  { slot: "accessory", secondary_type: "belt" },
+  { slot: "accessory", secondary_type: "bag" },
+  { slot: "accessory", secondary_type: null },
+  { slot: "accessory", secondary_type: null },
+  { slot: "accessory", secondary_type: null },
 ];
 
 describe("the outfit card's crop of the canvas", () => {
   test("shows every spot a garment can take", () => {
     const placements = placeOnCanvas(
-      SLOTS.map((slot, index) => ({
-        id: `${slot}-${index}`,
-        title: slot,
-        slot,
+      PIECES.map((piece, index) => ({
+        ...piece,
+        id: `${piece.secondary_type ?? piece.slot}-${index}`,
+        title: piece.slot,
+        handle: `${piece.slot}-${index}`,
+        source: "birdie_and_claire",
         image_url: `https://example.com/${index}.png`,
       })),
     );
 
     // A product left without a spot would leave that spot out of the check below.
-    expect(placements).toHaveLength(SLOTS.length);
+    expect(placements).toHaveLength(PIECES.length);
 
     // The tokens are strings like "240px", and parseFloat drops the unit.
     const crop = cardCropRange({

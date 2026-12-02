@@ -234,8 +234,8 @@ func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
 		want   []uuid.UUID
 	}{
 		{name: "no filter", filter: models.OwnedProductFilter{}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop, sweater, bottom, shoe}},
-		{name: "excluded type", filter: models.OwnedProductFilter{Slots: tops, ExcludeProductType: sweaters}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop}},
-		{name: "one type", filter: models.OwnedProductFilter{Slots: tops, ProductType: sweaters}, want: []uuid.UUID{sweater}},
+		{name: "excluded type", filter: models.OwnedProductFilter{Slots: tops, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop}},
+		{name: "one type", filter: models.OwnedProductFilter{Slots: tops, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, want: []uuid.UUID{sweater}},
 		{name: "several slots", filter: models.OwnedProductFilter{Slots: []models.ProductSlot{models.SlotBottom, models.SlotShoe}}, want: []uuid.UUID{bottom, shoe}},
 	}
 	for _, tc := range cases {
@@ -246,6 +246,36 @@ func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
 		if got := ownedIDs(page.Items); !slices.Equal(got, tc.want) {
 			t.Errorf("%s = %v, want %v (unowned %v left out)", tc.name, got, tc.want, unownedTop)
 		}
+	}
+}
+
+// The slot enum comes from ProductSlot's Schema rather than a tag, so only the real Huma pipeline checks it.
+func TestListPiecesValidatesSlots(t *testing.T) {
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-pieces-probe",
+		Method:      http.MethodGet,
+		Path:        "/probe",
+	}, func(_ context.Context, _ *controllers.ListOwnedProductsInput) (*struct{}, error) {
+		return nil, nil
+	})
+
+	tests := []struct {
+		name       string
+		query      string
+		wantStatus int
+	}{
+		{name: "every slot", query: "?slot=top&slot=one_piece&slot=bottom&slot=shoe&slot=accessory&product_type=Sweaters", wantStatus: http.StatusNoContent},
+		{name: "no slot", query: "", wantStatus: http.StatusNoContent},
+		{name: "unknown slot", query: "?slot=hat", wantStatus: http.StatusUnprocessableEntity},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := api.Get("/probe" + test.query)
+			if response.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d: %s", response.Code, test.wantStatus, response.Body)
+			}
+		})
 	}
 }
 
@@ -471,8 +501,8 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 		filter models.BirdieAndClaireProductFilter
 		want   []uuid.UUID
 	}{
-		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ExcludeProductType: sweaters}, []uuid.UUID{ownedTop, top, untypedTop}},
-		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductType: sweaters}, []uuid.UUID{sweater}},
+		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, []uuid.UUID{ownedTop, top, untypedTop}},
+		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, []uuid.UUID{sweater}},
 		{"several slots", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotBottom, models.SlotOnePiece}}, []uuid.UUID{bottom, onePiece}},
 		{"owned only", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop, models.SlotBottom}, OwnedOnly: true}, []uuid.UUID{ownedTop}},
 	}

@@ -3,9 +3,6 @@ package services
 import (
 	"encoding/json"
 	"os"
-	"reflect"
-	"slices"
-	"strings"
 	"testing"
 
 	"birdie-and-claire/internal/models"
@@ -22,6 +19,9 @@ func TestFormatStylePreferences(t *testing.T) {
 		{name: "bottoms and shoes", preferences: &models.StylePreferences{Bottoms: []string{"skirt"}, Shoes: []string{"flats"}}, want: "bottoms: skirt; shoes: flats"},
 		{name: "saved out of order", preferences: &models.StylePreferences{Bottoms: []string{"shorts", "pants"}, Shoes: []string{"flats", "sneakers"}},
 			want: "bottoms: pants, shorts; shoes: sneakers, flats"},
+		{name: "style after bottoms and shoes", preferences: &models.StylePreferences{Style: []string{"comfortable_relaxed", "chic_avant_garde"}, Shoes: []string{"flats"}},
+			want: "shoes: flats; style: chic_avant_garde, comfortable_relaxed"},
+		{name: "neckline is not sent", preferences: &models.StylePreferences{Neckline: []string{"low"}}, want: ""},
 	}
 
 	for _, tt := range tests {
@@ -50,12 +50,12 @@ func TestFormatStylePreferencesForEveryEvalPair(t *testing.T) {
 		12: "",
 		13: "shoes: sneakers, boots, sandals, heels, flats",
 		14: "bottoms: pants, skirt, shorts",
-		15: "",
-		16: "",
-		17: "",
-		18: "",
+		15: "style: colorful_eclectic",
+		16: "style: comfortable_relaxed",
+		17: "style: colorful_eclectic",
+		18: "style: timeless_sophisticated",
 		19: "shoes: heels",
-		20: "bottoms: skirt; shoes: flats",
+		20: "bottoms: skirt; shoes: flats; style: chic_avant_garde",
 	}
 
 	raw, err := os.ReadFile("../tests/testdata/style_preferences_eval.json")
@@ -83,22 +83,6 @@ func TestFormatStylePreferencesForEveryEvalPair(t *testing.T) {
 		}
 		if got := formatStylePreferences(&pair.StylePreferences); got != want {
 			t.Errorf("pair %d: formatStylePreferences = %q, want %q", pair.Number, got, want)
-		}
-	}
-}
-
-// a value onboarding can save but the order lists miss would never reach the prompt
-func TestOnboardingOrdersCoverEveryValue(t *testing.T) {
-	preferencesType := reflect.TypeFor[models.StylePreferences]()
-	for fieldName, order := range map[string][]string{"Bottoms": bottomsInOnboardingOrder, "Shoes": shoesInOnboardingOrder} {
-		field, ok := preferencesType.FieldByName(fieldName)
-		if !ok {
-			t.Fatalf("StylePreferences has no %s field", fieldName)
-		}
-		for _, value := range strings.Split(field.Tag.Get("enum"), ",") {
-			if !slices.Contains(order, value) {
-				t.Errorf("%s value %q is missing from its onboarding order list", fieldName, value)
-			}
 		}
 	}
 }

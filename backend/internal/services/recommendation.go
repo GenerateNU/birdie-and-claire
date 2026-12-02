@@ -189,7 +189,14 @@ func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch,
 	if err != nil {
 		return nil, fmt.Errorf("embed %s phrase: %w", slot.name, err)
 	}
-	return s.repo.Product.FindSimilar(ctx, embedding, slot.name, excludeTags, niceTags, slot.typePicks, nil, productsPerSlot)
+	return s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding:   embedding,
+		Slot:        slot.name,
+		ExcludeTags: excludeTags,
+		NiceTags:    niceTags,
+		TypePicks:   slot.typePicks,
+		Limit:       productsPerSlot,
+	})
 }
 
 // the errors give sizes only, since the phrases and tags are the model's reading of shopper text
@@ -215,25 +222,22 @@ func lowercaseTags(tags []string) []string {
 	return lowered
 }
 
-// picks are listed in this order so the same picks always produce the same prompt text, whatever order they were
-// saved in
-var (
-	bottomsInOnboardingOrder = []string{"pants", "skirt", "shorts"}
-	shoesInOnboardingOrder   = []string{"sneakers", "boots", "sandals", "heels", "flats"}
-)
-
-// formatStylePreferences returns the bottoms and shoes picks as one line, such as "bottoms: skirt; shoes: flats", or ""
-// when there are none
+// formatStylePreferences returns the bottoms, shoes and style picks as one line, such as
+// "bottoms: skirt; shoes: flats; style: chic_avant_garde", or "" when there are none. Picks follow the models lists'
+// order, so the same picks always produce the same prompt text whatever order they were saved in.
 func formatStylePreferences(preferences *models.StylePreferences) string {
 	if preferences == nil {
 		return ""
 	}
 	var fields []string
-	if bottoms := orderPicks(preferences.Bottoms, bottomsInOnboardingOrder); len(bottoms) > 0 {
+	if bottoms := orderPicks(preferences.Bottoms, models.BottomTypes); len(bottoms) > 0 {
 		fields = append(fields, "bottoms: "+strings.Join(bottoms, ", "))
 	}
-	if shoes := orderPicks(preferences.Shoes, shoesInOnboardingOrder); len(shoes) > 0 {
+	if shoes := orderPicks(preferences.Shoes, models.ShoeTypes); len(shoes) > 0 {
 		fields = append(fields, "shoes: "+strings.Join(shoes, ", "))
+	}
+	if styles := orderPicks(preferences.Style, models.Styles); len(styles) > 0 {
+		fields = append(fields, "style: "+strings.Join(styles, ", "))
 	}
 	return strings.Join(fields, "; ")
 }

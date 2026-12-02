@@ -10,7 +10,7 @@ Personalization happens in two places:
 1. In the prompt, the recommender sends the shopper's saved shoes and bottoms picks to `expand_answers`, with one line telling the model that the occasion comes first. The model writes the picks into its search phrases where they fit. This works with today's data.
 2. In the ranking, once ingestion fills a `shoe_type` and a `bottom_type` column for every product, the search gives a small boost to products whose type matches a saved pick, and drops products whose type the request rules out. This waits until those columns pass an accuracy check.
 
-Style and neckline don't affect recommendations yet. Style words mostly sorted products by gender, and nothing in the catalog can show necklines reliably yet. Dress used to be a bottoms pick. It is now `include_one_pieces`, a yes or no on whether recommendations may offer a one-piece (a dress or jumpsuit) in place of a top and bottom. It starts on, and a shopper without saved preferences gets one-pieces too.
+Neckline and style now affect recommendations too. Saved necklines get the same type boost as shoes and bottoms, since the neckline labels passed the check in "Checks on the Birdie & Claire catalog" below. Saved styles go to `expand_answers` with the shoes and bottoms picks and shape every slot's phrase. In the research, style words mostly sorted products by gender, so style stayed out until it could be tested on the real catalog. Dress used to be a bottoms pick. It is now `include_one_pieces`, a yes or no on whether recommendations may offer a one-piece (a dress or jumpsuit) in place of a top and bottom. It starts on, and a shopper without saved preferences gets one-pieces too.
 
 The tests behind this ran on two models, dev's free model and DeepSeek V4.1 Flash, and on a catalog of 360 products:
 
@@ -32,6 +32,7 @@ Each product needs these labels, written by a multimodal LLM or a decision model
 | `shoe_type` | sneakers, boots, sandals, heels, flats | shoes only, otherwise null | type boost and exclusions |
 | `bottom_type` | pants, skirt, shorts | bottoms only, otherwise null | type boost and exclusions |
 | `neckline_type` | high, modest, low | tops only, otherwise null | a neckline boost later |
+| `secondary_type` | tops: cardigan, sweater, vest, blazer, jacket, coat, poncho; one-pieces: pinafore, slip_dress, overalls; accessories: hat, scarf, gloves, belt, bag, necklace, earrings, bracelet, ring, watch, sunglasses | tops, one-pieces and accessories, from the product's own slot's list; null for a plain top, a regular dress or jumpsuit, and every bottom and shoe. The column stores `''` for those once labeled, and NULL for a product not labeled since its last slot change; the API returns both as null | swap suggestions of the same kind (a product not labeled yet gets its whole slot), and the frontend's stacking rules. A real column, not part of `attributes`, so the catalog can be filtered on it |
 | `product_target` | women, men, girls, boys, unisex | every product | keeping products B&C doesn't sell out of outfits |
 | `ai_tags` | colors, formality, occasions, season, pattern, fabric and fit, from the lists below | every product | nice-tag and exclude-tag matching, and the embedded text |
 | `style_notes` | one short sentence | every product | not used in ranking |
@@ -122,7 +123,7 @@ Each slot's search scores products like this, where lower ranks higher. Before t
 ```sql
 SELECT id, title,
     (embedding <=> $phrase_vec)                                                     -- vector match
-    - 0.02 * (SELECT count(*) FROM unnest(tags) t WHERE lower(t) = ANY($nice_tags))  -- nice-tag bonus
+    - 0.05 * (SELECT count(*) FROM unnest(tags) t WHERE lower(t) = ANY($nice_tags))  -- nice-tag bonus
     - 0.05 * (COALESCE(shoe_type = ANY($shoe_picks), false)
               OR COALESCE(bottom_type = ANY($bottom_picks), false))::int            -- type boost
   AS score
@@ -251,7 +252,7 @@ Phase 2 ships only the prompt change, and none of its tests call the LLM:
 
 - In `package llm`, the stub-client test renders the request. With no saved preferences, the rendered messages match a golden file captured from main's prompt before the template changed. With saved preferences, they have the `saved preferences` key and the extra line.
 - In `package services`, a test checks the text for nil, empty lists and real picks (`"bottoms: skirt; shoes: flats"`). Nil covers both a NULL `style_preferences` and a missing `users` row. The test also reads each of the 20 pairs in the eval fixture, `backend/internal/tests/testdata/style_preferences_eval.json`, and checks its text against an expected string written in the test, since the fixture doesn't store one.
-- Another test in `package services` reads the `enum` tags on `StylePreferences.Bottoms` and `StylePreferences.Shoes`, and fails when a value is missing from the order lists the text uses.
+- The bottoms, shoes and style values, and the order the text lists them in, come from `models.BottomTypes`, `models.ShoeTypes` and `models.Styles`. The API's allowed values come from the same lists, so a value onboarding can save always reaches the prompt.
 - In `internal/tests`, a shopper with no `users` row still gets outfits, and a user lookup that fails for any other reason returns that error.
 
 The ranking tests move to the type boost's PR, since they need the type columns:
@@ -267,13 +268,45 @@ The ranking tests move to the type boost's PR, since they need the type columns:
 1. Ship the prompt change first, since it needs no new data and worked on both models tested.
 2. Add the ingestion labels above, and add the same tag lists to the `expand_answers` prompt.
 3. Hand-check a sample of `shoe_type` and `bottom_type`, and once they pass, turn on the type boost and the type exclusions and tune the weight on B&C's catalog with the research's weight rule.
-4. Once `neckline_type` passes the same check, add a neckline boost for tops the same way. Style stays out until there's a way to test it, since it needs labels that tell products apart (the prototype put Comfortable & relaxed on 222 of 300 products).
+4. Once `neckline_type` passes the same check, add a neckline boost for tops the same way. Done: see the checks below.
+5. Send saved styles to `expand_answers`. Done: see the checks below.
+6. Once basics add labeled shoes and bottoms, check `shoe_type` and `bottom_type` and tune the type boost.
 
+
+
+## Checks on the Birdie & Claire catalog
+
+These ran in December 2026 on the dev database after a catalog sync: 22 tops, 10 one-pieces, 6 accessories and 1 bottom from the store, plus the 29 demo shoes and bottoms. The store has no shoes and one bottom, so `shoe_type` and `bottom_type` couldn't be checked and `typePickBonus` stays at its untuned 0.05 until basics add labeled shoes and bottoms.
+
+**Neckline labels.** Three models (clef-flash, Claude Haiku and DeepSeek V4.1 Flash) each read every top's photo and picked a neckline, and the majority answer counted as correct. The labeler, which is dev's `AI_MODEL` (DeepSeek V4.1 Flash), matched 15 of the 20 tops it labeled and left 2 tops blank. It called deep V polos and open-front cardigans modest. After `label_product.prompt` said every top gets a neckline and spelled out those two cases, it matched 21 of 22. The miss is a hoodie the judges called high. DeepSeek is both the labeler and one of the judges, which flatters the score a little.
+
+**Nice-tag weight.** DeepSeek wrote the phrases for the 9 requests and 20 pairs in the eval fixture, 3 runs each, and judged which store products suit each request. The demo products kept their hand labels. Total occasion fit over the 29 cases (fitting products in the top 3 of every slot, averaged over runs):
+
+| `bonusPerTag` | Occasion fit | Cases worse than at 0 |
+|---|---|---|
+| 0 | 279.7 | 0 |
+| 0.02 | 290.7 | 6 |
+| 0.05 | 298.7 | 6 |
+| 0.1 | 303.7 | 8 |
+
+The research's rule (no case may lose occasion fit) would set it to 0. 0.05 was picked instead, because the cases that lose (funerals and workdays) drop by less than one product per run on average, about the size of the 288 to 294 spread between runs at 0.02.
+
+**Style.** The three judges labeled every product with the styles it fits. On the store's 39 products, 33 are timeless and sophisticated, 28 comfortable and relaxed, 2 colorful and eclectic, and none chic and avant-garde, so a saved style mostly changes how a phrase is worded. On the five pairs with a saved style (15 to 18 and 20), 3 runs each:
+
+| Route | Style match in the top 3 | Occasion fit |
+|---|---|---|
+| No style | 17.7 | 52.7 |
+| Style in the prompt | 22.3 | 54.7 |
+| Labeler style tags, bonus 0.1 | 25.3 | 53.0 |
+| One labeled style per product, bonus 0.1 | 22.7 | 52.7 |
+| FashionCLIP similarity to style text, bonus 0.05 | 20.0 | 53.7 |
+
+The prompt route needs no new labels and kept the funeral with Colorful & eclectic saved in plain black. Labeler tags scored higher, but DeepSeek wrote those tags and also helped grade them, and they'd need a new label field. FashionCLIP ranked chic products below random. Five pairs show a direction, not proof.
 
 
 ## Open questions
 
 - The accuracy bar of 9 in 10 correct labels is a starting point I picked, not a number the research tested.
 - Tuning the weight on B&C's catalog will need occasion-fit labels. An LLM judge agreed with hand labels 86% of the time in the research, so it could do most of that labeling as long as someone checks a sample.
-- The tag lists and type values are shared by ingestion, the prompt and the search, so they should live in one Go package that all three use.
+- The tag lists, type values and style values live in `models`. Ingestion, the prompts, the search and the API's allowed values all read the lists from there. The labeling prompt's hints still name some values in prose, such as "a wedge counts as heels" and the neckline definitions, so renaming a value means updating those hints too.
 - Nothing in the code enforces "the occasion comes first", since it's only an instruction in the prompt. In the funeral example, it was the model's exclusions that kept the boosted sandals out.

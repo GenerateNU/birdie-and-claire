@@ -37,7 +37,9 @@ type testProduct struct {
 	slot       models.ProductSlot
 	tags       []string
 	attributes *models.ProductAttributes
-	embedding  []float32
+	// nil stores NULL
+	secondaryType *string
+	embedding     []float32
 }
 
 func insertSlotProduct(t *testing.T, db *sql.DB, product testProduct) uuid.UUID {
@@ -54,9 +56,9 @@ func insertSlotProduct(t *testing.T, db *sql.DB, product testProduct) uuid.UUID 
 		embedding = pgvector.NewVector(product.embedding)
 	}
 	_, err := db.ExecContext(context.Background(), `
-		INSERT INTO products (id, shopify_id, handle, title, slot, tags, attributes, embedding)
-		VALUES ($1, $2, 'test-product', 'Test product', $3, $4, $5, $6)
-	`, product.id, rand.Int64(), product.slot, product.tags, product.attributes, embedding)
+		INSERT INTO products (id, shopify_id, handle, title, slot, tags, attributes, secondary_type, embedding)
+		VALUES ($1, $2, 'test-product', 'Test product', $3, $4, $5, $6, $7)
+	`, product.id, rand.Int64(), product.slot, product.tags, product.attributes, product.secondaryType, embedding)
 	if err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
@@ -74,7 +76,9 @@ func findSimilarIDs(t *testing.T, db *sql.DB, ownIDs []uuid.UUID, excludeTags, n
 func findSimilarIDsWithTypePicks(t *testing.T, db *sql.DB, ownIDs []uuid.UUID, excludeTags, niceTags, typePicks []string) []uuid.UUID {
 	t.Helper()
 
-	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), queryEmbedding, models.SlotTop, excludeTags, niceTags, typePicks, nil, findSimilarLimit)
+	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), repository.FindSimilarParams{
+		Embedding: queryEmbedding, Slot: models.SlotTop, ExcludeTags: excludeTags, NiceTags: niceTags, TypePicks: typePicks, Limit: findSimilarLimit,
+	})
 	if err != nil {
 		t.Fatalf("FindSimilar: %v", err)
 	}
@@ -154,7 +158,9 @@ func TestFindSimilarReturnsEachScore(t *testing.T) {
 // findSimilarScore returns id's score from a FindSimilar call with niceTags, and everything that call returned.
 func findSimilarScore(t *testing.T, db *sql.DB, id uuid.UUID, niceTags []string) (float64, []repository.ScoredProduct) {
 	t.Helper()
-	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), queryEmbedding, models.SlotTop, nil, niceTags, nil, nil, findSimilarLimit)
+	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), repository.FindSimilarParams{
+		Embedding: queryEmbedding, Slot: models.SlotTop, NiceTags: niceTags, Limit: findSimilarLimit,
+	})
 	if err != nil {
 		t.Fatalf("FindSimilar: %v", err)
 	}
@@ -207,7 +213,9 @@ func TestFindSimilarExcludesProductIDs(t *testing.T) {
 	kept := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.1)})
 	excluded := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.2)})
 
-	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), queryEmbedding, models.SlotTop, nil, nil, nil, []uuid.UUID{excluded}, findSimilarLimit)
+	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), repository.FindSimilarParams{
+		Embedding: queryEmbedding, Slot: models.SlotTop, ExcludeProductIDs: []uuid.UUID{excluded}, Limit: findSimilarLimit,
+	})
 	if err != nil {
 		t.Fatalf("FindSimilar: %v", err)
 	}
@@ -292,5 +300,27 @@ func TestFindSimilarNeverExcludesALabeledColor(t *testing.T) {
 	}
 	if got := findSimilarIDs(t, db, []uuid.UUID{offeredInWhite}, nil, []string{"black"}); !slices.Equal(got, []uuid.UUID{offeredInWhite}) {
 		t.Errorf("with nice tag black: got %v, want the labeled color to still match", got)
+	}
+}
+
+// The schema names the slot lists one by one, so it has to list exactly what every slot can hold, and null.
+func TestSecondaryTypeEnumMatchesTheSlotLists(t *testing.T) {
+	var enum []string
+	hasNull := false
+	for _, value := range models.ProductSecondaryType("").Schema(nil).Enum {
+		if value == nil {
+			hasNull = true
+			continue
+		}
+		enum = append(enum, value.(string))
+	}
+	var lists []string
+	for _, slot := range []models.ProductSlot{models.SlotTop, models.SlotBottom, models.SlotAccessory, models.SlotShoe, models.SlotOnePiece} {
+		lists = append(lists, models.SecondaryTypesForSlot(slot)...)
+	}
+	slices.Sort(enum)
+	slices.Sort(lists)
+	if !hasNull || !slices.Equal(enum, lists) {
+		t.Fatalf("enum = %v with null %v, want the slot lists %v and null", enum, hasNull, lists)
 	}
 }

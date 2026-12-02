@@ -7,10 +7,10 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import {
-  listProductsInfiniteOptions,
+  listBirdieAndClaireProductsInfiniteOptions,
   suggestOutfitItemsOptions,
 } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   ItemCard,
+  LoadMoreSentinel,
   SearchField,
   Skeleton,
   Tabs,
@@ -44,19 +45,33 @@ type SlotPickerProps = {
 
 type PickerTab = "suggested" | "owned" | "catalog";
 
-const TAB_LABELS: Record<PickerTab, { label: string; icon: Icon }> = {
-  suggested: { label: "Suggested", icon: SparkleIcon },
-  owned: { label: "Items you own", icon: CoatHangerIcon },
-  catalog: { label: "B&C catalog", icon: ArrowSquareOutIcon },
+const TAB_ICONS: Record<PickerTab, Icon> = {
+  suggested: SparkleIcon,
+  owned: CoatHangerIcon,
+  catalog: ArrowSquareOutIcon,
 };
+
+function tabLabel(tab: PickerTab, slot: ProductSlot): string {
+  switch (tab) {
+    case "suggested":
+      return "Suggested";
+    case "owned": {
+      const { plural } = SLOT_NAMES[slot];
+
+      return `${plural.charAt(0).toUpperCase()}${plural.slice(1)} you own`;
+    }
+
+    case "catalog":
+      return "B&C catalog";
+  }
+}
 
 const SUGGESTION_LIMIT = 30;
 
 // The list for a spot should hold still while the user picks from it.
 const SUGGESTIONS_STALE_MS = 5 * 60 * 1000;
 
-// The API's largest page. The catalog is a few dozen products, so this is usually the only page.
-const CATALOG_PAGE_SIZE = 100;
+const PAGE_SIZE = 24;
 
 function ignoreSearch() {}
 
@@ -69,16 +84,26 @@ export function SlotPicker({
   onPick,
   onBack,
 }: SlotPickerProps) {
-  // Suggestions are products similar to the one in the spot, so they need a spot and an outfit.
-  const suggestions =
-    spot !== null && suggestionsOutfitId !== null
-      ? { outfitId: suggestionsOutfitId, original: spot.original }
-      : null;
-
   const tabs: PickerTab[] =
-    suggestions === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
+    suggestionsOutfitId === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
 
-  const [tab, setTab] = useState<PickerTab>(suggestions === null ? "catalog" : "suggested");
+  // Adding to an empty slot makes the product its spot's original, and the picker stays open on
+  // that spot. Suggestions stay on the slot's list until the user opens a different spot, so the
+  // list they picked from doesn't change.
+  const [addedProductId, setAddedProductId] = useState<string | null>(null);
+
+  const suggestionsFor: SuggestionsFor =
+    spot === null || spot.original.id === addedProductId ? { slot } : { original: spot.original };
+
+  function pick(product: Product) {
+    if (spot === null) {
+      setAddedProductId(product.id);
+    }
+
+    onPick(product);
+  }
+
+  const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
   const { title, plural } = SLOT_NAMES[slot];
   const currentProductId = spot?.currentProductId ?? null;
 
@@ -110,27 +135,40 @@ export function SlotPicker({
         leadingIcon={MagnifyingGlassIcon}
       />
       <Tabs
-        tabs={tabs.map((value) => ({ value, ...TAB_LABELS[value] }))}
+        tabs={tabs.map((value) => ({
+          value,
+          label: tabLabel(value, slot),
+          icon: TAB_ICONS[value],
+        }))}
         value={tab}
         onValueChange={setTab}
         disabled={false}
       >
-        {tab === "suggested" && suggestions !== null && (
+        {tab === "suggested" && suggestionsOutfitId !== null && (
           <SuggestedItems
-            outfitId={suggestions.outfitId}
-            original={suggestions.original}
+            outfitId={suggestionsOutfitId}
+            suggestionsFor={suggestionsFor}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={onPick}
+            onPick={pick}
           />
         )}
-        {tab === "owned" && <EmptyState title="Coming soon" />}
-        {tab === "catalog" && (
-          <CatalogItems
+        {tab === "owned" && (
+          <SlotProducts
             slot={slot}
+            list="owned"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={onPick}
+            onPick={pick}
+          />
+        )}
+        {tab === "catalog" && (
+          <SlotProducts
+            slot={slot}
+            list="catalog"
+            currentProductId={currentProductId}
+            takenProductIds={takenProductIds}
+            onPick={pick}
           />
         )}
       </Tabs>
@@ -138,9 +176,12 @@ export function SlotPicker({
   );
 }
 
+/** Products like a spot's original item, or products for a slot that go with the saved outfit. */
+type SuggestionsFor = { original: Product } | { slot: ProductSlot };
+
 type SuggestedItemsProps = {
   outfitId: string;
-  original: Product;
+  suggestionsFor: SuggestionsFor;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
@@ -148,16 +189,19 @@ type SuggestedItemsProps = {
 
 function SuggestedItems({
   outfitId,
-  original,
+  suggestionsFor,
   currentProductId,
   takenProductIds,
   onPick,
 }: SuggestedItemsProps) {
-  // Asked about the spot's original item, so the list doesn't change as the user swaps.
+  // Asked about the original item or the slot, not the current pick, so the list doesn't change as the user swaps.
   const suggestionsQuery = useQuery({
     ...suggestOutfitItemsOptions({
       path: { id: outfitId },
-      query: { product_id: [original.id], limit: SUGGESTION_LIMIT },
+      query:
+        "slot" in suggestionsFor
+          ? { slot: suggestionsFor.slot, limit: SUGGESTION_LIMIT }
+          : { product_id: [suggestionsFor.original.id], limit: SUGGESTION_LIMIT },
     }),
     staleTime: SUGGESTIONS_STALE_MS,
     refetchOnWindowFocus: false,
@@ -177,8 +221,14 @@ function SuggestedItems({
     );
   }
 
-  // The original leads, so the user can swap back to it.
-  const products = [original, ...(suggestionsQuery.data.suggestions[original.id] ?? [])];
+  const products =
+    "slot" in suggestionsFor
+      ? suggestionsQuery.data.slot_suggestions
+      : // The original leads, so the user can swap back to it.
+        [
+          suggestionsFor.original,
+          ...(suggestionsQuery.data.suggestions[suggestionsFor.original.id] ?? []),
+        ];
 
   return (
     <ItemGrid
@@ -190,14 +240,55 @@ function SuggestedItems({
   );
 }
 
-type CatalogItemsProps = {
+type ProductList = "owned" | "catalog";
+
+type ProductListCopy = {
+  loading: string;
+  loadError: string;
+  loadMoreError: string;
+  /** The line under each card's name. */
+  detail?: string;
+  empty: (plural: string) => string;
+  /** When every product the list holds is already in the outfit. */
+  allTaken: (plural: string) => string;
+};
+
+const PRODUCT_LIST_COPY: Record<ProductList, ProductListCopy> = {
+  owned: {
+    loading: "Loading your pieces",
+    loadError: "Couldn't load your pieces.",
+    loadMoreError: "Couldn't load more of your pieces.",
+    detail: "You own this",
+    empty: (plural) => `You don't have any ${plural} in your pieces yet`,
+    allTaken: (plural) => `All your ${plural} are already in this outfit`,
+  },
+  catalog: {
+    loading: "Loading the catalog",
+    loadError: "Couldn't load the catalog.",
+    loadMoreError: "Couldn't load more of the catalog.",
+    empty: () => "Nothing in the catalog for this slot yet",
+    allTaken: (plural) => `All the catalog's ${plural} are already in this outfit`,
+  },
+};
+
+type SlotProductsProps = {
   slot: ProductSlot;
+  list: ProductList;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
 };
 
-function CatalogItems({ slot, currentProductId, takenProductIds, onPick }: CatalogItemsProps) {
+/** A slot's Birdie & Claire products, a page at a time: the whole catalog, or only the shopper's own. */
+function SlotProducts({
+  slot,
+  list,
+  currentProductId,
+  takenProductIds,
+  onPick,
+}: SlotProductsProps) {
+  const copy = PRODUCT_LIST_COPY[list];
+
   const {
     data,
     isPending,
@@ -206,62 +297,81 @@ function CatalogItems({ slot, currentProductId, takenProductIds, onPick }: Catal
     isFetchingNextPage,
     isFetchNextPageError,
     refetch,
-  } = usePagination(listProductsInfiniteOptions({ query: { limit: CATALOG_PAGE_SIZE } }));
+  } = usePagination(
+    listBirdieAndClaireProductsInfiniteOptions({
+      query: { slot: [slot], owned_only: list === "owned", limit: PAGE_SIZE },
+    }),
+  );
 
-  // The products endpoint can't filter by slot, so the whole catalog loads and is filtered here.
-  const loadingMore = hasNextPage && canFetchNextPage({ isFetchingNextPage, isFetchNextPageError });
-
-  useEffect(() => {
-    if (loadingMore) {
+  const loadMore = useCallback(() => {
+    if (canFetchNextPage({ isFetchingNextPage, isFetchNextPageError })) {
       void fetchNextPage();
     }
-  }, [loadingMore, fetchNextPage]);
+  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
 
-  if (isPending || loadingMore || isFetchingNextPage) {
-    return <ItemsLoading label="Loading the catalog" />;
+  if (isPending) {
+    return <ItemsLoading label={copy.loading} />;
   }
 
   if (data === undefined) {
-    return <ErrorState message="Couldn't load the catalog." onRetry={() => void refetch()} />;
+    return <ErrorState message={copy.loadError} onRetry={() => void refetch()} />;
   }
 
-  // A slot's products can be on any page, so a missing page means the list can't be trusted yet.
-  if (isFetchNextPageError) {
-    return <ErrorState message="Couldn't load the catalog." onRetry={() => void fetchNextPage()} />;
-  }
-
-  const products = data.pages
-    .flatMap((page) => page.items)
-    .filter((product) => product.slot === slot && !takenProductIds.has(product.id));
+  const loaded = data.pages.flatMap((page) => page.items);
+  const products = loaded.filter((product) => !takenProductIds.has(product.id));
+  const { plural } = SLOT_NAMES[slot];
 
   return (
-    <ItemGrid
-      products={products}
-      currentProductId={currentProductId}
-      emptyTitle="Nothing in the catalog for this slot yet"
-      onPick={onPick}
-    />
+    <>
+      <ItemGrid
+        products={products}
+        detail={copy.detail}
+        currentProductId={currentProductId}
+        emptyTitle={loaded.length === 0 ? copy.empty(plural) : copy.allTaken(plural)}
+        onLoadMore={hasNextPage ? loadMore : undefined}
+        onPick={onPick}
+      />
+      {isFetchNextPageError && (
+        <ErrorState
+          message={copy.loadMoreError}
+          onRetry={() => void fetchNextPage()}
+          retryLabel="Retry"
+        />
+      )}
+    </>
   );
 }
 
 type ItemGridProps = {
   products: Product[];
+  detail?: string;
   currentProductId: string | null;
   emptyTitle: string;
+  /** Set while more pages remain; called when the end of the grid scrolls into view. */
+  onLoadMore?: () => void;
   onPick: (product: Product) => void;
 };
 
-function ItemGrid({ products, currentProductId, emptyTitle, onPick }: ItemGridProps) {
-  if (products.length === 0) {
+function ItemGrid({
+  products,
+  detail,
+  currentProductId,
+  emptyTitle,
+  onLoadMore,
+  onPick,
+}: ItemGridProps) {
+  // A page whose products were all taken can be empty while later pages still have some.
+  if (products.length === 0 && onLoadMore === undefined) {
     return <EmptyState title={emptyTitle} />;
   }
 
   return (
-    <ul className="flex flex-wrap gap-md p-xxs">
+    <ul className="flex flex-wrap gap-md p-card-hover">
       {products.map((product) => (
         <li key={product.id}>
           <ItemCard
             name={product.title}
+            detail={detail}
             src={product.image_url}
             bcStamp={product.source === "birdie_and_claire"}
             size="sm"
@@ -276,13 +386,14 @@ function ItemGrid({ products, currentProductId, emptyTitle, onPick }: ItemGridPr
           />
         </li>
       ))}
+      {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} />}
     </ul>
   );
 }
 
 function ItemsLoading({ label }: { label: string }) {
   return (
-    <Box role="status" aria-label={label} className="flex flex-wrap gap-md p-xxs">
+    <Box role="status" aria-label={label} className="flex flex-wrap gap-md p-card-hover">
       {[0, 1, 2, 3].map((item) => (
         <Skeleton key={item} className="h-item-sm w-item-sm" />
       ))}

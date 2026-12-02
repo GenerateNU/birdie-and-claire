@@ -59,9 +59,11 @@ type ShareOutfitResponse struct {
 	URL string `json:"url" doc:"Path of the outfit's public page, relative to the frontend origin; stays the same across re-shares"`
 }
 
-// OutfitSuggestionsResponse maps each requested product ID to the products that suit it, closest first.
+// OutfitSuggestionsResponse answers either kind of suggestion request, closest first. The field for the kind not asked
+// for is empty.
 type OutfitSuggestionsResponse struct {
-	Suggestions map[uuid.UUID][]ProductResponse `json:"suggestions" nullable:"false"`
+	Suggestions     map[uuid.UUID][]ProductResponse `json:"suggestions" nullable:"false" doc:"For product_id: each requested product ID mapped to the products like it"`
+	SlotSuggestions []ProductResponse               `json:"slot_suggestions" nullable:"false" doc:"For slot: the slot's products closest to the saved outfit's products"`
 }
 
 type CreateOutfitParams struct {

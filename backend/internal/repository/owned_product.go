@@ -22,8 +22,8 @@ const (
 )
 
 type OwnedProductRepository interface {
-	// ListOwnedProducts lists the products userID owns that match filter, most recently added first. Unlike
-	// ListBirdieAndClaireProducts, it keeps demo and inactive products.
+	// ListOwnedProducts lists the products userID owns that match filter, most recently added first. Unlike the catalog
+	// list, it keeps demo and inactive products.
 	ListOwnedProducts(ctx context.Context, userID uuid.UUID, filter models.OwnedProductFilter, params pagination.CursorParams) (pagination.Page[models.OwnedProductResponse], error)
 	// AddOwnedProducts skips products userID already owns, so adding one twice changes nothing.
 	AddOwnedProducts(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) error
@@ -45,16 +45,14 @@ func NewOwnedProductRepository(database *sql.DB) OwnedProductRepository {
 func (r *ownedProductRepository) ListOwnedProducts(ctx context.Context, userID uuid.UUID, filter models.OwnedProductFilter, params pagination.CursorParams) (pagination.Page[models.OwnedProductResponse], error) {
 	rowSource := func(sourceParams []string) string {
 		slots, productType, excludeProductType := sourceParams[0], sourceParams[1], sourceParams[2]
-		// A nil Slots arrives as NULL, whose cardinality is NULL too. product_type is NULL for some products, and
-		// IS DISTINCT FROM keeps those when a type is excluded.
+		// A nil Slots arrives as NULL, whose cardinality is NULL too.
 		return `
 			SELECT op.product_id AS id, op.created_at AS sorted_at
 			FROM owned_products op
 			JOIN products p ON p.id = op.product_id
 			WHERE op.user_id = $1
 				AND (coalesce(cardinality(` + slots + `::text[]), 0) = 0 OR p.slot::text = ANY(` + slots + `::text[]))
-				AND (` + productType + `::text = '' OR p.product_type = ` + productType + `::text)
-				AND (` + excludeProductType + `::text = '' OR p.product_type IS DISTINCT FROM ` + excludeProductType + `::text)
+				AND ` + productTypeConditions(productType, excludeProductType) + `
 		`
 	}
 	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType}
