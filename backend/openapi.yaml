@@ -1141,8 +1141,8 @@ components:
         neckline:
           items:
             enum:
-              - modest
               - high
+              - modest
               - low
             type: string
           type: array
