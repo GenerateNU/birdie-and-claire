@@ -166,7 +166,7 @@ description = "Sync the Shopify catalog, with images, labels, and embeddings, in
 run = "go -C backend run ./cmd/tasks db seed products"
 
 [tasks."db:dev:seed:basics"]
-description = "Load the basics from backend/data/basics.json into the development database, with their PNGs from --images <folder>"
+description = "Load the basics from backend/data/basics.json into the development database, with their PNGs from --images <folder>. The loader itself also takes -bucket <name> -public-url <url> to upload to a bucket other than S3_BUCKET"
 run = "go -C backend run ./cmd/tasks db seed basics"
 
 [tasks."db:dev:reset"]

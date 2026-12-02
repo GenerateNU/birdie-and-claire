@@ -1,6 +1,10 @@
 // Command basics loads data/basics.json into the products table, with each basic's PNG from the folder named by
 // -images. It runs inside the API container, like cmd/sync, so it reads the same environment the server does. Run it
 // from the backend directory, where data/basics.json lives.
+//
+// -bucket and -public-url upload the images to a bucket other than the app's S3_BUCKET and link them from that
+// bucket's public URL. Pass both or neither: the public URL can't be derived from the bucket, because on Supabase it
+// lives on a different host than the S3 endpoint.
 package main
 
 import (
@@ -31,9 +35,11 @@ func main() {
 
 func run() error {
 	imagesDir := flag.String("images", "", "folder holding each basic's PNG")
+	bucket := flag.String("bucket", "", "bucket to upload to instead of S3_BUCKET")
+	publicURL := flag.String("public-url", "", "base URL objects in -bucket are read from")
 	flag.Parse()
-	if *imagesDir == "" {
-		return fmt.Errorf("usage: basics -images <folder>")
+	if *imagesDir == "" || (*bucket == "") != (*publicURL == "") {
+		return fmt.Errorf("usage: basics -images <folder> [-bucket <name> -public-url <url>]")
 	}
 
 	data, err := os.ReadFile(basicsFile)
@@ -60,6 +66,10 @@ func run() error {
 	}
 	defer func() { _ = db.Close() }()
 
+	if *bucket != "" {
+		cfg.Storage.Bucket = *bucket
+		cfg.Storage.PublicURL = *publicURL
+	}
 	store, err := storage.New(ctx, cfg.Storage)
 	if err != nil {
 		return err
