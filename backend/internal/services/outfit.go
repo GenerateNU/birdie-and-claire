@@ -28,9 +28,13 @@ type OutfitService interface {
 	Unshare(ctx context.Context, id uuid.UUID) error
 	Delete(ctx context.Context, id uuid.UUID) error
 	GetShared(ctx context.Context, id uuid.UUID) (models.SharedOutfitResponse, error)
-	// Suggest returns products like each requested product, leaving out the outfit's products and the requested ones.
-	// A product missing from the catalog fails the call with errs.ErrNotFound.
-	Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (models.OutfitSuggestionsResponse, error)
+	// Suggest returns products like each requested product, in its slot and, once it is labeled, with its secondary
+	// type, leaving out the outfit's products and the requested ones. A product missing from the catalog fails the call
+	// with errs.ErrNotFound.
+	Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (map[uuid.UUID][]models.ProductResponse, error)
+	// SuggestForSlot returns the slot's products closest to the average embedding of every product in the saved outfit,
+	// leaving those products out. An outfit whose products have no embeddings gets an empty list.
+	SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error)
 }
 
 type outfitService struct {
@@ -178,10 +182,10 @@ func DescribeSharedOutfit(outfit models.SharedOutfitResponse) string {
 	return "An outfit shared on Birdie & Claire · " + pieces
 }
 
-func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (models.OutfitSuggestionsResponse, error) {
+func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (map[uuid.UUID][]models.ProductResponse, error) {
 	_, products, err := s.repo.Outfit.GetByID(ctx, id, auth.UserID(ctx))
 	if err != nil {
-		return models.OutfitSuggestionsResponse{}, err
+		return nil, err
 	}
 
 	excludeProductIDs := slices.Clone(productIDs)
@@ -193,7 +197,7 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 	for _, productID := range productIDs {
 		embedding, slot, err := s.repo.Product.GetEmbedding(ctx, productID)
 		if err != nil {
-			return models.OutfitSuggestionsResponse{}, err
+			return nil, err
 		}
 		if embedding == nil {
 			log.Warn(ctx, "product has no embedding, so it gets no suggestions", "outfit", id, "product", productID)
@@ -201,10 +205,19 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 			continue
 		}
 
-		// nil lists: FindSimilar treats a NULL list as matching nothing
-		similar, err := s.repo.Product.FindSimilar(ctx, embedding, slot, nil, nil, nil, excludeProductIDs, limit)
+		params := repository.FindSimilarParams{
+			Embedding:         embedding,
+			Slot:              slot,
+			ExcludeProductIDs: excludeProductIDs,
+			Limit:             limit,
+		}
+		// a swap keeps the piece's kind (a jacket gets jackets); a bottom or shoe has no kind, so it skips the filter
+		if len(models.SecondaryTypesForSlot(slot)) > 0 {
+			params.SameSecondaryTypeAs = &productID
+		}
+		similar, err := s.repo.Product.FindSimilar(ctx, params)
 		if err != nil {
-			return models.OutfitSuggestionsResponse{}, err
+			return nil, err
 		}
 		products := make([]models.ProductResponse, 0, len(similar))
 		for _, scored := range similar {
@@ -212,5 +225,40 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 		}
 		suggestions[productID] = products
 	}
-	return models.OutfitSuggestionsResponse{Suggestions: suggestions}, nil
+	return suggestions, nil
+}
+
+func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error) {
+	_, products, err := s.repo.Outfit.GetByID(ctx, id, auth.UserID(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	productIDs := make([]uuid.UUID, 0, len(products))
+	for _, product := range products {
+		productIDs = append(productIDs, product.ID)
+	}
+	embedding, err := s.repo.Product.GetAverageEmbedding(ctx, productIDs)
+	if err != nil {
+		return nil, err
+	}
+	if embedding == nil {
+		log.Warn(ctx, "no product in the outfit has an embedding, so the slot gets no suggestions", "outfit", id, "slot", slot)
+		return []models.ProductResponse{}, nil
+	}
+
+	similar, err := s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
+		Embedding:         embedding,
+		Slot:              slot,
+		ExcludeProductIDs: productIDs,
+		Limit:             limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	suggestions := make([]models.ProductResponse, 0, len(similar))
+	for _, scored := range similar {
+		suggestions = append(suggestions, scored.Product)
+	}
+	return suggestions, nil
 }

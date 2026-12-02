@@ -48,6 +48,7 @@ type productLabels struct {
 	NecklineType  string             `json:"neckline_type"`
 	BottomType    string             `json:"bottom_type"`
 	ShoeType      string             `json:"shoe_type"`
+	SecondaryType string             `json:"secondary_type"`
 	Tags          models.ProductTags `json:"tags"`
 }
 
@@ -56,12 +57,22 @@ type labelVocabulary struct {
 	NecklineType  []string           `json:"neckline_type"`
 	BottomType    []string           `json:"bottom_type"`
 	ShoeType      []string           `json:"shoe_type"`
+	SecondaryType []string           `json:"secondary_type"`
 	Tags          models.ProductTags `json:"tags"`
 }
 
-// LabelProduct reads a product's photos and store data into attributes. Every fixed-list value in a nil-error result
-// is on its list, and only the type for input.Slot can be set.
-func LabelProduct(ctx context.Context, client Client, input ProductLabelInput) (models.ProductAttributes, error) {
+// ProductLabelOutput is what LabelProduct read off a product. SecondaryType is kept out of Attributes because it is
+// stored in its own column, which the catalog can be filtered on.
+type ProductLabelOutput struct {
+	Attributes    models.ProductAttributes
+	SecondaryType *string
+}
+
+// LabelProduct reads a product's photos and store data into attributes and a secondary type. Every fixed-list value in
+// a nil-error result is on its list, and only the types for input.Slot can be set.
+func LabelProduct(ctx context.Context, client Client, input ProductLabelInput) (ProductLabelOutput, error) {
+	// never nil, so a slot with no secondary types shows the model [] and not null
+	secondaryTypes := append([]string{}, models.SecondaryTypesForSlot(input.Slot)...)
 	req := Request{
 		promptName: "label_product",
 		promptInput: labelProductInput{
@@ -77,6 +88,7 @@ func LabelProduct(ctx context.Context, client Client, input ProductLabelInput) (
 				NecklineType:  models.NecklineTypes,
 				BottomType:    models.BottomTypes,
 				ShoeType:      models.ShoeTypes,
+				SecondaryType: secondaryTypes,
 				Tags:          models.ProductTagValues,
 			},
 			ImageURLs: stripEachDotpromptMarkers(input.ImageURLs),
@@ -86,24 +98,24 @@ func LabelProduct(ctx context.Context, client Client, input ProductLabelInput) (
 	for range labelProductAttempts {
 		var labels productLabels
 		labels, err = Generate[productLabels](ctx, client, req)
-		var attributes models.ProductAttributes
+		var output ProductLabelOutput
 		if err == nil {
-			attributes, err = toProductAttributes(labels, input.Slot)
+			output, err = toProductLabelOutput(labels, input.Slot)
 		}
 		// the client already retries transport errors, 429 and 5xx, so only a bad answer is retried here
 		if !errors.Is(err, ErrInvalidOutput) {
-			return attributes, err
+			return output, err
 		}
 	}
-	return models.ProductAttributes{}, err
+	return ProductLabelOutput{}, err
 }
 
-// toProductAttributes drops every value outside its list. A product target is the one value every product needs, so a
-// missing one fails the answer.
-func toProductAttributes(labels productLabels, slot models.ProductSlot) (models.ProductAttributes, error) {
+// toProductLabelOutput drops every value outside its list, and a secondary type outside the slot's own list. A product
+// target is the one value every product needs, so a missing one fails the answer.
+func toProductLabelOutput(labels productLabels, slot models.ProductSlot) (ProductLabelOutput, error) {
 	target := normalizeLabel(labels.ProductTarget)
 	if !slices.Contains(models.ProductTargets, target) {
-		return models.ProductAttributes{}, fmt.Errorf("%w: product target is not on its list", ErrInvalidOutput)
+		return ProductLabelOutput{}, fmt.Errorf("%w: product target is not on its list", ErrInvalidOutput)
 	}
 
 	attributes := models.ProductAttributes{
@@ -126,7 +138,10 @@ func toProductAttributes(labels productLabels, slot models.ProductSlot) (models.
 	case models.SlotShoe:
 		attributes.ShoeType = listedOrNil(labels.ShoeType, models.ShoeTypes)
 	}
-	return attributes, nil
+	return ProductLabelOutput{
+		Attributes:    attributes,
+		SecondaryType: listedOrNil(labels.SecondaryType, models.SecondaryTypesForSlot(slot)),
+	}, nil
 }
 
 func normalizeLabel(value string) string {

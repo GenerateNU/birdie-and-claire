@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   getOutfitQueryKey,
   listOutfitsInfiniteQueryKey,
+  suggestOutfitItemsQueryKey,
   updateOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse, UpdateOutfitInputBody } from "@/api/generated/types.gen";
@@ -75,6 +76,10 @@ function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
     onSuccess: (saved) => {
       queryClient.setQueryData(getOutfitQueryKey({ path: { id: outfitId } }), saved);
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
+      // A slot's suggestions are ranked against the saved products, so a save changes them.
+      void queryClient.invalidateQueries({
+        queryKey: suggestOutfitItemsQueryKey({ path: { id: outfitId } }),
+      });
     },
     onError: () =>
       toast.show({ message: "Couldn't save your outfit. Try again.", variant: "error" }),

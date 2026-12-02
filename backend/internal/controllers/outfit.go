@@ -189,7 +189,7 @@ func (c *OutfitController) GetShared(ctx context.Context, input *OutfitIDInput) 
 
 type ListOutfitsInput struct {
 	pagination.CursorParams
-	CollectionID uuid.UUID `query:"collection_id" doc:"Only outfits in this collection; total then counts only those"`
+	CollectionID OptionalParam[uuid.UUID] `query:"collection_id" doc:"Only outfits in this collection; total then counts only those"`
 }
 
 type ListOutfitsOutput struct {
@@ -198,12 +198,7 @@ type ListOutfitsOutput struct {
 
 // List returns a page of the authenticated user's outfits, newest first.
 func (c *OutfitController) List(ctx context.Context, input *ListOutfitsInput) (*ListOutfitsOutput, error) {
-	// huma has no pointer query params, so an absent collection_id arrives as the zero UUID.
-	var collectionID *uuid.UUID
-	if input.CollectionID != uuid.Nil {
-		collectionID = &input.CollectionID
-	}
-	page, err := c.service.List(ctx, collectionID, input.CursorParams)
+	page, err := c.service.List(ctx, input.CollectionID.Pointer(), input.CursorParams)
 	if err != nil {
 		return nil, errs.ToHuma(ctx, err)
 	}
@@ -212,13 +207,19 @@ func (c *OutfitController) List(ctx context.Context, input *ListOutfitsInput) (*
 
 type SuggestOutfitItemsInput struct {
 	OutfitIDInput
-	ProductIDs []uuid.UUID `query:"product_id,explode" required:"true" minItems:"1" maxItems:"10" doc:"Catalog products to find similar products for; repeat the parameter, up to 10 times"`
-	Limit      int         `query:"limit" default:"12" minimum:"1" maximum:"30" doc:"Most products to return for each product"`
+	ProductIDs []uuid.UUID        `query:"product_id,explode" maxItems:"10" doc:"Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot"`
+	Slot       models.ProductSlot `query:"slot" doc:"A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot"`
+	Limit      int                `query:"limit" default:"12" minimum:"1" maximum:"30" doc:"Most products to return for each product, or for the slot"`
 }
 
 var _ huma.Resolver = (*SuggestOutfitItemsInput)(nil)
 
 func (input *SuggestOutfitItemsInput) Resolve(huma.Context) []error {
+	hasProductIDs := len(input.ProductIDs) > 0
+	hasSlot := input.Slot != ""
+	if hasProductIDs && hasSlot || !hasProductIDs && !hasSlot {
+		return []error{&huma.ErrorDetail{Message: "set exactly one of product_id and slot", Location: "query"}}
+	}
 	if err := checkDuplicateProductIDs(input.ProductIDs); err != nil {
 		return []error{err}
 	}
@@ -229,11 +230,21 @@ type SuggestOutfitItemsOutput struct {
 	Body models.OutfitSuggestionsResponse
 }
 
-// SuggestItems returns, for each requested product, similar products closest first.
+// SuggestItems returns, closest first, products like each requested product, or the requested slot's products that go
+// with the saved outfit.
 func (c *OutfitController) SuggestItems(ctx context.Context, input *SuggestOutfitItemsInput) (*SuggestOutfitItemsOutput, error) {
-	suggestions, err := c.service.Suggest(ctx, input.ID, input.ProductIDs, input.Limit)
+	response := models.OutfitSuggestionsResponse{
+		Suggestions:     map[uuid.UUID][]models.ProductResponse{},
+		SlotSuggestions: []models.ProductResponse{},
+	}
+	var err error
+	if input.Slot != "" {
+		response.SlotSuggestions, err = c.service.SuggestForSlot(ctx, input.ID, input.Slot, input.Limit)
+	} else {
+		response.Suggestions, err = c.service.Suggest(ctx, input.ID, input.ProductIDs, input.Limit)
+	}
 	if err != nil {
 		return nil, errs.ToHuma(ctx, err)
 	}
-	return &SuggestOutfitItemsOutput{Body: suggestions}, nil
+	return &SuggestOutfitItemsOutput{Body: response}, nil
 }

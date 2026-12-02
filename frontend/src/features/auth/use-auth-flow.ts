@@ -55,11 +55,11 @@ export function useAuthFlow() {
     }
 
     const timer = setTimeout(() => {
-      window.location.assign(takeReturnPath() ?? "/");
+      window.location.assign(path === "signup" ? "/onboarding" : (takeReturnPath() ?? "/"));
     }, VERIFIED_REDIRECT_MS);
 
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [path, step]);
 
   function choosePath(nextPath: AuthPath) {
     setPath(nextPath);

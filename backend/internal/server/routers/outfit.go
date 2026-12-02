@@ -54,8 +54,8 @@ func OutfitRoutes(api huma.API, params types.RouteParams) {
 		OperationID: "suggest-outfit-items",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/outfits/{id}/suggestions",
-		Summary:     "Suggest products similar to products of an outfit",
-		Description: "Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results are keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way.",
+		Summary:     "Suggest products for an outfit, like given products or for a slot",
+		Description: "Set exactly one of product_id and slot. Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results go in suggestions, keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way. With slot, results go in slot_suggestions: the slot's products closest to the average embedding of every product in the saved outfit, including any already in that slot, leaving those products out. The saved outfit counts, not unsaved changes, and an outfit with no embedded products gets an empty list.",
 		Tags:        []string{"outfits"},
 	}, controller.SuggestItems)
 

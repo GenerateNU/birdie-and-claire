@@ -94,10 +94,26 @@ func TestSuggestOutfitItemsProductIDBounds(t *testing.T) {
 	}
 }
 
-func TestSuggestOutfitItemsRequiresProductID(t *testing.T) {
-	response := suggestionsProbe(t).Get("/probe/" + uuid.NewString() + "/suggestions")
-	if response.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("status = %d, want %d: %s", response.Code, http.StatusUnprocessableEntity, response.Body)
+func TestSuggestOutfitItemsTakesExactlyOneOfProductIDAndSlot(t *testing.T) {
+	tests := []struct {
+		name  string
+		query string
+		want  int
+	}{
+		{name: "product id", query: "?product_id=" + productIDLower, want: http.StatusOK},
+		{name: "slot", query: "?slot=shoe", want: http.StatusOK},
+		{name: "neither", query: "", want: http.StatusUnprocessableEntity},
+		{name: "both", query: "?slot=shoe&product_id=" + productIDLower, want: http.StatusUnprocessableEntity},
+		{name: "unknown slot", query: "?slot=hat", want: http.StatusUnprocessableEntity},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := suggestionsProbe(t).Get("/probe/" + uuid.NewString() + "/suggestions" + test.query)
+			if response.Code != test.want {
+				t.Fatalf("status = %d, want %d: %s", response.Code, test.want, response.Body)
+			}
+		})
 	}
 }
 
@@ -153,7 +169,7 @@ func TestSuggestAcceptsProductOutsideOutfit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Suggest: %v", err)
 	}
-	ids := suggestedIDs(got.Suggestions[unsaved], []uuid.UUID{inOutfit, unsaved, near})
+	ids := suggestedIDs(got[unsaved], []uuid.UUID{inOutfit, unsaved, near})
 	if want := []uuid.UUID{near}; !slices.Equal(ids, want) {
 		t.Fatalf("own products returned = %v, want %v: the requested product and the saved outfit's are excluded", ids, want)
 	}
@@ -183,13 +199,13 @@ func TestSuggestAnswersEveryRequestedProduct(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Suggest: %v", err)
 	}
-	if len(got.Suggestions) != 2 {
-		t.Fatalf("got %d entries, want 2", len(got.Suggestions))
+	if len(got) != 2 {
+		t.Fatalf("got %d entries, want 2", len(got))
 	}
-	if ids, want := suggestedIDs(got.Suggestions[top], ownIDs), []uuid.UUID{nearTop}; !slices.Equal(ids, want) {
+	if ids, want := suggestedIDs(got[top], ownIDs), []uuid.UUID{nearTop}; !slices.Equal(ids, want) {
 		t.Fatalf("top suggestions = %v, want %v", ids, want)
 	}
-	if ids, want := suggestedIDs(got.Suggestions[bottom], ownIDs), []uuid.UUID{nearBottom}; !slices.Equal(ids, want) {
+	if ids, want := suggestedIDs(got[bottom], ownIDs), []uuid.UUID{nearBottom}; !slices.Equal(ids, want) {
 		t.Fatalf("bottom suggestions = %v, want %v", ids, want)
 	}
 }
@@ -217,7 +233,7 @@ func TestSuggestWithoutEmbeddingReturnsEmptyList(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Suggest: %v", err)
 	}
-	products := got.Suggestions[noEmbedding]
+	products := got[noEmbedding]
 	if products == nil || len(products) != 0 {
 		t.Fatalf("products = %+v, want a non-nil empty list", products)
 	}
@@ -242,7 +258,7 @@ func TestSuggestNeverReturnsTheOutfitsProducts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Suggest: %v", err)
 	}
-	ids := suggestedIDs(got.Suggestions[anchor], ownIDs)
+	ids := suggestedIDs(got[anchor], ownIDs)
 	if want := []uuid.UUID{near, far}; !slices.Equal(ids, want) {
 		t.Fatalf("own products returned = %v, want %v, closest first", ids, want)
 	}
@@ -260,7 +276,130 @@ func TestSuggestRespectsLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Suggest: %v", err)
 	}
-	if len(got.Suggestions[anchor]) != 1 {
-		t.Fatalf("got %d products, want 1", len(got.Suggestions[anchor]))
+	if len(got[anchor]) != 1 {
+		t.Fatalf("got %d products, want 1", len(got[anchor]))
 	}
+}
+
+func TestSuggestOffersOnlyTheAnchorsSecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	jacket := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("jacket"), embedding: productEmbedding(0)})
+	plainTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new(""), embedding: productEmbedding(0.01)})
+	unlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.02)})
+	// each candidate is closer to the anchors than the matching kind, so only the secondary type keeps it out
+	nearJacket := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("jacket"), embedding: productEmbedding(0.2)})
+	nearPlainTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new(""), embedding: productEmbedding(0.21)})
+	nearUnlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.003)})
+	cardigan := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("cardigan"), embedding: productEmbedding(0.005)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, jacket, plainTop, unlabeled)
+	ownIDs := []uuid.UUID{jacket, plainTop, unlabeled, nearJacket, nearPlainTop, nearUnlabeled, cardigan}
+
+	got, err := service.Suggest(auth.WithUserID(context.Background(), ownerID), outfitID, []uuid.UUID{jacket, plainTop, unlabeled}, 30)
+	if err != nil {
+		t.Fatalf("Suggest: %v", err)
+	}
+	if ids, want := suggestedIDs(got[jacket], ownIDs), []uuid.UUID{nearJacket}; !slices.Equal(ids, want) {
+		t.Fatalf("jacket suggestions = %v, want only the other jacket %v", ids, want)
+	}
+	if ids, want := suggestedIDs(got[plainTop], ownIDs), []uuid.UUID{nearPlainTop}; !slices.Equal(ids, want) {
+		t.Fatalf("plain top suggestions = %v, want only the other labeled plain top %v", ids, want)
+	}
+	// an anchor not labeled yet has no known kind, so it gets the whole slot in distance order
+	if ids, want := suggestedIDs(got[unlabeled], ownIDs), []uuid.UUID{cardigan, nearUnlabeled, nearJacket, nearPlainTop}; !slices.Equal(ids, want) {
+		t.Fatalf("unlabeled top suggestions = %v, want every other top %v", ids, want)
+	}
+}
+
+func TestSuggestSkipsTheSecondaryTypeFilterForASlotWithNoTypes(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	bottom := insertSlotProduct(t, db, testProduct{slot: models.SlotBottom, secondaryType: new(""), embedding: productEmbedding(0)})
+	unlabeledBottom := insertSlotProduct(t, db, testProduct{slot: models.SlotBottom, embedding: productEmbedding(0.01)})
+	top := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new(""), embedding: productEmbedding(0)})
+	unlabeledTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.01)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, bottom, top)
+	ownIDs := []uuid.UUID{bottom, unlabeledBottom, top, unlabeledTop}
+
+	got, err := service.Suggest(auth.WithUserID(context.Background(), ownerID), outfitID, []uuid.UUID{bottom, top}, 30)
+	if err != nil {
+		t.Fatalf("Suggest: %v", err)
+	}
+	if ids, want := suggestedIDs(got[bottom], ownIDs), []uuid.UUID{unlabeledBottom}; !slices.Equal(ids, want) {
+		t.Fatalf("labeled bottom suggestions = %v, want the unlabeled bottom %v", ids, want)
+	}
+	if ids := suggestedIDs(got[top], ownIDs); len(ids) != 0 {
+		t.Fatalf("labeled plain top suggestions = %v, want the unlabeled top filtered out", ids)
+	}
+}
+
+func TestSuggestForSlotRanksByTheWholeOutfit(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	top := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0)})
+	bottom := insertSlotProduct(t, db, testProduct{slot: models.SlotBottom, embedding: productEmbedding(0.4)})
+	// the outfit averages to a lean of 0.2, which by cosine distance is nearer a lean of 0.4 than one of 0
+	likeBoth := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.2)})
+	likeBottom := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.4)})
+	likeTop := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0)})
+	otherSlot := insertSlotProduct(t, db, testProduct{slot: models.SlotAccessory, embedding: productEmbedding(0.2)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, top, bottom)
+	ownIDs := []uuid.UUID{top, bottom, likeBoth, likeBottom, likeTop, otherSlot}
+
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 30)
+	if err != nil {
+		t.Fatalf("SuggestForSlot: %v", err)
+	}
+	if ids, want := suggestedIDs(got, ownIDs), []uuid.UUID{likeBoth, likeBottom, likeTop}; !slices.Equal(ids, want) {
+		t.Fatalf("shoe suggestions = %v, want %v, closest to the outfit's average first", ids, want)
+	}
+}
+
+func TestSuggestForSlotLeavesOutTheOutfitsPieces(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	top := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0)})
+	// a shoe still in the saved outfit, which the canvas may have removed without saving
+	savedShoe := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0)})
+	otherShoe := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.1)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, top, savedShoe)
+
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 30)
+	if err != nil {
+		t.Fatalf("SuggestForSlot: %v", err)
+	}
+	if ids, want := suggestedIDs(got, []uuid.UUID{top, savedShoe, otherShoe}), []uuid.UUID{otherShoe}; !slices.Equal(ids, want) {
+		t.Fatalf("shoe suggestions = %v, want %v", ids, want)
+	}
+}
+
+func TestSuggestForSlotWithoutEmbeddingsReturnsEmptyList(t *testing.T) {
+	db := openTestDB(t)
+	logs := captureLogs(t)
+	service := newSuggestionService(db)
+	noEmbedding := insertSlotProduct(t, db, testProduct{slot: models.SlotTop})
+	insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.1)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, noEmbedding)
+
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 12)
+	if err != nil {
+		t.Fatalf("SuggestForSlot: %v", err)
+	}
+	if got == nil || len(got) != 0 {
+		t.Fatalf("slot suggestions = %+v, want a non-nil empty list", got)
+	}
+	if !strings.Contains(logs.String(), `"level":"WARN"`) {
+		t.Fatalf("logs = %s, want a warning", logs)
+	}
+}
+
+func TestSuggestForSlotNonOwnerReturnsNotFound(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	top := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0)})
+	outfitID, _ := insertSuggestionOutfit(t, db, top)
+	strangerID := insertTestUser(t, db)
+
+	_, err := service.SuggestForSlot(auth.WithUserID(context.Background(), strangerID), outfitID, models.SlotShoe, 12)
+	wantNotFound(t, err)
 }
