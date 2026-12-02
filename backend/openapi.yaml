@@ -108,10 +108,10 @@ components:
         slot:
           enum:
             - top
-            - one_piece
             - bottom
-            - shoe
             - accessory
+            - shoe
+            - one_piece
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale
@@ -463,10 +463,10 @@ components:
         slot:
           enum:
             - top
-            - one_piece
             - bottom
-            - shoe
             - accessory
+            - shoe
+            - one_piece
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale
@@ -674,10 +674,10 @@ components:
         slot:
           enum:
             - top
-            - one_piece
             - bottom
-            - shoe
             - accessory
+            - shoe
+            - one_piece
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale
@@ -881,10 +881,10 @@ components:
         slot:
           enum:
             - top
-            - one_piece
             - bottom
-            - shoe
             - accessory
+            - shoe
+            - one_piece
           type: string
         source:
           description: birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale
