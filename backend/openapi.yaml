@@ -579,6 +579,11 @@ components:
     OutfitSuggestionsResponse:
       additionalProperties: false
       properties:
+        slot_suggestions:
+          description: "For slot: the slot's products closest to the saved outfit's products"
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+          type: array
         suggestions:
           additionalProperties:
             items:
@@ -586,9 +591,11 @@ components:
             type:
               - array
               - "null"
+          description: "For product_id: each requested product ID mapped to the products like it"
           type: object
       required:
         - suggestions
+        - slot_suggestions
       type: object
     OwnedProductResponse:
       additionalProperties: false
@@ -1134,8 +1141,8 @@ components:
         neckline:
           items:
             enum:
-              - modest
               - high
+              - modest
               - low
             type: string
           type: array
@@ -1877,7 +1884,7 @@ paths:
         - outfits
   /api/v1/outfits/{id}/suggestions:
     get:
-      description: Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results are keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way.
+      description: "Set exactly one of product_id and slot. Repeat product_id for each catalog product, up to 10; the products need not be in the saved outfit, so unsaved swaps work. Results go in suggestions, keyed by product ID, closest first, in the same slot, leaving out the outfit's products and the requested ones. A product without an embedding gets an empty list; a product not in the catalog fails the whole request with 404. Most calls ask about one product; batching saves round trips when the editor opens. The database work is one embedding lookup and one similarity query per product either way. With slot, results go in slot_suggestions: the slot's products closest to the average embedding of every product in the saved outfit, including any already in that slot, leaving those products out. The saved outfit counts, not unsaved changes, and an outfit with no embedded products gets an empty list."
       operationId: suggest-outfit-items
       parameters:
         - description: Outfit ID
@@ -1887,27 +1894,38 @@ paths:
           schema:
             description: Outfit ID
             type: string
-        - description: Catalog products to find similar products for; repeat the parameter, up to 10 times
+        - description: Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot
           explode: true
           in: query
           name: product_id
-          required: true
           schema:
-            description: Catalog products to find similar products for; repeat the parameter, up to 10 times
+            description: Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot
             items:
               type: string
             maxItems: 10
-            minItems: 1
             type:
               - array
               - "null"
-        - description: Most products to return for each product
+        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+          explode: false
+          in: query
+          name: slot
+          schema:
+            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+            enum:
+              - top
+              - one_piece
+              - bottom
+              - shoe
+              - accessory
+            type: string
+        - description: Most products to return for each product, or for the slot
           explode: false
           in: query
           name: limit
           schema:
             default: 12
-            description: Most products to return for each product
+            description: Most products to return for each product, or for the slot
             format: int64
             maximum: 30
             minimum: 1
@@ -1927,7 +1945,7 @@ paths:
           description: Error
       security:
         - bearer: []
-      summary: Suggest products similar to products of an outfit
+      summary: Suggest products for an outfit, like given products or for a slot
       tags:
         - outfits
   /api/v1/products:

@@ -88,8 +88,8 @@ type ProductTags struct {
 	Fit       []string `json:"fit"`
 }
 
-// The lists come from docs/Style_Preferences_Design.md. The type lists repeat StylePreferences' enum values, which a
-// saved pick is compared against.
+// The lists come from docs/Style_Preferences_Design.md. The type lists are also StylePreferences' allowed values, so a
+// saved pick compares against a label directly.
 var (
 	ProductTargets   = []string{"women", "men", "girls", "boys", "unisex"}
 	NecklineTypes    = []string{"high", "modest", "low"}

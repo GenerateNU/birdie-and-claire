@@ -21,6 +21,7 @@ type expandAnswersInput struct {
 	Answers string `json:"answers"`
 	// the template can't see inside the encoded answers, so this tells it whether to explain the saved preferences key
 	HasStylePreferences bool               `json:"has_style_preferences"`
+	StyleValues         []string           `json:"style_values"`
 	TagVocabulary       models.ProductTags `json:"tag_vocabulary"`
 }
 
@@ -47,6 +48,7 @@ func ExpandAnswers(ctx context.Context, client Client, answers map[string]string
 		promptInput: expandAnswersInput{
 			Answers:             string(encoded),
 			HasStylePreferences: stylePreferences != "",
+			StyleValues:         models.Styles,
 			TagVocabulary:       models.ProductTagValues,
 		},
 	}

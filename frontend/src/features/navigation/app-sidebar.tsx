@@ -10,6 +10,7 @@ import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-rout
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
+import { shoppingUrl } from "@/lib/shopping-url";
 
 const STORE_URL = "https://birdieandclaire.com";
 
@@ -64,7 +65,7 @@ export function AppSidebar() {
         {
           label: "Shop Birdie & Claire",
           icon: ArrowSquareOutIcon,
-          onClick: () => window.open(STORE_URL, "_blank", "noopener"),
+          onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
         },
       ]}
       // The name fills in once the account loads.

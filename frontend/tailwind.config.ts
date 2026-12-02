@@ -92,6 +92,7 @@ export default {
         collection: CollectionCardSize.width,
         "collage-main": CollectionCardSize.mainWidth,
         outfit: OutfitCardSize.width,
+        "outfit-lg": OutfitCardSize.large.width,
         "hero-photo": HomeHeroSize.photoWidth,
         "outfit-slot": OutfitSlotSize.width,
         "row-thumbnail": RowThumbnailSize.width,
@@ -130,6 +131,7 @@ export default {
         "add-tile-sm": AddTileSize.sm.height,
         collection: CollectionCardSize.collageHeight,
         outfit: OutfitCardSize.imageHeight,
+        "outfit-lg": OutfitCardSize.large.imageHeight,
         hero: HomeHeroSize.height,
         "outfit-slot-photo": OutfitSlotSize.photoHeight,
         "outfit-slot-empty": OutfitSlotSize.emptyHeight,
@@ -181,16 +183,16 @@ export default {
         {
           "@font-face": {
             fontFamily: FontFamily.serif[0],
-            src: 'url("./design-system/assets/fonts/InstrumentSerif-Regular.ttf") format("truetype")',
-            fontWeight: "400",
+            src: 'url("./design-system/assets/fonts/Newsreader-Variable.ttf") format("truetype")',
+            fontWeight: "200 800",
             fontDisplay: "swap",
           },
         },
         {
           "@font-face": {
             fontFamily: FontFamily.serif[0],
-            src: 'url("./design-system/assets/fonts/InstrumentSerif-Italic.ttf") format("truetype")',
-            fontWeight: "400",
+            src: 'url("./design-system/assets/fonts/Newsreader-Italic-Variable.ttf") format("truetype")',
+            fontWeight: "200 800",
             fontStyle: "italic",
             fontDisplay: "swap",
           },
