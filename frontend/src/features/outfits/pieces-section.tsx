@@ -11,6 +11,7 @@ import {
   TextButton,
 } from "@/design-system";
 import type { OutfitDetailProductResponse, ProductResponse } from "@/api/generated/types.gen";
+import { shoppingUrl } from "@/lib/shopping-url";
 
 const STORE_BRAND = "Birdie & Claire";
 
@@ -72,7 +73,7 @@ export function PiecesSection({ products, addAllToCartUrl }: PiecesSectionProps)
               <Button label="Add all to cart" size="sm" leadingIcon={ArrowSquareOutIcon} disabled />
             ) : (
               <ExternalLink
-                href={addAllToCartUrl}
+                href={shoppingUrl(addAllToCartUrl)}
                 variant="primary"
                 size="sm"
                 leadingIcon={ArrowSquareOutIcon}
@@ -96,7 +97,7 @@ function OutfitPieceRow({ product }: OutfitPieceRowProps) {
 
   const viewProductLink = (variant: "primary" | "secondary") => (
     <ExternalLink
-      href={`${STORE_PRODUCT_URL}/${encodeURIComponent(product.handle)}`}
+      href={shoppingUrl(`${STORE_PRODUCT_URL}/${encodeURIComponent(product.handle)}`)}
       variant={variant}
       size="sm"
       trailingIcon={ArrowSquareOutIcon}
@@ -138,7 +139,7 @@ function OutfitPieceRow({ product }: OutfitPieceRowProps) {
       action={
         product.cart_url === undefined ? undefined : (
           <ExternalLink
-            href={product.cart_url}
+            href={shoppingUrl(product.cart_url)}
             variant="secondary"
             size="sm"
             trailingIcon={ArrowSquareOutIcon}
