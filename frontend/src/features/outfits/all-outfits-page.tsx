@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Box, EmptyState, ErrorState, Skeleton } from "@/design-system";
 import { CollectionFilter } from "@/features/collections/collection-filter";
 import { SavedOutfitsLayout } from "@/features/collections/saved-outfits-layout";
+import { useCollectionOutfits } from "@/features/collections/use-collection-outfits";
 import { OutfitList } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
@@ -31,39 +32,35 @@ export function AllOutfitsPage({ collectionId }: AllOutfitsPageProps) {
         />
       }
     >
-      <AllOutfits collectionId={collectionId} />
+      {collectionId === undefined ? (
+        <AllOutfits />
+      ) : (
+        <OutfitsInCollection collectionId={collectionId} />
+      )}
     </SavedOutfitsLayout>
   );
 }
 
-function AllOutfits({ collectionId }: { collectionId: string | undefined }) {
-  const saved = useSavedOutfits(collectionId);
+function OutfitsLoading() {
+  return (
+    <Box
+      role="status"
+      aria-label="Loading your outfits"
+      className="grid grid-cols-1 gap-lg sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {[0, 1, 2].map((item) => (
+        <Skeleton key={item} className="aspect-[3/1]" />
+      ))}
+    </Box>
+  );
+}
+
+function AllOutfits() {
+  const saved = useSavedOutfits();
   const navigate = useNavigate();
 
   if (saved.status === "loading") {
-    return (
-      <Box
-        role="status"
-        aria-label="Loading your outfits"
-        className="grid grid-cols-1 gap-lg sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {[0, 1, 2].map((item) => (
-          <Skeleton key={item} className="aspect-[3/1]" />
-        ))}
-      </Box>
-    );
-  }
-
-  if (saved.status === "error" && saved.collectionNotFound) {
-    return (
-      <EmptyState
-        title="Collection not found"
-        action={{
-          label: "Show all outfits",
-          onClick: () => void navigate({ to: "/profile/outfits" }),
-        }}
-      />
-    );
+    return <OutfitsLoading />;
   }
 
   if (saved.status === "error") {
@@ -89,14 +86,62 @@ function AllOutfits({ collectionId }: { collectionId: string | undefined }) {
           hasMore={saved.hasMore}
           onLoadMore={saved.loadMore}
           onOpen={(outfitId) => void navigate({ to: "/outfits/$outfitId", params: { outfitId } })}
-          // A new outfit wouldn't land in the collection being shown.
-          addTile={collectionId === undefined}
+          addTile
         />
       )}
       {saved.loadMoreError && (
         <ErrorState
           message={saved.loadMoreError}
           onRetry={saved.retryLoadMore}
+          retryLabel="Retry"
+        />
+      )}
+    </>
+  );
+}
+
+/** The All tab filtered to one collection, read from the same list as the collection's own page. */
+function OutfitsInCollection({ collectionId }: { collectionId: string }) {
+  const outfits = useCollectionOutfits(collectionId);
+  const navigate = useNavigate();
+
+  const showAllOutfits = {
+    label: "Show all outfits",
+    onClick: () => void navigate({ to: "/profile/outfits" }),
+  };
+
+  if (outfits.status === "loading") {
+    return <OutfitsLoading />;
+  }
+
+  if (outfits.status === "collection-not-found") {
+    return <EmptyState title="Collection not found" action={showAllOutfits} />;
+  }
+
+  if (outfits.status === "error") {
+    return (
+      <ErrorState message="Couldn't load this collection's outfits." onRetry={outfits.retry} />
+    );
+  }
+
+  return (
+    <>
+      {isEmptyList(outfits.outfits.length, outfits.hasMore) ? (
+        <EmptyState title="No outfits in this collection yet" action={showAllOutfits} />
+      ) : (
+        <OutfitList
+          outfits={outfits.outfits}
+          hasMore={outfits.hasMore}
+          onLoadMore={outfits.loadMore}
+          onOpen={(outfitId) => void navigate({ to: "/outfits/$outfitId", params: { outfitId } })}
+          // A new outfit wouldn't land in the collection being shown.
+          addTile={false}
+        />
+      )}
+      {outfits.loadMoreFailed && (
+        <ErrorState
+          message="Couldn't load more outfits."
+          onRetry={outfits.retryLoadMore}
           retryLabel="Retry"
         />
       )}
