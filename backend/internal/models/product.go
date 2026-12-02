@@ -53,7 +53,7 @@ type Product struct {
 	Handle        *string               `json:"handle" doc:"null for a product the store does not sell"`
 	Title         string                `json:"title"`
 	ProductType   *string               `json:"product_type"`
-	Slot          ProductSlot           `json:"slot" enum:"top,bottom,accessory,shoe,one_piece"`
+	Slot          ProductSlot           `json:"slot"`
 	Source        ProductSource         `json:"source" enum:"birdie_and_claire,demo,basic" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale"`
 	Tags          []string              `json:"tags" nullable:"false"`
 	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
