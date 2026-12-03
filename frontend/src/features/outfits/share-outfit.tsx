@@ -1,26 +1,23 @@
 import {
   ChatCenteredDotsIcon,
   EnvelopeSimpleIcon,
-  ExportIcon,
   FacebookLogoIcon,
   InstagramLogoIcon,
 } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { shareOutfitMutation } from "@/api/generated/@tanstack/react-query.gen";
 import {
-  Button,
-  CopyField,
-  ErrorState,
-  IconButton,
-  Modal,
-  Spinner,
-  useToast,
-} from "@/design-system";
+  getOutfitQueryKey,
+  shareOutfitMutation,
+  unshareOutfitMutation,
+} from "@/api/generated/@tanstack/react-query.gen";
+import type { OutfitResponse } from "@/api/generated/types.gen";
+import { CopyField, IconButton, Modal, useToast } from "@/design-system";
+import { isOutfitList } from "@/features/outfits/saved-outfits";
 
-type ShareOutfitProps = {
-  outfitId: string;
+type ShareOutfitDialogProps = {
+  outfit: Pick<OutfitResponse, "id" | "shared_at">;
+  onClose: () => void;
 };
 
 const SHARE_TARGETS = [
@@ -30,24 +27,40 @@ const SHARE_TARGETS = [
   { name: "Facebook", Icon: FacebookLogoIcon },
 ] as const;
 
-/** The Share button and the dialog it opens, which holds the outfit's public link. */
-export function ShareOutfit({ outfitId }: ShareOutfitProps) {
-  const [open, setOpen] = useState(false);
+/**
+ * The Share Outfit dialog. Outfits are private until the user makes one public here, and opening the
+ * dialog changes nothing. Mount it only while it is showing.
+ */
+export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
+  const queryClient = useQueryClient();
   const toast = useToast();
-  const share = useMutation(shareOutfitMutation());
 
-  function makeLink() {
-    share.mutate({ path: { id: outfitId } });
+  // Awaited, so the button keeps loading until the dialog has the outfit's new state.
+  async function refreshOutfit() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: getOutfitQueryKey({ path: { id: outfit.id } }) }),
+      queryClient.invalidateQueries({ predicate: isOutfitList }),
+    ]);
   }
 
-  function openDialog() {
-    setOpen(true);
+  const share = useMutation({
+    ...shareOutfitMutation(),
+    onSuccess: async () => {
+      await refreshOutfit();
+      toast.show({ message: "Outfit is public", variant: "success" });
+    },
+    onError: () =>
+      toast.show({ message: "Couldn't make the outfit public. Try again.", variant: "error" }),
+  });
 
-    // The link never changes once made, so one successful request is enough.
-    if (share.data === undefined) {
-      makeLink();
-    }
-  }
+  const unshare = useMutation({
+    ...unshareOutfitMutation(),
+    onSuccess: async () => {
+      await refreshOutfit();
+      toast.show({ message: "Outfit is private again", variant: "success" });
+    },
+    onError: () => toast.show({ message: "Couldn't stop sharing. Try again.", variant: "error" }),
+  });
 
   async function copyLink(url: string) {
     try {
@@ -128,42 +141,55 @@ export function ShareOutfit({ outfitId }: ShareOutfitProps) {
     }
   }
 
-  // The API answers with a path, so the link works on whichever deploy made it, previews included.
-  const shareLink = share.isSuccess ? `${window.location.origin}${share.data.url}` : null;
+  // Built from the origin, so the link works on whichever deploy made it, previews included.
+  const shareLink = outfit.shared_at === null ? null : `${window.location.origin}/o/${outfit.id}`;
+
+  const action =
+    shareLink === null
+      ? {
+          label: "Make public",
+          variant: "primary" as const,
+          onClick: () => share.mutate({ path: { id: outfit.id } }),
+          loading: share.isPending,
+        }
+      : {
+          label: "Stop sharing",
+          variant: "destructive" as const,
+          onClick: () => unshare.mutate({ path: { id: outfit.id } }),
+          loading: unshare.isPending,
+        };
 
   return (
-    <>
-      <Button label="Share" size="sm" leadingIcon={ExportIcon} onClick={openDialog} />
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Share Outfit"
-        actions={[]}
-        dismissible
-      >
-        {share.isPending && <Spinner />}
-        {share.isError && (
-          <ErrorState message="Couldn't make a share link. Try again." onRetry={makeLink} />
-        )}
-        {shareLink !== null && (
-          <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
-        )}
-        <ul className="flex justify-center gap-md">
-          {SHARE_TARGETS.map(({ name, Icon }) => (
-            <li key={name}>
-              <IconButton
-                icon={Icon}
-                label={`Share to ${name}`}
-                variant="ghost"
-                disabled={shareLink === null}
-                onClick={() => {
-                  if (shareLink !== null) shareTo(name, shareLink);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      </Modal>
-    </>
+    <Modal
+      open
+      onClose={onClose}
+      title="Share Outfit"
+      message={
+        shareLink === null
+          ? "Make this outfit public and share it? Anyone with the link can see it."
+          : undefined
+      }
+      actions={[action]}
+      dismissible
+    >
+      {shareLink !== null && (
+        <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
+      )}
+      <ul className="flex justify-center gap-md">
+        {SHARE_TARGETS.map(({ name, Icon }) => (
+          <li key={name}>
+            <IconButton
+              icon={Icon}
+              label={`Share to ${name}`}
+              variant="ghost"
+              disabled={shareLink === null}
+              onClick={() => {
+                if (shareLink !== null) shareTo(name, shareLink);
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

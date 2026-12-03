@@ -1,4 +1,4 @@
-import { BookmarkSimpleIcon, NotePencilIcon } from "@phosphor-icons/react";
+import { BookmarkSimpleIcon, ExportIcon, NotePencilIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
@@ -10,7 +10,7 @@ import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { CANVAS_SIZE } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
-import { ShareOutfit } from "@/features/outfits/share-outfit";
+import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/outfits/$outfitId/")({
   component: OutfitDetailsPage,
@@ -27,6 +27,7 @@ function OutfitDetailsPage() {
   const outfitQuery = useQuery(outfitQueryOptions(outfitId));
   const navigate = useNavigate();
   const [savePickerOpen, setSavePickerOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   if (outfitQuery.isPending) {
     return <Spinner className="m-lg" />;
@@ -92,7 +93,12 @@ function OutfitDetailsPage() {
               leadingIcon={BookmarkSimpleIcon}
               onClick={() => setSavePickerOpen(true)}
             />
-            <ShareOutfit outfitId={outfitId} />
+            <Button
+              label="Share"
+              size="sm"
+              leadingIcon={ExportIcon}
+              onClick={() => setShareDialogOpen(true)}
+            />
           </Box>
           <Text variant="display" className="break-words">
             {name}
@@ -117,6 +123,9 @@ function OutfitDetailsPage() {
       </section>
       {savePickerOpen && (
         <SaveToCollections outfitId={outfitId} onClose={() => setSavePickerOpen(false)} />
+      )}
+      {shareDialogOpen && (
+        <ShareOutfitDialog outfit={outfitQuery.data} onClose={() => setShareDialogOpen(false)} />
       )}
     </main>
   );

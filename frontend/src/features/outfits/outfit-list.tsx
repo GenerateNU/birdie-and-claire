@@ -5,6 +5,7 @@ import type { OutfitResponse } from "@/api/generated/types.gen";
 import { AddTile, Modal, OutfitCard } from "@/design-system";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { nextFocusAfterDelete, piecesLine } from "@/features/outfits/saved-outfits";
+import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 import { useDeleteOutfit } from "@/features/outfits/use-delete-outfit";
 
 // Asks for the next page when the sentinel is within a quarter of the viewport's height of the
@@ -28,6 +29,9 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
   const errorRef = useRef<HTMLParagraphElement>(null);
   const deletion = useDeleteOutfit();
   const [outfitToDelete, setOutfitToDelete] = useState<OutfitResponse | null>(null);
+  // An id rather than the outfit, so the dialog follows the list as it refetches after a share.
+  const [outfitIdToShare, setOutfitIdToShare] = useState<string | null>(null);
+  const outfitToShare = outfits.find((outfit) => outfit.id === outfitIdToShare);
   // Where focus goes after the modal has closed. It is set when a delete finishes, because the
   // open modal keeps focus until then.
   const focusAfterClose = useRef<{ outfitId: string | null } | null>(null);
@@ -125,6 +129,7 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
               menu={{
                 label: `Actions for ${outfit.name}`,
                 actions: [
+                  { label: "Share", onSelect: () => setOutfitIdToShare(outfit.id) },
                   {
                     label: "Edit",
                     onSelect: () =>
@@ -191,6 +196,9 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
           </p>
         )}
       </Modal>
+      {outfitToShare && (
+        <ShareOutfitDialog outfit={outfitToShare} onClose={() => setOutfitIdToShare(null)} />
+      )}
     </>
   );
 }
