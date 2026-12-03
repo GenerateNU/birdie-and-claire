@@ -2,7 +2,7 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Button, Form, TextField } from "@/design-system";
+import { Box, Button, Form, TextField } from "@/design-system";
 import { NAME_ERROR } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
@@ -82,20 +82,22 @@ export function SignupScreen({
             />
           )}
         </form.Field>
-        <Button
-          label="Sign up"
-          type="submit"
-          loading={sending}
-          loadingLabel="Signing up…"
-          disabled={fieldEmpty}
-        />
-        <Button
-          label="Back"
-          variant="ghost"
-          leadingIcon={ArrowLeftIcon}
-          onClick={onBack}
-          disabled={sending}
-        />
+        <Box className="flex flex-col gap-xs">
+          <Button
+            label="Sign up"
+            type="submit"
+            loading={sending}
+            loadingLabel="Signing up…"
+            disabled={fieldEmpty}
+          />
+          <Button
+            label="Back"
+            variant="ghost"
+            leadingIcon={ArrowLeftIcon}
+            onClick={onBack}
+            disabled={sending}
+          />
+        </Box>
       </Form>
     </AuthScreen>
   );

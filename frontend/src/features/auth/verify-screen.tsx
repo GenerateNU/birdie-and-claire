@@ -97,11 +97,11 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
   const busy = verifying || resendMutation.isPending;
 
   return (
-    <AuthScreen title="We sent a code to your inbox!">
-      {/* Not AuthScreen's subtitle: Figma draws this one in the primary color, not the secondary. */}
-      <Text variant="body-m" className="text-center">
-        A code was sent to {email}
-      </Text>
+    <AuthScreen
+      title="We sent a code to your inbox!"
+      // Figma draws this subtitle in the primary color, unlike the login screen's.
+      subtitle={<span className="text-primary">A code was sent to {email}</span>}
+    >
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="code">
           {(field) => (

@@ -10,11 +10,13 @@ type VerifiedScreenProps = {
 export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
   return (
     <AuthScreen>
-      <Box role="status" className="flex flex-col items-center gap-sm">
-        <CheckCircleIcon aria-hidden="true" className="size-xl text-success" />
-        <Text variant="heading-m" className="text-success">
-          Verified
-        </Text>
+      <Box role="status" className="flex flex-col items-center gap-lg">
+        <Box className="flex flex-col items-center gap-md">
+          <CheckCircleIcon aria-hidden="true" className="size-xl text-success" />
+          <Text variant="heading-m" className="text-success">
+            Verified
+          </Text>
+        </Box>
         <Text variant="heading-m" className="italic">
           Welcome to the styler!
         </Text>

@@ -42,7 +42,6 @@ export function useAuthFlow() {
         return;
       }
 
-      toast.show({ message: "No account uses this email yet. Create one below." });
       choosePath("signup");
     },
   });

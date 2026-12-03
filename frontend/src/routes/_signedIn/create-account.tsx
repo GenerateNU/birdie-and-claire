@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Button, Form, Text, TextField } from "@/design-system";
+import { Box, Button, Form, Text, TextField } from "@/design-system";
 import {
   AccountError,
   NAME_ERROR,
@@ -71,13 +71,15 @@ function CreateAccount() {
             />
           )}
         </form.Field>
-        <Button label="Create account" type="submit" loading={busy} loadingLabel="Creating…" />
         {createMutation.isError && !headingHome && (
           <Text variant="body" className="text-error">
             Couldn't create your account. Try again.
           </Text>
         )}
-        <Button label="Sign out" variant="ghost" onClick={() => void signOut()} disabled={busy} />
+        <Box className="flex flex-col gap-xs">
+          <Button label="Create account" type="submit" loading={busy} loadingLabel="Creating…" />
+          <Button label="Sign out" variant="ghost" onClick={() => void signOut()} disabled={busy} />
+        </Box>
       </Form>
     </AuthScreen>
   );
