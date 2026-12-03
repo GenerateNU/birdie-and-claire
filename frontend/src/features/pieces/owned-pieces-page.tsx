@@ -1,0 +1,143 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useRef } from "react";
+
+import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
+import {
+  AddTile,
+  Box,
+  EmptyState,
+  ErrorState,
+  FilterMenu,
+  LoadMoreSentinel,
+  Skeleton,
+  Text,
+  TextLink,
+} from "@/design-system";
+import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
+import { useLoadMore } from "@/lib/use-load-more";
+import { usePagination } from "@/lib/use-pagination";
+
+type OwnedPiecesPageProps = {
+  /** An Add Items tab's value, or undefined for every piece. */
+  category: string | undefined;
+};
+
+/** My Pieces, filtered to one Add Items tab when `category` is set. */
+export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
+  const navigate = useNavigate();
+  const categoryTab = catalogTabs.find((tab) => tab.value === category);
+
+  return (
+    <>
+      <Box className="mb-lg flex items-center justify-between gap-md">
+        <Text variant="heading">Pieces I Own</Text>
+        <FilterMenu
+          label="Filter"
+          options={catalogTabs}
+          value={category ?? null}
+          onValueChange={(nextCategory) =>
+            void navigate({
+              to: "/profile/pieces",
+              search: nextCategory === null ? {} : { category: nextCategory },
+            })
+          }
+        />
+      </Box>
+      <OwnedPieces filter={categoryTab?.filter} />
+    </>
+  );
+}
+
+function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
+  const navigate = useNavigate();
+  const piecesRef = useRef<HTMLDivElement>(null);
+
+  const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
+    usePagination(listCurrentUserPiecesInfiniteOptions({ query: { limit: 20, ...filter } }));
+
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
+
+  // The pressed Remove button leaves with its card, so focus would fall back to the page.
+  function focusPieces() {
+    piecesRef.current?.focus();
+  }
+
+  if (isPending) {
+    return (
+      <Box
+        role="status"
+        aria-label="Loading your pieces"
+        className="grid grid-cols-2 gap-md md:grid-cols-3 lg:grid-cols-4"
+      >
+        {[0, 1, 2, 3].map((item) => (
+          <Skeleton key={item} className="aspect-portrait" />
+        ))}
+      </Box>
+    );
+  }
+
+  if (!data) {
+    return <ErrorState message="Couldn't load your pieces." onRetry={() => void refetch()} />;
+  }
+
+  const pieces = data.pages.flatMap((page) => page.items);
+
+  return (
+    // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
+    // piece, when the empty state replaces the list.
+    <Box ref={piecesRef} tabIndex={-1} className="focus-ring">
+      {pieces.length === 0 ? (
+        <NoPieces filtered={filter !== undefined} />
+      ) : (
+        <>
+          <ul aria-label="Pieces I own" className="flex flex-wrap items-start gap-md">
+            {pieces.map((piece) => (
+              <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
+            ))}
+            {/* Saved outfits hides its add tile while filtered too. */}
+            {filter === undefined && (
+              <li>
+                <AddTile
+                  label="Add another piece"
+                  onClick={() => void navigate({ to: "/pieces/add" })}
+                />
+              </li>
+            )}
+            {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
+          </ul>
+          {isFetchNextPageError && (
+            <ErrorState
+              message="Couldn't load more pieces."
+              onRetry={() => void fetchNextPage()}
+              retryLabel="Retry"
+            />
+          )}
+        </>
+      )}
+    </Box>
+  );
+}
+
+function NoPieces({ filtered }: { filtered: boolean }) {
+  const navigate = useNavigate();
+
+  if (filtered) {
+    return (
+      <EmptyState
+        title="No pieces in this category"
+        action={{
+          label: "Show all pieces",
+          onClick: () => void navigate({ to: "/profile/pieces" }),
+        }}
+      />
+    );
+  }
+
+  return (
+    <Box className="flex flex-col items-center gap-sm">
+      <EmptyState title="No pieces yet" />
+      <TextLink to="/pieces/add">Add Items</TextLink>
+    </Box>
+  );
+}
