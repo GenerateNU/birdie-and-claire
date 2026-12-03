@@ -86,12 +86,18 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box ref={piecesRef} tabIndex={-1} className="focus-ring">
+    <Box
+      ref={piecesRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="Pieces I own"
+      className="focus-ring"
+    >
       {pieces.length === 0 ? (
         <NoPieces filtered={filter !== undefined} />
       ) : (
         <>
-          <ul aria-label="Pieces I own" className="flex flex-wrap items-start gap-md">
+          <ul className="flex flex-wrap items-start gap-md">
             {pieces.map((piece) => (
               <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
             ))}
