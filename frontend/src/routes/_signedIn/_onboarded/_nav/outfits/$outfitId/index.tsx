@@ -75,7 +75,9 @@ function OutfitDetailsPage() {
       >
         <OutfitCanvas products={products} variant="panel" />
       </Box>
-      <section className="contents lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto">
+      {/* Content-box sizing keeps the content at content-md, while the padding and matching negative
+          margin give card hover outlines room inside the scroll area. */}
+      <section className="contents lg:-mx-card-hover lg:box-content lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto lg:px-card-hover">
         <header className="order-1 flex shrink-0 flex-col gap-xxs border-b pb-lg">
           <Box className="flex flex-wrap justify-end gap-sm pb-sm">
             <Link
