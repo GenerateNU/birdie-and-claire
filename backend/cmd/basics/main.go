@@ -74,6 +74,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	loader := services.NewBasicsLoaderService(repository.New(db), store, embedder.New(cfg.Embedder))
+	emb := embedder.New(cfg.Embedder)
+	embedder.WarmUp(ctx, emb)
+	loader := services.NewBasicsLoaderService(repository.New(db), store, emb)
 	return loader.Load(ctx, basics, os.DirFS(*imagesDir))
 }

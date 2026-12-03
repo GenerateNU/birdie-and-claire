@@ -42,6 +42,8 @@ func run() error {
 	}
 	defer func() { _ = db.Close() }()
 
-	catalogSync := services.NewCatalogSyncService(repository.New(db), shopify.New(cfg.Shopify), embedder.New(cfg.Embedder), llm.New(ctx, cfg.LLM))
+	emb := embedder.New(cfg.Embedder)
+	embedder.WarmUp(ctx, emb)
+	catalogSync := services.NewCatalogSyncService(repository.New(db), shopify.New(cfg.Shopify), emb, llm.New(ctx, cfg.LLM))
 	return catalogSync.Sync(ctx)
 }
