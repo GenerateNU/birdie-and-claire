@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"birdie-and-claire/internal/errs"
@@ -40,6 +41,11 @@ type ProductRepository interface {
 	ListUnownedProducts(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) (pagination.Page[models.ProductResponse], error)
 	// ListBirdieAndClaireProducts lists the active store products that match filter, marking the ones userID owns.
 	ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error)
+	// HasBirdieAndClaireProducts reports whether any product matches filter.
+	HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error)
+	// FindSimilarBirdieAndClaireProducts returns up to limit of the products that match filter, closest to embedding
+	// first, marking the ones userID owns. Products without an embedding are left out.
+	FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, limit int) ([]models.BirdieAndClaireProductResponse, error)
 	// FindPurchaseInfo maps each of productIDs that exists to what decides whether userID can buy it.
 	FindPurchaseInfo(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID]models.ProductPurchaseInfo, error)
 }
@@ -385,20 +391,7 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 }
 
 func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error) {
-	rowSource := func(sourceParams []string) string {
-		slots, productType, excludeProductType, ownedOnly := sourceParams[0], sourceParams[1], sourceParams[2], sourceParams[3]
-		return `
-			SELECT p.id, p.created_at AS sorted_at
-			FROM products p
-			WHERE p.source = 'birdie_and_claire'
-				AND p.active
-				AND p.slot::text = ANY(` + slots + `::text[])
-				AND ` + productTypeConditions(productType, excludeProductType) + `
-				AND (NOT ` + ownedOnly + `::bool
-					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
-		`
-	}
-	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.OwnedOnly}
+	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
 
 	page, err := listProductPage(ctx, r.db, rowSource, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
 		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
@@ -415,6 +408,107 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 		return models.BirdieAndClaireProductPage{}, fmt.Errorf("count birdie and claire products for user %s: %w", userID, err)
 	}
 	return models.BirdieAndClaireProductPage{Page: page, Total: total}, nil
+}
+
+func (r *productRepository) HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error) {
+	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
+
+	var exists bool
+	err := r.db.QueryRowContext(ctx, `
+		SELECT EXISTS (`+rowSource(numberedPlaceholders(2, len(sourceArgs)))+`)
+	`, append([]any{userID}, sourceArgs...)...).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("check birdie and claire products exist for user %s: %w", userID, err)
+	}
+	return exists, nil
+}
+
+func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, limit int) ([]models.BirdieAndClaireProductResponse, error) {
+	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
+
+	rows, err := r.db.QueryContext(ctx, `
+		-- Ranked and limited before the image join, so only the returned products look up an image.
+		WITH ranked AS (
+			-- <=> is pgvector's cosine distance, so smaller means more similar.
+			SELECT p.id, p.embedding <=> $2 AS distance
+			FROM (`+rowSource(numberedPlaceholders(4, len(sourceArgs)))+`) source
+			JOIN products p ON p.id = source.id
+			WHERE p.embedding IS NOT NULL
+			ORDER BY distance, p.id
+			LIMIT $3
+		)
+		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at,
+			p.updated_at, first_image.url,
+			EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id)
+		FROM ranked
+		JOIN products p ON p.id = ranked.id
+		LEFT JOIN LATERAL (
+			SELECT pi.url
+			FROM product_images pi
+			WHERE pi.product_id = p.id
+			ORDER BY pi.position, pi.id
+			LIMIT 1
+		) first_image ON true
+		ORDER BY ranked.distance, p.id
+	`, append([]any{userID, pgvector.NewVector(embedding), limit}, sourceArgs...)...)
+	if err != nil {
+		return nil, fmt.Errorf("find similar birdie and claire products for user %s: %w", userID, err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	// Non-nil so an empty list encodes as [] rather than null.
+	products := make([]models.BirdieAndClaireProductResponse, 0, limit)
+	for rows.Next() {
+		var product models.BirdieAndClaireProductResponse
+		if err := rows.Scan(append(productScanTargets(&product.ProductResponse), &product.Owned)...); err != nil {
+			return nil, fmt.Errorf("find similar birdie and claire products for user %s: scan: %w", userID, err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("find similar birdie and claire products for user %s: iterate: %w", userID, err)
+	}
+	return products, nil
+}
+
+// birdieAndClaireRowSource is the row source of the catalog products that match filter, and the args for its
+// placeholders.
+func birdieAndClaireRowSource(filter models.BirdieAndClaireProductFilter) (productRowSource, []any) {
+	rowSource := func(sourceParams []string) string {
+		slots, productType, excludeProductType, ownedOnly, wordPatterns := sourceParams[0], sourceParams[1], sourceParams[2],
+			sourceParams[3], sourceParams[4]
+		return `
+			SELECT p.id, p.created_at AS sorted_at
+			FROM products p
+			WHERE p.source = 'birdie_and_claire'
+				AND p.active
+				AND p.slot::text = ANY(` + slots + `::text[])
+				AND ` + productTypeConditions(productType, excludeProductType) + `
+				AND (NOT ` + ownedOnly + `::bool
+					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
+				-- every word's pattern has to match the product's text, where concat_ws skips NULL fields and the leading
+				-- space lets a pattern match the first word; the breaks are models.SplitSearchWords'
+				AND NOT EXISTS (
+					SELECT 1 FROM unnest(` + wordPatterns + `::text[]) pattern
+					WHERE translate(' ' || concat_ws(' ', p.title, p.product_type, p.secondary_type, array_to_string(p.tags, ' ')), '_-', '  ')
+						NOT ILIKE pattern
+				)
+		`
+	}
+	return rowSource, []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.OwnedOnly, wordPatterns(filter.SearchWords)}
+}
+
+// likeEscaper escapes ILIKE's wildcards and its escape character, so a searched word only matches itself.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// wordPatterns turns each word into an ILIKE pattern that matches a text with a word starting with it, given a text
+// that starts with a space.
+func wordPatterns(words []string) []string {
+	patterns := make([]string, 0, len(words))
+	for _, word := range words {
+		patterns = append(patterns, "% "+likeEscaper.Replace(word)+"%")
+	}
+	return patterns
 }
 
 // productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders, so the

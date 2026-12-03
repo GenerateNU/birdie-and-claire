@@ -1,6 +1,8 @@
 package models
 
 import (
+	"strings"
+
 	"time"
 
 	"birdie-and-claire/internal/utils/pagination"
@@ -36,10 +38,23 @@ type BirdieAndClaireProductFilter struct {
 	Slots []ProductSlot
 	ProductTypeFilter
 	OwnedOnly bool
+	// SearchWords keeps only the products where each word, ignoring case, starts a word somewhere in the title, product
+	// type, secondary type and store tags taken together. None keeps every product.
+	SearchWords []string
+}
+
+// searchWordBreaks are what SplitSearchWords splits on besides whitespace. The catalog's text match turns the same
+// characters into spaces, so "slip_dress" and "mock-neck" hold the words "dress" and "neck".
+var searchWordBreaks = strings.NewReplacer("_", " ", "-", " ")
+
+// SplitSearchWords splits a search into the words BirdieAndClaireProductFilter.SearchWords matches, nil for a blank one.
+func SplitSearchWords(search string) []string {
+	return strings.Fields(searchWordBreaks.Replace(search))
 }
 
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.
 type BirdieAndClaireProductPage struct {
 	pagination.Page[BirdieAndClaireProductResponse]
-	Total int `json:"total" doc:"How many products match the filter, across every page"`
+	Total   int  `json:"total" doc:"How many products match the filter, across every page. With similar, how many items there are"`
+	Similar bool `json:"similar" doc:"True when no product matched every word of q, so the items are instead the filter's products most similar to q in meaning, closest first, on one page with no next page"`
 }
