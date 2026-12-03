@@ -7,6 +7,7 @@
     "dev": "bun run generate && vite",
     "build": "bun run generate && tsc -b && vite build",
     "typecheck": "bun run generate && tsc -b",
+    "test": "bun test --tsconfig-override=tsconfig.app.json",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt --check",

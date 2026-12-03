@@ -9,7 +9,9 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-const problemJSON = "application/problem+json"
+// ProblemJSON is the content type huma uses for error bodies, for middleware
+// that writes its own errors outside a huma route.
+const ProblemJSON = "application/problem+json"
 
 // Middleware returns Fiber middleware that rejects requests without a valid
 // bearer token and stores the verified user ID on the request context for
@@ -37,5 +39,5 @@ func Middleware(v *Verifier) fiber.Handler {
 // Fiber's error handler: this middleware runs outside any route Huma has
 // registered, so nothing downstream would lead to a huma.StatusError for us.
 func unauthorized(c fiber.Ctx, detail string) error {
-	return c.Status(fiber.StatusUnauthorized).JSON(huma.Error401Unauthorized(detail), problemJSON)
+	return c.Status(fiber.StatusUnauthorized).JSON(huma.Error401Unauthorized(detail), ProblemJSON)
 }
