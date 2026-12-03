@@ -1,29 +1,35 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useCallback } from "react";
 
 import { listCollectionOutfitsInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse } from "@/api/generated/types.gen";
-import { canFetchNextPage } from "@/features/outfits/saved-outfits";
+import {
+  isCollectionNotFound,
+  retryUnlessCollectionNotFound,
+} from "@/features/collections/collection-query";
+import { useLoadMore } from "@/lib/use-load-more";
 
 // Same page size as the saved outfits list, which renders the same cards.
 const PAGE_SIZE = 12;
 
 type CollectionOutfitsFlow =
   | { status: "loading" }
+  | { status: "collection-not-found" }
   | { status: "error"; retry: () => void }
   | {
       status: "loaded";
       outfits: OutfitResponse[];
       hasMore: boolean;
       loadMore: () => void;
-      loadMoreFailed: boolean;
+      /** The message for a failed request for another page, or null. */
+      loadMoreError: string | null;
       retryLoadMore: () => void;
     };
 
-/** One collection's outfits, a page at a time. */
+/** One collection's outfits, newest added first, a page at a time. */
 export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlow {
   const {
     data,
+    error,
     isPending,
     fetchNextPage,
     hasNextPage,
@@ -39,18 +45,20 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     // required path param, so this one starts from the path instead.
     initialPageParam: { path: { id: collectionId } },
     staleTime: 60_000,
+    retry: retryUnlessCollectionNotFound,
     getNextPageParam: (lastPage) =>
       lastPage.has_more && lastPage.next_cursor !== null ? lastPage.next_cursor : undefined,
   });
 
-  const loadMore = useCallback(() => {
-    if (canFetchNextPage({ isFetchingNextPage, isFetchNextPageError })) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   if (isPending) {
     return { status: "loading" };
+  }
+
+  // Before the data check: a refetch that finds the collection gone keeps the old pages in data.
+  if (isCollectionNotFound(error)) {
+    return { status: "collection-not-found" };
   }
 
   if (!data) {
@@ -62,7 +70,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     outfits: data.pages.flatMap((page) => page.items),
     hasMore: hasNextPage,
     loadMore,
-    loadMoreFailed: isFetchNextPageError,
+    loadMoreError: isFetchNextPageError ? "Couldn't load more outfits." : null,
     retryLoadMore: () => void fetchNextPage(),
   };
 }

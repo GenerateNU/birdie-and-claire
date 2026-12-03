@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { type MutationFunctionContext, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 
 import {
@@ -8,7 +8,6 @@ import {
   listCollectionOutfitsInfiniteQueryKey,
   listCollectionsInfiniteOptions,
   listCollectionsQueryKey,
-  listOutfitsInfiniteQueryKey,
   removeCollectionOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -23,7 +22,7 @@ import {
 } from "@/design-system";
 import { collectionNameSchema } from "@/features/collections/collection-form-dialog";
 import { useCreateCollection } from "@/features/collections/use-create-collection";
-import { canFetchNextPage } from "@/features/outfits/saved-outfits";
+import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 type CollectionChange = { collectionId: string; checked: boolean };
@@ -85,9 +84,6 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
         void queryClient.invalidateQueries({
           queryKey: listCollectionOutfitsInfiniteQueryKey({ path: { id: collectionId } }),
         });
-        void queryClient.invalidateQueries({
-          queryKey: listOutfitsInfiniteQueryKey({ query: { collection_id: collectionId } }),
-        });
       }
 
       // Returned, so the save stays pending until the picker's boxes show what really saved.
@@ -95,11 +91,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
     },
   });
 
-  const loadMore = useCallback(() => {
-    if (canFetchNextPage({ isFetchingNextPage, isFetchNextPageError })) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   if (createDialogOpen) {
     return (

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { z } from "zod";
 
 import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -16,6 +16,7 @@ import {
 } from "@/design-system";
 import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
+import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/pieces")({
@@ -70,12 +71,7 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
     refetch,
   } = usePagination(listCurrentUserPiecesInfiniteOptions({ query: { limit: 20, ...filter } }));
 
-  const loadMore = useCallback(() => {
-    // The observer re-fires on rebuild, so fetching while errored would retry in a loop.
-    if (!isFetchingNextPage && !isFetchNextPageError) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   // The pressed Remove button leaves with its card, so focus would fall back to the page.
   function focusList() {
