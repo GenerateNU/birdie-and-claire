@@ -1,15 +1,7 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import {
-  Box,
-  Button,
-  EmptyState,
-  ExternalLink,
-  PieceRow,
-  SectionHeader,
-  TextButton,
-} from "@/design-system";
+import { Box, Button, ExternalLink, PieceRow, SectionHeader, TextButton } from "@/design-system";
 import type { OutfitDetailProductResponse, ProductResponse } from "@/api/generated/types.gen";
 import { shoppingUrl } from "@/lib/shopping-url";
 
@@ -44,14 +36,12 @@ export function PiecesSection({ products, addAllToCartUrl }: PiecesSectionProps)
     <section className="flex flex-col gap-lg">
       <Box className="px-sm">
         <SectionHeader
-          title="Pieces in this outfit"
+          title={`${STORE_BRAND} pieces in this outfit`}
           count={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
           size="sm"
         />
       </Box>
-      {products.length === 0 ? (
-        <EmptyState title="This outfit has no items yet" />
-      ) : (
+      {products.length > 0 && (
         <>
           <ul className="flex flex-col">
             {shownProducts.map((product) => (

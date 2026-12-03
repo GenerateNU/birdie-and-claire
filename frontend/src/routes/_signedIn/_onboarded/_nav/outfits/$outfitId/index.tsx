@@ -64,6 +64,9 @@ function OutfitDetailsPage() {
     add_all_to_cart_url: addAllToCartUrl,
   } = outfitQuery.data;
 
+  const storePieces = products.filter((product) => product.source !== "basic");
+  const basics = products.filter((product) => product.source === "basic");
+
   return (
     <main className="flex flex-col gap-xl p-md lg:h-screen lg:flex-row lg:gap-xxxl lg:p-xxl">
       <Box
@@ -111,8 +114,8 @@ function OutfitDetailsPage() {
           </ul>
         </header>
         <Box className="order-3 flex flex-col gap-xl">
-          <PiecesSection products={products} addAllToCartUrl={addAllToCartUrl} />
-          <ExternalPiecesSection />
+          <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
+          <ExternalPiecesSection products={basics} />
         </Box>
       </section>
       {savePickerOpen && (
