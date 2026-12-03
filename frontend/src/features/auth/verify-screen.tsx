@@ -1,21 +1,18 @@
 import { isAuthError } from "@supabase/supabase-js";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
-import { Button, Form, Text, TextField, useToast } from "@/design-system";
+import { Button, Form, Text, TextButton, TextField, useToast } from "@/design-system";
 import { AuthScreen } from "@/features/auth/auth-screen";
-import { sendCode, verifyCode } from "@/features/auth/otp";
+import { rateLimitMessage, sendCode, verifyCode } from "@/features/auth/otp";
 
 const AUTH_OTP_LENGTH = 8;
 
 // Supabase's default minimum time between codes sent to one address; an earlier resend is refused.
 const RESEND_COUNTDOWN_SECONDS = 60;
-
-// The error codes Supabase answers with when a code was requested too soon after the last one.
-const RATE_LIMIT_CODES = ["over_email_send_rate_limit", "over_request_rate_limit"];
 
 const codeSchema = z.object({ code: z.string().length(AUTH_OTP_LENGTH, "Enter the full code.") });
 
@@ -25,11 +22,7 @@ function isWrongCode(error: Error | null) {
 }
 
 function resendErrorMessage(error: Error) {
-  if (isAuthError(error) && RATE_LIMIT_CODES.includes(error.code ?? "")) {
-    return "Please wait a moment before asking for a new code.";
-  }
-
-  return "Couldn't send a new code. Try again.";
+  return rateLimitMessage(error) ?? "Couldn't send a new code. Try again.";
 }
 
 type VerifyScreenProps = {
@@ -67,7 +60,8 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
   });
 
   const resendMutation = useMutation({
-    mutationFn: () => sendCode(email),
+    // The first code already made the auth user, so this one never has to.
+    mutationFn: () => sendCode(email, { createUser: false }),
     onSuccess: () => {
       // The new code replaces the old one, so digits already typed can only fail.
       form.reset();
@@ -87,6 +81,8 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
     return () => clearTimeout(timer);
   }, [resendSecondsLeft]);
 
+  const codeEmpty = useStore(form.store, (state) => state.values.code === "");
+
   const wrongCode = isWrongCode(verifyMutation.error);
 
   // The field is disabled while the code is checked, which drops focus; give it back for a retry.
@@ -101,7 +97,11 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
   const busy = verifying || resendMutation.isPending;
 
   return (
-    <AuthScreen title="We sent a code to your inbox!" subtitle={`A code was sent to ${email}`}>
+    <AuthScreen title="We sent a code to your inbox!">
+      {/* Not AuthScreen's subtitle: Figma draws this one in the primary color, not the secondary. */}
+      <Text variant="body-m" className="text-center">
+        A code was sent to {email}
+      </Text>
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="code">
           {(field) => (
@@ -134,18 +134,16 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
           className="w-full"
           loading={verifying}
           loadingLabel="Verifying…"
-          disabled={busy}
+          disabled={busy || codeEmpty}
         />
         {resendSecondsLeft > 0 ? (
-          <Text variant="caption">Resend code in {resendSecondsLeft}s</Text>
+          <Text variant="caption" className="text-secondary">
+            Resend code in {resendSecondsLeft}s
+          </Text>
         ) : (
-          <Button
-            label="Resend code"
-            variant="ghost"
-            size="sm"
+          <TextButton
+            label={resendMutation.isPending ? "Sending…" : "Resend code"}
             onClick={() => resendMutation.mutate()}
-            loading={resendMutation.isPending}
-            loadingLabel="Sending…"
             disabled={busy}
           />
         )}

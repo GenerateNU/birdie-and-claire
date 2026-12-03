@@ -5,9 +5,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Button, Form, Page, Text, TextField } from "@/design-system";
-import { AccountError, NAME_ERROR, requireAccountStatus } from "@/features/account/account";
-import { takeReturnPath } from "@/features/auth/return-path";
+import { Button, Form, Text, TextField } from "@/design-system";
+import {
+  AccountError,
+  NAME_ERROR,
+  requireAccountStatus,
+  signOut,
+} from "@/features/account/account";
+import { AuthScreen } from "@/features/auth/auth-screen";
 
 export const Route = createFileRoute("/_signedIn/create-account")({
   beforeLoad: ({ context }) => requireAccountStatus(context, ["none"]),
@@ -18,7 +23,7 @@ export const Route = createFileRoute("/_signedIn/create-account")({
 // Has to stay a full page load. The cached "none" status never expires, so a router navigation
 // would send the user straight back here.
 function finishAccountCreation() {
-  window.location.assign(takeReturnPath() ?? "/");
+  window.location.assign("/onboarding");
 }
 
 // 409: the account already exists, which is where this page was headed anyway.
@@ -48,19 +53,14 @@ function CreateAccount() {
   const busy = createMutation.isPending || headingHome;
 
   return (
-    <Page>
-      <Text variant="heading" className="mb-xs">
-        Create your account
-      </Text>
-      <Text variant="body" className="mb-xl text-secondary">
-        Placeholder form: it only sends a name to create your account.
-      </Text>
-
-      <Form form={form} className="flex max-w-content-sm flex-col gap-md">
+    <AuthScreen title="Create an Account">
+      <Form form={form} className="flex flex-col gap-lg">
         <form.Field name="name">
           {(field) => (
             <TextField
               label="Name"
+              placeholder="Enter your name"
+              autoComplete="name"
               // The endpoint caps name at 100 characters.
               maxLength={100}
               aria-required
@@ -77,7 +77,8 @@ function CreateAccount() {
             Couldn't create your account. Try again.
           </Text>
         )}
+        <Button label="Sign out" variant="ghost" onClick={() => void signOut()} disabled={busy} />
       </Form>
-    </Page>
+    </AuthScreen>
   );
 }

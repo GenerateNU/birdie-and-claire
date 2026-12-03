@@ -1,9 +1,13 @@
 import { CheckCircleIcon } from "@phosphor-icons/react";
 
-import { Box, Text } from "@/design-system";
+import { Box, Text, TextButton } from "@/design-system";
 import { AuthScreen } from "@/features/auth/auth-screen";
 
-export function VerifiedScreen() {
+type VerifiedScreenProps = {
+  onContinue: () => void;
+};
+
+export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
   return (
     <AuthScreen>
       <Box role="status" className="flex flex-col items-center gap-sm">
@@ -13,6 +17,11 @@ export function VerifiedScreen() {
         </Text>
         <Text variant="heading-m" className="italic">
           Welcome to the styler!
+        </Text>
+        {/* "HERE" is written in capitals because the button's own label doesn't inherit uppercase. */}
+        <Text variant="caption" className="text-center uppercase">
+          Click <TextButton label="HERE" onClick={onContinue} /> if you aren't redirected
+          automatically
         </Text>
       </Box>
     </AuthScreen>
