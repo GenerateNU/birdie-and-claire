@@ -40,17 +40,16 @@ function Hero({ signedIn, onExploreFeatures }: HeroProps) {
     <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl text-inverse lg:px-xxxl">
       <img src={heroPhoto} alt="" className="absolute inset-0 size-full object-cover" />
       <Box className="absolute inset-0 bg-photo-overlay" />
-      <Box className="relative flex w-full flex-col items-center gap-lg">
-        <Box className="flex w-full max-w-content-2xl flex-col gap-lg">
+      <Box className="relative flex w-full flex-col items-center gap-xxl">
+        <Box className="flex max-w-content-xl flex-col items-center gap-xs text-center">
           <Text variant="display">Meet Birdie & Claire’s closet curator</Text>
-          <Text variant="body" className="max-w-content-xl">
-            Ever struggled with picking out an outfit? We’ve got you covered! With Birdie & Claire’s
-            closet curator, get customized outfit options tailored to your taste. Add any Birdie &
-            Claire items you own to imagine your existing wardrobe in completely new ways. Create
-            outfits from scratch and look back at your wardrobe for inspiration at any time!
+          <Text variant="body-l">
+            A personalized digital look-book that helps you visualize outfit ideas: create your own
+            outfits from scratch, get occasion-based styling, and save outfits you love to look back
+            on at any time. Ready to get started?
           </Text>
         </Box>
-        <Box className="flex w-full max-w-content-sm flex-col gap-xl">
+        <Box className="flex flex-col gap-xs">
           <Button
             label="Explore features"
             variant="secondary"
@@ -59,7 +58,12 @@ function Hero({ signedIn, onExploreFeatures }: HeroProps) {
             className="focus-visible:outline-focus-inverse"
           />
           {!signedIn && (
-            <Link to="/login" variant="secondary" className="focus-visible:outline-focus-inverse">
+            <Link
+              to="/login"
+              search={{ mode: "signup" }}
+              variant="primary"
+              className="focus-visible:outline-focus-inverse"
+            >
               Create an account
             </Link>
           )}
