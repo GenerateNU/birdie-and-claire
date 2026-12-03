@@ -246,34 +246,6 @@ and those results meet the expectation: the rendered prompt is byte for byte tod
 
 
 
-## Tests for Phase 2
-
-Phase 2 ships only the prompt change, and none of its tests call the LLM:
-
-- In `package llm`, the stub-client test renders the request. With no saved preferences, the rendered messages match a golden file captured from main's prompt before the template changed. With saved preferences, they have the `saved preferences` key and the extra line.
-- In `package services`, a test checks the text for nil, empty lists and real picks (`"bottoms: skirt; shoes: flats"`). Nil covers both a NULL `style_preferences` and a missing `users` row. The test also reads each of the 20 pairs in the eval fixture, `backend/internal/tests/testdata/style_preferences_eval.json`, and checks its text against an expected string written in the test, since the fixture doesn't store one.
-- The bottoms, shoes and style values, and the order the text lists them in, come from `models.BottomTypes`, `models.ShoeTypes` and `models.Styles`. The API's allowed values come from the same lists, so a value onboarding can save always reaches the prompt.
-- In `internal/tests`, a shopper with no `users` row still gets outfits, and a user lookup that fails for any other reason returns that error.
-
-The ranking tests move to the type boost's PR, since they need the type columns:
-
-- For each fixture pair, replaying its recorded answers through the search meets its `expect` value: the pick moves up, the pick stays out of the top 3, or occasion fit holds. The phrases still need FashionCLIP to become vectors, so these tests either call the embedder or store the vectors.
-- An exclude tag that names a type removes every product with that `shoe_type` or `bottom_type`.
-- With the type columns empty, the query ranks exactly like today's `FindSimilar`.
-
-
-
-## Order of work
-
-1. Ship the prompt change first, since it needs no new data and worked on both models tested.
-2. Add the ingestion labels above, and add the same tag lists to the `expand_answers` prompt.
-3. Hand-check a sample of `shoe_type` and `bottom_type`, and once they pass, turn on the type boost and the type exclusions and tune the weight on B&C's catalog with the research's weight rule.
-4. Once `neckline_type` passes the same check, add a neckline boost for tops the same way. Done: see the checks below.
-5. Send saved styles to `expand_answers`. Done: see the checks below.
-6. Once basics add labeled shoes and bottoms, check `shoe_type` and `bottom_type` and tune the type boost. The check is done and passed: see the checks below. Tuning `typePickBonus` is still open.
-
-
-
 ## Checks on the Birdie & Claire catalog
 
 These ran in December 2026 on the dev database after a catalog sync: 22 tops, 10 one-pieces, 6 accessories and 1 bottom from the store, plus the 29 demo shoes and bottoms. The store has no shoes and one bottom, so the shoe and bottom labels were checked later, on the basics (see "Shoe and bottom labels" below), and `typePickBonus` stays at its untuned 0.05.
@@ -308,7 +280,8 @@ The prompt route needs no new labels and kept the funeral with Colorful & eclect
 
 ## Open questions
 
-- The accuracy bar of 9 in 10 correct labels is a starting point I picked, not a number the research tested.
-- Tuning the weight on B&C's catalog will need occasion-fit labels. An LLM judge agreed with hand labels 86% of the time in the research, so it could do most of that labeling as long as someone checks a sample.
+- The accuracy bar of 9 in 10 correct labels is a starting point I picked, not a number the research tested. The neckline, shoe and bottom labels all passed it.
+- `typePickBonus` is still the untuned 0.05. Tuning it on B&C's catalog needs occasion-fit labels. An LLM judge agreed with hand labels 86% of the time in the research, so it could do most of that labeling as long as someone checks a sample.
+- The ranking tests the design planned, which replay each eval pair's recorded answers through the search and check its `expect` value, aren't written. The tests that exist cover the boost on its own (`product_test.go`) and the picks each slot receives (`recommendation_test.go`).
 - The tag lists, type values and style values live in `models`. Ingestion, the prompts, the search and the API's allowed values all read the lists from there. The labeling prompt's hints still name some values in prose, such as "a wedge counts as heels" and the neckline definitions, so renaming a value means updating those hints too.
 - Nothing in the code enforces "the occasion comes first", since it's only an instruction in the prompt. In the funeral example, it was the model's exclusions that kept the boosted sandals out.
