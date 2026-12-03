@@ -1,9 +1,10 @@
-import { ArrowRightIcon, MagnifyingGlassIcon, UserIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
-import { Box, Button, Header, Link, Text } from "@/design-system";
+import { Box, Button, Link, Text } from "@/design-system";
 import { FeatureCarousel } from "@/features/landing/feature-carousel";
+import { LandingHeader } from "@/features/landing/landing-header";
 
 type View = "hero" | "features";
 
@@ -14,29 +15,10 @@ type LandingProps = {
 export function Landing({ signedIn }: LandingProps) {
   const [view, setView] = useState<View>("hero");
   const showFeatures = () => setView("features");
-  const profileItem = { label: "My profile", icon: UserIcon, to: "/profile" } as const;
-
-  const featuresItem = {
-    label: "Features",
-    icon: MagnifyingGlassIcon,
-    onClick: showFeatures,
-    active: view === "features",
-  };
-
-  const getStartedItem = {
-    label: "Get started",
-    icon: ArrowRightIcon,
-    to: signedIn ? "/create-outfit" : "/login",
-  } as const;
 
   return (
     <Box className="flex min-h-screen flex-col">
-      <Header
-        onLogoClick={() => setView("hero")}
-        items={
-          signedIn ? [profileItem, featuresItem, getStartedItem] : [featuresItem, getStartedItem]
-        }
-      />
+      <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         {view === "hero" ? (
           <Hero signedIn={signedIn} onExploreFeatures={showFeatures} />
