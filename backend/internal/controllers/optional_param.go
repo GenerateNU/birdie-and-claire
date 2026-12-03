@@ -31,7 +31,6 @@ func (param *OptionalParam[T]) Receiver() reflect.Value {
 	return reflect.ValueOf(param).Elem().Field(0)
 }
 
-// OnParamSet records whether the request sent the param.
 func (param *OptionalParam[T]) OnParamSet(isSet bool, _ any) {
 	param.IsSet = isSet
 }

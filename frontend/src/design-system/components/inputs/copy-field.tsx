@@ -11,7 +11,6 @@ type CopyFieldProps = {
   className?: string;
 };
 
-/** Read-only text, like a share link, with a Copy button beside it. */
 export function CopyField({ label, value, onCopy, className }: CopyFieldProps) {
   return (
     <Box className={joinClasses("flex gap-sm", className)}>

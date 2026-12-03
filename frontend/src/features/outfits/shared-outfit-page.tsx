@@ -50,7 +50,6 @@ type SaveSharedOutfitProps = {
   outfit: SharedOutfitResponse;
 };
 
-/** What a share link opens: the outfit, who shared it, and a way to save a copy. */
 export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
   const outfitQuery = useQuery({
     ...getSharedOutfitOptions({ path: { id: outfitId } }),

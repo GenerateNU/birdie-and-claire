@@ -7,7 +7,6 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 type EmptyStateProps = {
   title: string;
   description?: string;
-  /** Shown on the square above the title. */
   icon?: Icon;
   action?: EmptyStateAction;
   /** Ignored without `action`. */

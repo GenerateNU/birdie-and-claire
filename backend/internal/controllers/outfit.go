@@ -73,7 +73,6 @@ func (input *CreateOutfitInput) Resolve(huma.Context) []error {
 	return nil
 }
 
-// Create saves an outfit for the authenticated user and returns it with its products and their cart links.
 func (c *OutfitController) Create(ctx context.Context, input *CreateOutfitInput) (*OutfitDetailOutput, error) {
 	outfit, err := c.service.Create(ctx, models.CreateOutfitParams{
 		Name:        input.Body.Name,
@@ -91,7 +90,6 @@ type OutfitIDInput struct {
 	ID uuid.UUID `path:"id" doc:"Outfit ID"`
 }
 
-// Get returns one of the authenticated user's outfits with its products and their cart links.
 func (c *OutfitController) Get(ctx context.Context, input *OutfitIDInput) (*OutfitDetailOutput, error) {
 	outfit, err := c.service.Get(ctx, input.ID)
 	if err != nil {
@@ -158,7 +156,6 @@ func (c *OutfitController) Share(ctx context.Context, input *OutfitIDInput) (*Sh
 	return &ShareOutfitOutput{Body: share}, nil
 }
 
-// Unshare makes one of the authenticated user's outfits private again.
 func (c *OutfitController) Unshare(ctx context.Context, input *OutfitIDInput) (*struct{}, error) {
 	if err := c.service.Unshare(ctx, input.ID); err != nil {
 		return nil, errs.ToHuma(ctx, err)
@@ -166,7 +163,6 @@ func (c *OutfitController) Unshare(ctx context.Context, input *OutfitIDInput) (*
 	return nil, nil
 }
 
-// Delete removes one of the authenticated user's outfits.
 func (c *OutfitController) Delete(ctx context.Context, input *OutfitIDInput) (*struct{}, error) {
 	if err := c.service.Delete(ctx, input.ID); err != nil {
 		return nil, errs.ToHuma(ctx, err)

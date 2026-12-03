@@ -16,7 +16,6 @@ type CheckboxListProps = {
   className?: string;
 };
 
-/** Rows with the label on the left and a checkbox on the right. */
 export function CheckboxList({
   label,
   items,

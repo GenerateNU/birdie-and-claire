@@ -52,7 +52,6 @@ type chatRequest struct {
 // call counts from 1 across the stub's life
 type stubHandler func(w http.ResponseWriter, r *http.Request, call int, body chatRequest)
 
-// fastRetry keeps the production retry count but drops the backoff.
 var fastRetry = middleware.Retry{MaxRetries: maxRetries, InitialDelayMs: 1, MaxDelayMs: 1, NoJitter: true}
 
 func newStubClient(t *testing.T, retry middleware.Retry, handler stubHandler) (*genkitClient, *stubGateway) {

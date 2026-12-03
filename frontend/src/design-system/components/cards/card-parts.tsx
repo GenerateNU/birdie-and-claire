@@ -11,7 +11,6 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 // still. They rely on the card's root carrying `group` and `relative`, and they leave hover out of
 // a disabled card by not being rendered.
 
-/** The light outline around a hovered card. */
 export function CardHoverOutline() {
   return (
     <Box
@@ -88,7 +87,6 @@ type CardSelectCoverProps = {
 // must come after the photo in the DOM and before the menu, which are the other positioned parts.
 const coverClasses = "absolute inset-0 focus-ring";
 
-/** Makes the whole card a toggle. */
 export function CardSelectCover({
   label,
   pressed,
@@ -129,7 +127,6 @@ type CardFooterProps = {
   className?: string;
 };
 
-/** The text under a card's photo, with the ⋯ menu beside it. */
 export function CardFooter({ children, menu, className }: CardFooterProps) {
   return (
     <Box className={joinClasses("flex items-start", className)}>

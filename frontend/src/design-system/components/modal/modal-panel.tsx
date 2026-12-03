@@ -45,10 +45,8 @@ function ModalActionButton({ action }: { action: ModalAction }) {
 
 type ModalPanelProps = {
   title: string;
-  /** A line under the title, in the header. */
   subtitle?: string;
   message?: string;
-  /** Content between the message and the actions, for a modal that shows more than text. */
   children?: ReactNode;
   actions: ModalAction[];
   /** Sits at the left of the action row, apart from `actions`, like a destructive Delete. */

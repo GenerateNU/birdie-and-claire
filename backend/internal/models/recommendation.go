@@ -89,7 +89,6 @@ type RecommendationResponse struct {
 	Outfits         []RecommendedOutfit           `json:"outfits" nullable:"false" doc:"Up to 3 outfits, best first; fewer only when every slot has fewer matching products"`
 }
 
-// OutfitKind says which shape a RecommendedOutfit has.
 type OutfitKind string
 
 const (

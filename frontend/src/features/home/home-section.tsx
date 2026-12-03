@@ -9,7 +9,6 @@ type HomeSectionProps = {
   children: ReactNode;
 };
 
-/** A Home row: a serif title over a rule with a "See all" link, then the row's content. */
 export function HomeSection({ title, link, children }: HomeSectionProps) {
   return (
     <Box className="flex flex-col gap-xxxl">

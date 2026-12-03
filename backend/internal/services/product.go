@@ -9,7 +9,6 @@ import (
 	"birdie-and-claire/internal/utils/pagination"
 )
 
-// ProductService lists the catalog for the authenticated user to pick pieces from.
 type ProductService interface {
 	ListUnownedProducts(ctx context.Context, params pagination.CursorParams) (pagination.Page[models.ProductResponse], error)
 	ListBirdieAndClaireProducts(ctx context.Context, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error)

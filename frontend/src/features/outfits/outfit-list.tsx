@@ -17,7 +17,6 @@ type OutfitListProps = {
   hasMore: boolean;
   onLoadMore: () => void;
   onOpen: (outfitId: string) => void;
-  /** Whether the list ends with the tile that opens the outfit builder. */
   addTile: boolean;
 };
 

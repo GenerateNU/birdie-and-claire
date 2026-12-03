@@ -14,7 +14,6 @@ import { SlotPicker } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
-/** What the editor hands its caller to save. */
 export type OutfitEditorSave = {
   values: SaveOutfitValues;
   productIds: string[];
@@ -42,7 +41,6 @@ type EditorFrameProps = {
   children: ReactNode;
 };
 
-/** Builds an outfit on the canvas, one slot at a time, and saves it. */
 export function OutfitEditor({
   initialProducts,
   details,
@@ -189,7 +187,6 @@ type EditorPanelProps = {
   onPick: (product: Product) => void;
 };
 
-/** The slot cards, or the picker for the slot or spot being edited. */
 function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPanelProps) {
   const { panel } = selection;
 

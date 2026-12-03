@@ -39,7 +39,6 @@ const myPiecesItem: AppSidebarItem = {
   activeOn: ["/profile/pieces"],
 };
 
-/** The signed-in app's navigation, beside every page that isn't a full-screen flow. */
 export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
@@ -68,7 +67,6 @@ export function AppSidebar() {
           onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
         },
       ]}
-      // The name fills in once the account loads.
       account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}
     />
   );

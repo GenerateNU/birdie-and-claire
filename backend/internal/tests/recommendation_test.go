@@ -323,7 +323,6 @@ func TestRecommendHidesARejectedPhrase(t *testing.T) {
 	}
 }
 
-// numberedTags is a JSON array of count distinct tags.
 func numberedTags(count int) string {
 	quoted := make([]string, count)
 	for i := range quoted {
@@ -817,7 +816,6 @@ func TestRecommendRouteReturnsTheExpandedAnswers(t *testing.T) {
 	}
 }
 
-// deadlineLLM records the deadline on the ctx it is called with.
 type deadlineLLM struct {
 	deadline    time.Time
 	hasDeadline bool

@@ -246,7 +246,6 @@ type ProductListCopy = {
   loading: string;
   loadError: string;
   loadMoreError: string;
-  /** The line under each card's name. */
   detail?: string;
   empty: (plural: string) => string;
   /** When every product the list holds is already in the outfit. */

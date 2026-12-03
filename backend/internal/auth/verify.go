@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	// how often the keys are re-downloaded in the background
 	refreshInterval = 15 * time.Minute
 	// how often a token with an unknown key may trigger a re-download
 	unknownKeyRetry = 60 * time.Second
@@ -29,7 +28,6 @@ const (
 // returned for any bad token, so callers can just answer 401
 var ErrInvalidToken = errors.New("invalid token")
 
-// holds the saved public keys and the rules for checking tokens
 type Verifier struct {
 	keys   keyfunc.Keyfunc
 	parser *jwt.Parser
@@ -67,7 +65,6 @@ func NewVerifier(ctx context.Context, cfg config.SupabaseConfig) (*Verifier, err
 	return v, nil
 }
 
-// checks a token and returns the user ID inside it
 func (v *Verifier) Verify(token string) (uuid.UUID, error) {
 	var claims jwt.RegisteredClaims
 	if _, err := v.parser.ParseWithClaims(token, &claims, v.keys.Keyfunc); err != nil {
@@ -82,7 +79,6 @@ func (v *Verifier) Verify(token string) (uuid.UUID, error) {
 	return userID, nil
 }
 
-// reports whether at least one public key is saved in memory
 func (v *Verifier) KeysLoaded(ctx context.Context) bool {
 	loaded, err := v.keys.Storage().KeyReadAll(ctx)
 	return err == nil && len(loaded) > 0

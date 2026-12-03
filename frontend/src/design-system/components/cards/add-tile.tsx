@@ -37,14 +37,12 @@ const sizeClasses = {
 
 type AddTileProps = {
   label: string;
-  /** A line above the label. */
   title?: string;
   /** `collection` is as big as a collection card, for the end of a collections grid. */
   size?: keyof typeof sizeClasses;
   onClick: () => void;
 };
 
-/** A dashed "+ add" tile that ends a row of cards. */
 export function AddTile({ label, title, size = "lg", onClick }: AddTileProps) {
   const { tile, textGap, title: titleClasses, label: labelClasses, iconSize } = sizeClasses[size];
 

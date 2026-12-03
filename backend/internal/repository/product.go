@@ -430,7 +430,6 @@ func productTypeConditions(productType, excludeProductType string) string {
 // returns is always built from constants in this package, never from input.
 type productRowSource func(sourceParams []string) string
 
-// numberedPlaceholders returns count placeholders starting at $first.
 func numberedPlaceholders(first, count int) []string {
 	placeholders := make([]string, 0, count)
 	for position := first; position < first+count; position++ {

@@ -30,7 +30,6 @@ const SHARE_TARGETS = [
   { name: "Facebook", Icon: FacebookLogoIcon },
 ] as const;
 
-/** The Share button and the dialog it opens, which holds the outfit's public link. */
 export function ShareOutfit({ outfitId }: ShareOutfitProps) {
   const [open, setOpen] = useState(false);
   const toast = useToast();

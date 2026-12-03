@@ -8,7 +8,6 @@ type AuthScreenProps = {
   children: ReactNode;
 };
 
-/** The logo above a card, the frame every login and sign-up screen shares. */
 export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
   return (
     <Page className="flex flex-col items-center justify-center gap-xxl">

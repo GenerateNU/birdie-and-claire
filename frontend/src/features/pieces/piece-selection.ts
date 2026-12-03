@@ -18,7 +18,6 @@ export function isPicked(selection: PieceSelection, product: BirdieAndClaireProd
   return selection.added.some((picked) => picked.id === product.id);
 }
 
-/** Returns the selection with product picked or unpicked. */
 export function withPicked(
   selection: PieceSelection,
   product: BirdieAndClaireProductResponse,

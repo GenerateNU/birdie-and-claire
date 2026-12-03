@@ -7,9 +7,7 @@ import { Box } from "@/design-system/primitives/box";
 
 type PageHeaderProps = {
   title: string;
-  /** Where the logo goes. */
   logoTo: LinkProps["to"];
-  /** Buttons for the right edge, such as Save. */
   actions: ReactNode;
 };
 

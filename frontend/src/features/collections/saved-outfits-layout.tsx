@@ -12,7 +12,6 @@ const TABS: { label: string; value: SavedOutfitsTab }[] = [
 
 type SavedOutfitsLayoutProps = {
   active: SavedOutfitsTab;
-  /** Buttons for the right of the heading. */
   actions?: ReactNode;
   children: ReactNode;
 };

@@ -26,7 +26,6 @@ export type MenuProps = {
 // Figma: the menu opens 4px below the ⋯ button.
 const MENU_OFFSET_PX = 4;
 
-/** A ⋯ button that opens a list of actions below it, right-aligned. */
 export function Menu({ label, actions }: MenuProps) {
   return (
     <BaseMenu.Root modal={false}>

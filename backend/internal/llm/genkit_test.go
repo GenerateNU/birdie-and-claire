@@ -547,7 +547,6 @@ func TestLogsNeverContainContent(t *testing.T) {
 		case call == 1:
 			writeCompletion(w, answerSentinel, "stop")
 		default:
-			// A gateway error that echoes the prompt back.
 			w.WriteHeader(http.StatusBadRequest)
 			_, _ = fmt.Fprintf(w, `{"error":{"message":"rejected %s / %s"}}`, promptSentinel, answerSentinel)
 		}

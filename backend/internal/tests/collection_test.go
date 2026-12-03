@@ -153,7 +153,6 @@ func TestListCollectionsOutfitWithoutImageLeavesAGap(t *testing.T) {
 	}
 }
 
-// The page stays newest added first across the cursor, and each outfit comes with its products.
 func TestListCollectionOutfitsPagesNewestAddedFirstWithProducts(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)

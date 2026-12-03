@@ -121,7 +121,6 @@ func newSuggestionService(db *sql.DB) services.OutfitService {
 	return services.NewOutfitService(repository.New(db), "")
 }
 
-// insertSuggestionOutfit saves an outfit of the given products for a new user.
 func insertSuggestionOutfit(t *testing.T, db *sql.DB, productIDs ...uuid.UUID) (outfitID, ownerID uuid.UUID) {
 	t.Helper()
 

@@ -29,7 +29,6 @@ type CollectionFormDialogProps = {
   onCancel: () => void;
   /** MUST be called with the trimmed values, once they have passed validation. */
   onSave: (values: CollectionFormValues) => void;
-  /** Adds a Delete Collection button at the bottom left. */
   onDelete?: () => void;
 };
 

@@ -504,7 +504,6 @@ func checkSecondaryTypes(t *testing.T, read string, products []models.ProductRes
 	}
 }
 
-// Outfit products come back head to toe, whatever order they were saved in.
 func TestOutfitProductsListHeadToToe(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()

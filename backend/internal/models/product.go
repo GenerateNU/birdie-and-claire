@@ -177,7 +177,6 @@ type Basic struct {
 	ProductAttributes
 }
 
-// ProductPurchaseInfo is what an outfit's detail needs to decide whether a product can be bought.
 type ProductPurchaseInfo struct {
 	Owned bool
 	// Active is false for a product the catalog sync has deactivated.

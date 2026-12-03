@@ -50,14 +50,12 @@ type ItemCardProps = {
   size?: keyof typeof sizeClasses;
   /** Makes the card selectable, with a check on the photo when selected. */
   selection?: { selected: boolean; onSelectedChange: (selected: boolean) => void };
-  /** The ⋯ menu beside the name. */
   menu?: MenuProps;
   /** Adds a trash button on the photo and a thin ring around it, for a list of picks. */
   onRemove?: () => void;
   disabled?: boolean;
 };
 
-/** One clothing piece: its photo on white, a name, and an optional detail line. */
 export function ItemCard({
   name,
   detail,

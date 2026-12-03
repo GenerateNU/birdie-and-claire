@@ -67,7 +67,6 @@ func loadSecrets(root string, args []string) error {
 	return nil
 }
 
-// downloadSecrets returns the secrets of one Keyflare environment.
 func downloadSecrets(root, environment string) (map[string]string, error) {
 	output, err := runDownload(root, environment)
 	if err != nil {

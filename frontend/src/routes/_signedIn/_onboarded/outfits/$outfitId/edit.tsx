@@ -64,7 +64,6 @@ type EditSavedOutfitProps = {
   outfit: OutfitResponse;
 };
 
-/** The editor over a saved outfit, which saves the changes back to it. */
 function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
   const queryClient = useQueryClient();
   const toast = useToast();

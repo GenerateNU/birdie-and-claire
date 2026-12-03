@@ -14,7 +14,6 @@ import (
 	"birdie-and-claire/internal/errs"
 )
 
-// vectorJSON builds a JSON array of n numbers, all 0.1.
 func vectorJSON(n int) string {
 	values := make([]string, n)
 	for i := range values {

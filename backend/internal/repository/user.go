@@ -15,7 +15,6 @@ import (
 
 const uniqueViolation = "23505"
 
-// UserRepository owns the users table.
 type UserRepository interface {
 	CreateUser(ctx context.Context, id uuid.UUID, name string) (models.User, error)
 	GetByID(ctx context.Context, id uuid.UUID) (models.User, error)

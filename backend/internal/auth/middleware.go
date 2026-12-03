@@ -16,7 +16,6 @@ const problemJSON = "application/problem+json"
 // UserID to read.
 func Middleware(v *Verifier) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		// The auth scheme is case-insensitive, so "bearer" and "BEARER" count too.
 		scheme, token, ok := strings.Cut(c.Get(fiber.HeaderAuthorization), " ")
 		if !ok || !strings.EqualFold(scheme, "Bearer") || token == "" {
 			return unauthorized(c, "missing bearer token")

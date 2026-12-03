@@ -39,7 +39,6 @@ func (p *CursorParams) After() CursorFields {
 	return p.after
 }
 
-// Page is the response wrapper every list endpoint returns.
 type Page[T any] struct {
 	Items      []T     `json:"items" nullable:"false"`
 	NextCursor *string `json:"next_cursor"`

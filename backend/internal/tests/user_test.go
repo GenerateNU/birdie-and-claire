@@ -81,7 +81,6 @@ func TestCreateUserName(t *testing.T) {
 	}
 }
 
-// stylePreferencesProbe accepts what the replace-style-preferences route accepts.
 func stylePreferencesProbe(t *testing.T) humatest.TestAPI {
 	t.Helper()
 

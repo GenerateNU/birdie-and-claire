@@ -60,7 +60,6 @@ type OutfitLinkPreviewOutput struct {
 	Body   []byte
 }
 
-// LinkPreviewHeaders sets the constant headers for the HTML crawler response.
 func LinkPreviewHeaders(ctx huma.Context, next func(huma.Context)) {
 	ctx.SetHeader("Content-Type", "text/html; charset=utf-8")
 	ctx.SetHeader("Content-Security-Policy", linkPreviewCSP)

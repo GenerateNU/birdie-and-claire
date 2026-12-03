@@ -6,7 +6,6 @@ import (
 	"strconv"
 )
 
-// LogFormat selects the slog handler the process installs.
 type LogFormat string
 
 const (
@@ -19,7 +18,6 @@ const (
 	defaultPort = 8080
 )
 
-// AppConfig configures the HTTP server and process-wide logging.
 type AppConfig struct {
 	Name      string
 	Port      int

@@ -26,14 +26,12 @@ const (
 	topsCategory = "Apparel & Accessories > Clothing > Clothing Tops > Sweaters"
 )
 
-// a valid label with nothing on any list
 const emptyLabels = `{"product_target":"women","neckline_type":"","bottom_type":"","shoe_type":"","secondary_type":"","tags":` + emptyTagLists + `}`
 
 func emptyLabeler() *llmtest.Fake {
 	return &llmtest.Fake{Text: emptyLabels}
 }
 
-// failingOnceLabeler fails its first call, then answers like its Fake.
 type failingOnceLabeler struct {
 	llmtest.Fake
 	failed bool
@@ -76,7 +74,6 @@ func (e *recordingEmbedder) EmbedImage(_ context.Context, imageURL string) ([]fl
 
 func (e *recordingEmbedder) Warm(context.Context) error { return nil }
 
-// failingOnceEmbedder fails its first text embed, then works like recordingEmbedder.
 type failingOnceEmbedder struct {
 	recordingEmbedder
 	failed bool

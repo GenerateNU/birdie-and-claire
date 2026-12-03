@@ -87,7 +87,6 @@ func newLoaderBasic(t *testing.T, db *sql.DB, name string) models.Basic {
 	return basic
 }
 
-// basicImages holds a small transparent PNG for each basic.
 func basicImages(t *testing.T, basics ...models.Basic) fstest.MapFS {
 	t.Helper()
 

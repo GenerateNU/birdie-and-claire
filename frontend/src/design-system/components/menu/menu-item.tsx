@@ -20,7 +20,6 @@ function menuItemStateClasses(destructive: boolean, disabled: boolean) {
 
 type MenuItemProps = Omit<ComponentProps<"button">, "children" | "className" | "disabled"> & {
   label: string;
-  /** Shown 16px before the label. */
   icon?: Icon;
   /** Red text for an action that removes something. */
   destructive?: boolean;

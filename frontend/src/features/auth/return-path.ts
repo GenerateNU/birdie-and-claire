@@ -35,7 +35,6 @@ export function rememberReturnPath(raw: string) {
   }
 }
 
-/** Removes any path left by an earlier login attempt. */
 export function forgetReturnPath() {
   try {
     sessionStorage.removeItem(RETURN_PATH_KEY);

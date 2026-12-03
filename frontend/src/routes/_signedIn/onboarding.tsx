@@ -74,7 +74,6 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
   }
 }
 
-/** The onboarding steps, with an X on every step that leaves for the landing page. */
 function Onboarding() {
   const navigate = useNavigate();
 

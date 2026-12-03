@@ -35,7 +35,6 @@ type OutfitCardProps = {
     }
 );
 
-/** One saved or suggested outfit. */
 export function OutfitCard(props: OutfitCardProps) {
   const { title, pieces, src, image } = props;
   const selected = props.mode !== "browse" && props.selected;

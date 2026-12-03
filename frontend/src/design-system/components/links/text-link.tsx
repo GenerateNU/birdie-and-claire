@@ -22,5 +22,4 @@ function TextAnchor({ arrow = true, className, children, ...props }: TextAnchorP
   );
 }
 
-/** A type-checked route link styled as Figma's Text Link, like "See all →". */
 export const TextLink = createLink(TextAnchor);

@@ -13,8 +13,6 @@ type AuthPath = "login" | "signup";
 
 const VERIFIED_REDIRECT_MS = 2000;
 
-/** The login and sign-up flow: which step is showing, the name and email it was given, and what
- * happens after each step. */
 export function useAuthFlow() {
   const toast = useToast();
   const navigate = useNavigate();

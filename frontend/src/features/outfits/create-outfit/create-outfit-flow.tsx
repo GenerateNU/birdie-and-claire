@@ -40,7 +40,6 @@ import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
 import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 
-/** The occasion questions, with an X on every step that leaves the flow. */
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("intro");

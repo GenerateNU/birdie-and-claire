@@ -66,7 +66,6 @@ export function useDeleteOutfit() {
 
   return {
     isPending: mutation.isPending,
-    /** The message for a failed delete, or null. */
     errorMessage: mutation.isError ? "Couldn't delete the outfit. Try again." : null,
     reset: mutation.reset,
     /** `onDeleted` runs only while the caller is still mounted, so it is for the caller's own UI. */

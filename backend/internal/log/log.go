@@ -10,7 +10,6 @@ import (
 
 type requestIDKey struct{}
 
-// WithRequestID is called by the request-logging middleware.
 func WithRequestID(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, requestIDKey{}, id)
 }

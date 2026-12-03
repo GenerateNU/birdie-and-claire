@@ -94,7 +94,6 @@ type NewOutfitEditorProps = {
   suggestionsOutfitId: string | null;
 };
 
-/** The editor over a draft that becomes a new outfit when saved. */
 function NewOutfitEditor({ initialProducts, details, suggestionsOutfitId }: NewOutfitEditorProps) {
   const queryClient = useQueryClient();
   const toast = useToast();

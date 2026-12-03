@@ -13,7 +13,6 @@ import {
 } from "@/features/outfits/outfit-canvas-stage";
 import type { Product } from "@/features/outfits/outfit-items";
 
-/** What the editor needs to select and remove garments. */
 export type CanvasEditing = {
   /** The spot each product holds, so a selection follows the spot through a swap. */
   originIdByProductId: ReadonlyMap<string, string>;
@@ -50,7 +49,6 @@ function garmentBox(garment: GarmentBox): CSSProperties {
   };
 }
 
-/** The outfit canvas with selectable garments, a frame and X on the selected one. */
 export function EditableOutfitCanvas({ products, editing, children }: EditableOutfitCanvasProps) {
   const drawnGarments = useDrawnGarments(products);
   const { originIdByProductId, selectedOriginId } = editing;

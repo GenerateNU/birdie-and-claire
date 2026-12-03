@@ -1,6 +1,5 @@
 package models
 
-// ReactionKind is one of the fixed values a reaction can hold.
 type ReactionKind string
 
 const (
@@ -9,7 +8,6 @@ const (
 	ReactionSave    ReactionKind = "save"
 )
 
-// ReactionCounts is the aggregate response for GET .../reactions.
 type ReactionCounts struct {
 	Like    int `json:"like"`
 	Dislike int `json:"dislike"`

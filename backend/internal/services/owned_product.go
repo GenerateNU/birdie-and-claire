@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// OwnedProductService keeps the catalog products the authenticated user owns.
 type OwnedProductService interface {
 	ListOwnedProducts(ctx context.Context, filter models.OwnedProductFilter, params pagination.CursorParams) (pagination.Page[models.OwnedProductResponse], error)
 	// AddOwnedProducts fails with errs.ErrConflict when a product is not in the catalog.

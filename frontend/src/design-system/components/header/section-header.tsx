@@ -12,12 +12,10 @@ type SectionHeaderProps = {
   title: string;
   /** A count beside the title, such as "6 pieces". */
   count?: string;
-  /** The "See all" link at the right edge. */
   link?: { label: string; to: LinkProps["to"] };
   size?: keyof typeof sizeClasses;
 };
 
-/** A section's title with an optional count or link, stretched to the width of its content. */
 export function SectionHeader({ title, count, link, size = "md" }: SectionHeaderProps) {
   const { row, title: titleClasses } = sizeClasses[size];
 

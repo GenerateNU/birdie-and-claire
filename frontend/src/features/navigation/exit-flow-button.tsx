@@ -12,7 +12,6 @@ type ExitFlowButtonProps = {
   className?: string;
 };
 
-/** The X out of a full-screen flow, which asks before leaving. */
 export function ExitFlowButton({ onExit, disabled, skipConfirm, className }: ExitFlowButtonProps) {
   const [confirming, setConfirming] = useState(false);
 

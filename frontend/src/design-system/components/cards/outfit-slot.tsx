@@ -23,7 +23,6 @@ type FilledSlotProps = {
 
 type OutfitSlotProps = EmptySlotProps | FilledSlotProps;
 
-/** One piece slot in the outfit editor's panel. */
 export function OutfitSlot(props: OutfitSlotProps) {
   if (props.piece === null) {
     return (

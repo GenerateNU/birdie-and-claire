@@ -15,8 +15,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// OutfitService saves outfits for the authenticated user, reads them back, and
-// shares them by public link.
 type OutfitService interface {
 	Create(ctx context.Context, params models.CreateOutfitParams) (models.OutfitDetailResponse, error)
 	Get(ctx context.Context, id uuid.UUID) (models.OutfitDetailResponse, error)

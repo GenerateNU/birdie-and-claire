@@ -32,17 +32,12 @@ export type NavTarget = { to: LinkProps["to"] } | { onClick: () => void };
 
 type NavItemCommon = {
   label: string;
-  /** Marks the row for the current screen. */
   active?: boolean;
   className?: string;
 } & NavTarget;
 
 type NavItemProps = NavItemCommon &
-  (
-    | { level: "main" | "collapsed"; icon: Icon }
-    // A sub item is indented text under a main item.
-    | { level: "sub"; icon?: undefined }
-  );
+  ({ level: "main" | "collapsed"; icon: Icon } | { level: "sub"; icon?: undefined });
 
 /**
  * One sidebar row. A collapsed row shows only its icon, so it carries the label as its accessible
