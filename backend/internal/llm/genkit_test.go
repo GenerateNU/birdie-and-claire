@@ -991,6 +991,54 @@ func TestExpandAnswersGivesUpAfterTwoBlankSlotPhrases(t *testing.T) {
 	}
 }
 
+func TestExpandAnswersRetriesAnOverlongSlotPhrase(t *testing.T) {
+	longShoe := strings.Replace(expandedAnswer, `"tan sandals"`, fmt.Sprintf("%q", strings.Repeat("é", 101)), 1)
+	client, stub := newStubClient(t, fastRetry, func(w http.ResponseWriter, r *http.Request, call int, body chatRequest) {
+		if call == 1 {
+			respondText(longShoe)(w, r, call, body)
+			return
+		}
+		respondText(expandedAnswer)(w, r, call, body)
+	})
+
+	got, err := ExpandAnswers(context.Background(), client, brunchAnswers, "", true)
+	if err != nil || got.Slots.Shoe != "tan sandals" {
+		t.Fatalf("got %+v, %v; want the second answer", got, err)
+	}
+	if stub.calls() != 2 {
+		t.Errorf("made %d requests, want 2", stub.calls())
+	}
+}
+
+func TestExpandAnswersGivesUpAfterTwoAnswersOverTheLimits(t *testing.T) {
+	tags := make([]string, maxTagsPerList+1)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("%q", fmt.Sprintf("tag%d", i))
+	}
+	elevenTags := "[" + strings.Join(tags, ",") + "]"
+	tests := map[string]string{
+		"overlong phrase": strings.Replace(expandedAnswer, `"straw hat"`, fmt.Sprintf("%q", strings.Repeat("é", maxPhraseLength+1)), 1),
+		"too many tags":   fmt.Sprintf(`{"slots":{"top":"a","bottom":"b","one_piece":"e","accessory":"c","shoe":"d"},"exclude_tags":%s,"nice_tags":[]}`, elevenTags),
+	}
+
+	for name, answer := range tests {
+		t.Run(name, func(t *testing.T) {
+			client, stub := newStubClient(t, fastRetry, respondText(answer))
+
+			_, err := ExpandAnswers(context.Background(), client, brunchAnswers, "", true)
+			if !errors.Is(err, ErrInvalidOutput) {
+				t.Fatalf("err = %v, want ErrInvalidOutput", err)
+			}
+			if strings.Contains(err.Error(), "tag1") || strings.Contains(err.Error(), "é") {
+				t.Errorf("err = %v, want sizes only, not the model's text", err)
+			}
+			if stub.calls() != 2 {
+				t.Errorf("made %d requests, want 2", stub.calls())
+			}
+		})
+	}
+}
+
 func TestExpandAnswersAcceptsABlankOnePieceWhenOnePiecesAreLeftOut(t *testing.T) {
 	client, stub := newStubClient(t, fastRetry, respondText(strings.Replace(expandedAnswer, `"floral midi dress"`, `""`, 1)))
 

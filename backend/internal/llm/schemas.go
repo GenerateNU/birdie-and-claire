@@ -8,7 +8,7 @@ type ExpandedAnswers struct {
 	NiceTags []string `json:"nice_tags"`
 }
 
-// one product search phrase per outfit slot; ExpandAnswers rejects a blank one
+// one product search phrase per outfit slot; ExpandAnswers trims each and rejects a blank or overlong one
 type ExpandedSlots struct {
 	Top       string `json:"top"`
 	Bottom    string `json:"bottom"`

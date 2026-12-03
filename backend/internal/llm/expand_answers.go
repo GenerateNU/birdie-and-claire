@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"birdie-and-claire/internal/models"
 )
@@ -15,6 +16,9 @@ const (
 	// the default free model sometimes answers {}, and in replays it never did so twice for the same answers
 	expandAnswersAttempts = 2
 	stylePreferencesLabel = "saved preferences"
+	// the prompt states both limits, so a longer answer means the model ignored them
+	maxTagsPerList  = 10
+	maxPhraseLength = 100
 )
 
 type expandAnswersInput struct {
@@ -26,8 +30,9 @@ type expandAnswersInput struct {
 }
 
 // ExpandAnswers takes answers keyed by their prompt label, and stylePreferences as one line built from fixed option
-// values, empty when the shopper has none. Every slot of a nil-error result has a phrase, except that one_piece may be
-// blank when includeOnePieces is false.
+// values, empty when the shopper has none. A nil-error result has trimmed phrases of at most maxPhraseLength characters,
+// every one non-blank except one_piece when includeOnePieces is false, and non-nil lowercase tag lists of at most
+// maxTagsPerList each.
 func ExpandAnswers(ctx context.Context, client Client, answers map[string]string, stylePreferences string, includeOnePieces bool) (ExpandedAnswers, error) {
 	stripped := make(map[string]string, len(answers)+1)
 	for label, answer := range answers {
@@ -56,7 +61,7 @@ func ExpandAnswers(ctx context.Context, client Client, answers map[string]string
 		var expandedAnswers ExpandedAnswers
 		expandedAnswers, err = Generate[ExpandedAnswers](ctx, client, req)
 		if err == nil {
-			err = requireSearchedSlots(expandedAnswers.Slots, includeOnePieces)
+			expandedAnswers, err = normalizeExpandedAnswers(expandedAnswers, includeOnePieces)
 		}
 		// the client already retries transport errors, 429 and 5xx, so only a bad answer is retried here
 		if !errors.Is(err, ErrInvalidOutput) {
@@ -66,19 +71,60 @@ func ExpandAnswers(ctx context.Context, client Client, answers map[string]string
 	return ExpandedAnswers{}, err
 }
 
-// every searched slot needs a phrase because the embedder rejects blank text, even though an outfit can leave the top
-// and bottom empty when it wears a one-piece
-func requireSearchedSlots(slots ExpandedSlots, includeOnePieces bool) error {
-	phrases := []string{slots.Top, slots.Bottom, slots.Accessory, slots.Shoe}
-	if includeOnePieces {
-		phrases = append(phrases, slots.OnePiece)
+// normalizeExpandedAnswers trims the phrases and lowercases the tags, then checks them against what the prompt asked
+// for. The errors give sizes only, since the phrases and tags are the model's reading of shopper text.
+func normalizeExpandedAnswers(answers ExpandedAnswers, includeOnePieces bool) (ExpandedAnswers, error) {
+	slots := ExpandedSlots{
+		Top:       strings.TrimSpace(answers.Slots.Top),
+		Bottom:    strings.TrimSpace(answers.Slots.Bottom),
+		OnePiece:  strings.TrimSpace(answers.Slots.OnePiece),
+		Accessory: strings.TrimSpace(answers.Slots.Accessory),
+		Shoe:      strings.TrimSpace(answers.Slots.Shoe),
 	}
-	for _, phrase := range phrases {
-		if strings.TrimSpace(phrase) == "" {
-			return fmt.Errorf("%w: a slot phrase is blank", ErrInvalidOutput)
+	normalized := ExpandedAnswers{
+		Slots:       slots,
+		ExcludeTags: lowercaseTags(answers.ExcludeTags),
+		NiceTags:    lowercaseTags(answers.NiceTags),
+	}
+
+	if len(normalized.ExcludeTags) > maxTagsPerList || len(normalized.NiceTags) > maxTagsPerList {
+		return ExpandedAnswers{}, fmt.Errorf("%w: %d exclude and %d nice tags, more than %d per list",
+			ErrInvalidOutput, len(normalized.ExcludeTags), len(normalized.NiceTags), maxTagsPerList)
+	}
+
+	type slotPhrase struct {
+		name   models.ProductSlot
+		phrase string
+	}
+	searched := []slotPhrase{
+		{models.SlotTop, slots.Top},
+		{models.SlotBottom, slots.Bottom},
+		{models.SlotAccessory, slots.Accessory},
+		{models.SlotShoe, slots.Shoe},
+	}
+	// a one-piece that is never searched can have any phrase, since the outfit leaves that slot empty
+	if includeOnePieces {
+		searched = append(searched, slotPhrase{models.SlotOnePiece, slots.OnePiece})
+	}
+	for _, slot := range searched {
+		// the embedder rejects blank text, even though an outfit can leave the top and bottom empty when it wears a one-piece
+		if slot.phrase == "" {
+			return ExpandedAnswers{}, fmt.Errorf("%w: %s phrase is blank", ErrInvalidOutput, slot.name)
+		}
+		if length := utf8.RuneCountInString(slot.phrase); length > maxPhraseLength {
+			return ExpandedAnswers{}, fmt.Errorf("%w: %s phrase is %d characters, more than %d", ErrInvalidOutput, slot.name, length, maxPhraseLength)
 		}
 	}
-	return nil
+	return normalized, nil
+}
+
+// FindSimilar lowercases the stored tags, and a nil result would serialize as null, which the response schema does not allow
+func lowercaseTags(tags []string) []string {
+	lowered := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		lowered = append(lowered, strings.ToLower(tag))
+	}
+	return lowered
 }
 
 // dotprompt splits the rendered prompt on its markers, so one inside an answer would add messages or media
