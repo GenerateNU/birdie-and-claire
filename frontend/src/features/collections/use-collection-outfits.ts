@@ -20,7 +20,8 @@ type CollectionOutfitsFlow =
       outfits: OutfitResponse[];
       hasMore: boolean;
       loadMore: () => void;
-      loadMoreFailed: boolean;
+      /** The message for a failed request for another page, or null. */
+      loadMoreError: string | null;
       retryLoadMore: () => void;
     };
 
@@ -69,7 +70,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     outfits: data.pages.flatMap((page) => page.items),
     hasMore: hasNextPage,
     loadMore,
-    loadMoreFailed: isFetchNextPageError,
+    loadMoreError: isFetchNextPageError ? "Couldn't load more outfits." : null,
     retryLoadMore: () => void fetchNextPage(),
   };
 }

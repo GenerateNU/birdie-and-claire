@@ -127,7 +127,12 @@ function OutfitsInCollection({ collectionId }: { collectionId: string }) {
   return (
     <>
       {isEmptyList(outfits.outfits.length, outfits.hasMore) ? (
-        <EmptyState title="No outfits in this collection yet" action={showAllOutfits} />
+        <EmptyState
+          icon={CoatHangerIcon}
+          title="No outfits in this collection yet"
+          description="Outfits you add to this collection show up here"
+          action={showAllOutfits}
+        />
       ) : (
         <OutfitList
           outfits={outfits.outfits}
@@ -138,9 +143,9 @@ function OutfitsInCollection({ collectionId }: { collectionId: string }) {
           addTile={false}
         />
       )}
-      {outfits.loadMoreFailed && (
+      {outfits.loadMoreError && (
         <ErrorState
-          message="Couldn't load more outfits."
+          message={outfits.loadMoreError}
           onRetry={outfits.retryLoadMore}
           retryLabel="Retry"
         />

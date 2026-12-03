@@ -141,9 +141,9 @@ function CollectionOutfits({ collectionId }: { collectionId: string }) {
           addTile={false}
         />
       )}
-      {outfits.loadMoreFailed && (
+      {outfits.loadMoreError && (
         <ErrorState
-          message="Couldn't load more outfits."
+          message={outfits.loadMoreError}
           onRetry={outfits.retryLoadMore}
           retryLabel="Retry"
         />
