@@ -8,7 +8,6 @@ import type {
   PageOutfitResponse,
 } from "@/api/generated/types.gen";
 import {
-  canFetchNextPage,
   isAlreadyDeleted,
   isEmptyList,
   nextFocusAfterDelete,
@@ -44,20 +43,6 @@ describe("isEmptyList", () => {
   test("is not empty once anything has loaded", () => {
     expect(isEmptyList(1, false)).toBe(false);
     expect(isEmptyList(12, true)).toBe(false);
-  });
-});
-
-describe("canFetchNextPage", () => {
-  test("asks for another page when none is loading and the last request succeeded", () => {
-    expect(canFetchNextPage({ isFetchingNextPage: false, isFetchNextPageError: false })).toBe(true);
-  });
-
-  test("waits while a page is loading", () => {
-    expect(canFetchNextPage({ isFetchingNextPage: true, isFetchNextPageError: false })).toBe(false);
-  });
-
-  test("waits for the retry button after a failed request", () => {
-    expect(canFetchNextPage({ isFetchingNextPage: false, isFetchNextPageError: true })).toBe(false);
   });
 });
 

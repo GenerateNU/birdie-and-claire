@@ -16,17 +16,6 @@ export function isEmptyList(loadedCount: number, hasMore: boolean): boolean {
 }
 
 /**
- * Whether to request the next page now. The observer fires again whenever the list rebuilds, so a
- * failed request would retry in a loop if this didn't wait for the retry button.
- */
-export function canFetchNextPage(request: {
-  isFetchingNextPage: boolean;
-  isFetchNextPageError: boolean;
-}): boolean {
-  return !request.isFetchingNextPage && !request.isFetchNextPageError;
-}
-
-/**
  * Whether a failed delete means the outfit is already gone: the API answers 404 for an outfit that
  * is missing or isn't the user's. The user asked for it to be gone, so that counts as success.
  */

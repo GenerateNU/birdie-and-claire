@@ -1,6 +1,6 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import {
   listBirdieAndClaireProductsInfiniteOptions,
@@ -39,6 +39,7 @@ import {
   withPicked,
   type PieceSelection,
 } from "@/features/pieces/piece-selection";
+import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 // The generated mutation options carry no key, so this names the picker's save for callers that
@@ -73,12 +74,11 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
     }),
   );
 
-  const loadMoreOwned = useCallback(() => {
-    // The observer re-fires on rebuild, so fetching while errored would retry in a loop.
-    if (!isFetchingMoreOwned && !isOwnedPageError) {
-      void fetchMoreOwned();
-    }
-  }, [fetchMoreOwned, isFetchingMoreOwned, isOwnedPageError]);
+  const loadMoreOwned = useLoadMore({
+    fetchNextPage: fetchMoreOwned,
+    isFetchingNextPage: isFetchingMoreOwned,
+    isFetchNextPageError: isOwnedPageError,
+  });
 
   const ownedPieces = ownedData?.pages.flatMap((page) => page.items) ?? [];
   const ownedTotal = ownedData?.pages[0]?.total ?? 0;
@@ -263,12 +263,7 @@ function Catalog({ filter, isSelected, onToggle, disabled, atLimit }: CatalogPro
     listBirdieAndClaireProductsInfiniteOptions({ query: { ...filter, limit: pageSize } }),
   );
 
-  const loadMore = useCallback(() => {
-    // The observer re-fires on rebuild, so fetching while errored would retry in a loop.
-    if (!isFetchingNextPage && !isFetchNextPageError) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   if (isPending) {
     return (
