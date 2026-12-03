@@ -1,30 +1,20 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
-import { Box, Button, Link, Text } from "@/design-system";
-import { FeatureCarousel } from "@/features/landing/feature-carousel";
+import { Box, Link, Text } from "@/design-system";
+import { FeatureSections } from "@/features/landing/feature-sections";
 import { LandingHeader } from "@/features/landing/landing-header";
-
-type View = "hero" | "features";
 
 type LandingProps = {
   signedIn: boolean;
 };
 
 export function Landing({ signedIn }: LandingProps) {
-  const [view, setView] = useState<View>("hero");
-  const showFeatures = () => setView("features");
-
   return (
     <Box className="flex min-h-screen flex-col">
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
-        {view === "hero" ? (
-          <Hero signedIn={signedIn} onExploreFeatures={showFeatures} />
-        ) : (
-          <FeatureCarousel />
-        )}
+        <Hero signedIn={signedIn} />
+        <FeatureSections />
       </main>
     </Box>
   );
@@ -32,10 +22,9 @@ export function Landing({ signedIn }: LandingProps) {
 
 type HeroProps = {
   signedIn: boolean;
-  onExploreFeatures: () => void;
 };
 
-function Hero({ signedIn, onExploreFeatures }: HeroProps) {
+function Hero({ signedIn }: HeroProps) {
   return (
     <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl text-inverse lg:px-xxxl">
       <img src={heroPhoto} alt="" className="absolute inset-0 size-full object-cover" />
@@ -50,13 +39,15 @@ function Hero({ signedIn, onExploreFeatures }: HeroProps) {
           </Text>
         </Box>
         <Box className="flex flex-col gap-xs">
-          <Button
-            label="Explore features"
+          <Link
+            to="/"
+            hash="features"
             variant="secondary"
             trailingIcon={ArrowRightIcon}
-            onClick={onExploreFeatures}
             className="focus-visible:outline-focus-inverse"
-          />
+          >
+            Explore features
+          </Link>
           {!signedIn && (
             <Link
               to="/login"
