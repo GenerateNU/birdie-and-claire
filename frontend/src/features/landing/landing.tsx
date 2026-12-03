@@ -15,6 +15,17 @@ export function Landing({ signedIn }: LandingProps) {
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
         <FeatureSections />
+        <Box className="flex flex-col items-center gap-xxl border-t bg-surface p-xxxl text-center">
+          <Box className="flex flex-col gap-xs">
+            <Text variant="headline">Ready to get started?</Text>
+            <Text variant="body-l">Visualize your next outfit.</Text>
+          </Box>
+          {!signedIn && (
+            <Link to="/login" search={{ mode: "signup" }} variant="primary">
+              Create account
+            </Link>
+          )}
+        </Box>
       </main>
     </Box>
   );
