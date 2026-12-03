@@ -1,4 +1,6 @@
 import { Box, ExternalLink, Link, Logo } from "@/design-system";
+import { STORE_URL } from "@/features/navigation/app-sidebar";
+import { shoppingUrl } from "@/lib/shopping-url";
 
 const navItemClasses = "text-label-m uppercase focus-ring";
 
@@ -14,13 +16,13 @@ export function LandingHeader({ signedIn }: LandingHeaderProps) {
           <Logo className="h-logo-header w-logo-header object-cover object-bottom" />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-xxl">
-          <Link to="/" className="text-label-l-strong uppercase focus-ring">
+          <Link to="/" aria-current="page" className="text-label-l-strong uppercase focus-ring">
             Home
           </Link>
           <Link to="/" hash="features" className={navItemClasses}>
             Features
           </Link>
-          <ExternalLink href="https://birdieandclaire.com" className={navItemClasses}>
+          <ExternalLink href={shoppingUrl(STORE_URL)} className={navItemClasses}>
             Birdie & Claire website
           </ExternalLink>
         </nav>

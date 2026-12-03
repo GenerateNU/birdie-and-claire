@@ -39,7 +39,11 @@ const SECTIONS = [
   },
 ];
 
-export function FeatureSections() {
+type FeatureSectionsProps = {
+  signedIn: boolean;
+};
+
+export function FeatureSections({ signedIn }: FeatureSectionsProps) {
   return (
     <Box id="features" className="flex flex-col">
       {SECTIONS.map((section) => (
@@ -52,9 +56,11 @@ export function FeatureSections() {
               <Text variant="display">{section.title}</Text>
               <Text variant="body-l">{section.description}</Text>
             </Box>
-            <Link to="/login" search={{ mode: "signup" }} variant="primary">
-              {section.explore}
-            </Link>
+            {!signedIn && (
+              <Link to="/login" search={{ mode: "signup" }} variant="primary">
+                {section.explore}
+              </Link>
+            )}
           </Box>
           <img src={section.image} alt={section.imageAlt} className="min-w-0 flex-1 shadow-modal" />
         </Box>

@@ -12,7 +12,7 @@ import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen
 import { Sidebar } from "@/design-system";
 import { shoppingUrl } from "@/lib/shopping-url";
 
-const STORE_URL = "https://birdieandclaire.com";
+export const STORE_URL = "https://birdieandclaire.com";
 
 type AppSidebarItem = {
   label: string;
