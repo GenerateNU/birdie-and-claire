@@ -54,6 +54,19 @@ flowchart LR
   embed --> load["load into products"]
 ```
 
+### Where the images live
+
+Basics images live in the `basics-images` bucket on the prod Supabase project, not in `profile-pictures`, which holds user uploads. The bucket is public, so the embedder and the browser read objects at `https://zrjwxlrjnnohojbassya.supabase.co/storage/v1/object/public/basics-images/<key>`.
+
+Each basic has two objects under `basics/`, named by the basic's `id`:
+
+| Key | What it is |
+| --- | --- |
+| `basics/<id>.png` | The transparent PNG. `product_images.url` points here, and the canvas draws it. |
+| `basics/<id>-embed.jpg` | The same image flattened onto white. Only the embedder reads it, because it drops transparency and would see black where the PNG is clear. |
+
+The 35 basics make 70 objects. To load into this bucket from a machine with the prod S3 credentials, pass `-bucket basics-images -public-url <that URL>` to `cmd/basics`. The public URL is its own flag because Supabase serves public objects from a different host than the S3 endpoint, so it can't be derived from the bucket name.
+
 ### Schema changes
 
 A basic is a product with no Shopify ID or handle, and `is_basic` marks it:

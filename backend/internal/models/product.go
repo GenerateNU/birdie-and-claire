@@ -172,6 +172,8 @@ type Basic struct {
 	Source      ProductSource `json:"source"`
 	// ImageFile is the transparent PNG's name inside the images folder.
 	ImageFile string `json:"image_file"`
+	// SourceURL is the stock photo page the PNG was cut from, or generated:<tool> for an image a model made.
+	SourceURL string `json:"source_url"`
 	ProductAttributes
 }
 
