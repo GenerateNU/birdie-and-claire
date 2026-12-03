@@ -8,7 +8,7 @@ This is the design for using shoppers' saved style preferences in recommendation
 Personalization happens in two places:
 
 1. In the prompt, the recommender sends the shopper's saved shoes and bottoms picks to `expand_answers`, with one line telling the model that the occasion comes first. The model writes the picks into its search phrases where they fit. This works with today's data.
-2. In the ranking, once ingestion fills a `shoe_type` and a `bottom_type` column for every product, the search gives a small boost to products whose type matches a saved pick, and drops products whose type the request rules out. This waits until those columns pass an accuracy check.
+2. In the ranking, once ingestion fills a `shoe_type` and a `bottom_type` column for every product, the search gives a small boost to products whose type matches a saved pick, and drops products whose type the request rules out. The boost is on for shoes and bottoms: both columns passed the accuracy check on the basics, see "Checks on the Birdie & Claire catalog" below. Its weight is still untuned.
 
 Neckline and style now affect recommendations too. Saved necklines get the same type boost as shoes and bottoms, since the neckline labels passed the check in "Checks on the Birdie & Claire catalog" below. Saved styles go to `expand_answers` with the shoes and bottoms picks and shape every slot's phrase. In the research, style words mostly sorted products by gender, so style stayed out until it could be tested on the real catalog. Dress used to be a bottoms pick. It is now `include_one_pieces`, a yes or no on whether recommendations may offer a one-piece (a dress or jumpsuit) in place of a top and bottom. It starts on, and a shopper without saved preferences gets one-pieces too.
 
@@ -270,15 +270,17 @@ The ranking tests move to the type boost's PR, since they need the type columns:
 3. Hand-check a sample of `shoe_type` and `bottom_type`, and once they pass, turn on the type boost and the type exclusions and tune the weight on B&C's catalog with the research's weight rule.
 4. Once `neckline_type` passes the same check, add a neckline boost for tops the same way. Done: see the checks below.
 5. Send saved styles to `expand_answers`. Done: see the checks below.
-6. Once basics add labeled shoes and bottoms, check `shoe_type` and `bottom_type` and tune the type boost.
+6. Once basics add labeled shoes and bottoms, check `shoe_type` and `bottom_type` and tune the type boost. The check is done and passed: see the checks below. Tuning `typePickBonus` is still open.
 
 
 
 ## Checks on the Birdie & Claire catalog
 
-These ran in December 2026 on the dev database after a catalog sync: 22 tops, 10 one-pieces, 6 accessories and 1 bottom from the store, plus the 29 demo shoes and bottoms. The store has no shoes and one bottom, so `shoe_type` and `bottom_type` couldn't be checked and `typePickBonus` stays at its untuned 0.05 until basics add labeled shoes and bottoms.
+These ran in December 2026 on the dev database after a catalog sync: 22 tops, 10 one-pieces, 6 accessories and 1 bottom from the store, plus the 29 demo shoes and bottoms. The store has no shoes and one bottom, so the shoe and bottom labels were checked later, on the basics (see "Shoe and bottom labels" below), and `typePickBonus` stays at its untuned 0.05.
 
 **Neckline labels.** Three models (clef-flash, Claude Haiku and DeepSeek V4.1 Flash) each read every top's photo and picked a neckline, and the majority answer counted as correct. The labeler, which is dev's `AI_MODEL` (DeepSeek V4.1 Flash), matched 15 of the 20 tops it labeled and left 2 tops blank. It called deep V polos and open-front cardigans modest. After `label_product.prompt` said every top gets a neckline and spelled out those two cases, it matched 21 of 22. The miss is a hoodie the judges called high. DeepSeek is both the labeler and one of the judges, which flatters the score a little.
+
+**Shoe and bottom labels.** Checked in December 2026 on the basics loaded into prod: 10 shoes and 12 bottoms, every one of them. Their `shoe_type` and `bottom_type` are written in `backend/data/basics.json` and nothing labels them at load time. I compared each label to its photo. All 12 bottoms are right: the jeans and trousers are `pants`, the two shorts are `shorts` and the two skirts are `skirt`. Of the 10 shoes, 9 are clearly right. The loafers are `flats`, since `ShoeTypes` has no loafer. The tenth, "Black Pumps", is labeled `heels` but its photo shows stiletto-heel ankle boots, so the name is wrong and the label is debatable: a shopper who saved boots gets no boost for it. That makes 21 of 22 clearly right and 22 of 22 defensible, and the bar of 9 in 10 needs at least 20, so both columns pass. Only the basics were checked. The store adds one bottom and no shoes, and only the types were checked, not the other tags. Not fixed: the "Black Pumps" entry is still as loaded.
 
 **Nice-tag weight.** DeepSeek wrote the phrases for the 9 requests and 20 pairs in the eval fixture, 3 runs each, and judged which store products suit each request. The demo products kept their hand labels. Total occasion fit over the 29 cases (fitting products in the top 3 of every slot, averaged over runs):
 
