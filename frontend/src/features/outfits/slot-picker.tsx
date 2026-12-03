@@ -7,7 +7,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import {
   listBirdieAndClaireProductsInfiniteOptions,
@@ -26,7 +26,7 @@ import {
   Text,
 } from "@/design-system";
 import { SLOT_NAMES, type Product, type ProductSlot } from "@/features/outfits/outfit-items";
-import { canFetchNextPage } from "@/features/outfits/saved-outfits";
+import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 /** The spot being swapped, or null when the picker fills an empty slot. */
@@ -303,11 +303,7 @@ function SlotProducts({
     }),
   );
 
-  const loadMore = useCallback(() => {
-    if (canFetchNextPage({ isFetchingNextPage, isFetchNextPageError })) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   if (isPending) {
     return <ItemsLoading label={copy.loading} />;

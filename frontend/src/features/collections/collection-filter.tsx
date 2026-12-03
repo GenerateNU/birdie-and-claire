@@ -1,8 +1,6 @@
-import { useCallback } from "react";
-
 import { listCollectionsInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { ErrorState, FilterMenu } from "@/design-system";
-import { canFetchNextPage } from "@/features/outfits/saved-outfits";
+import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 type CollectionFilterProps = {
@@ -23,11 +21,7 @@ export function CollectionFilter({ collectionId, onCollectionIdChange }: Collect
     isFetchNextPageError,
   } = usePagination(listCollectionsInfiniteOptions());
 
-  const loadMore = useCallback(() => {
-    if (canFetchNextPage({ isFetchingNextPage, isFetchNextPageError })) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, isFetchingNextPage, isFetchNextPageError]);
+  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
 
   // Checked with data, so a failed background refetch keeps the filter usable.
   if (data === undefined && isError) {

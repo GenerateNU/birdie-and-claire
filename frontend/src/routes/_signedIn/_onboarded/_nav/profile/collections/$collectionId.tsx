@@ -109,6 +109,19 @@ function CollectionOutfits({ collectionId }: { collectionId: string }) {
     );
   }
 
+  // The collection loaded above, so this means it was deleted while the page was open.
+  if (outfits.status === "collection-not-found") {
+    return (
+      <EmptyState
+        title="Collection not found"
+        action={{
+          label: "Back to collections",
+          onClick: () => void navigate({ to: "/profile/collections" }),
+        }}
+      />
+    );
+  }
+
   if (outfits.status === "error") {
     return (
       <ErrorState message="Couldn't load this collection's outfits." onRetry={outfits.retry} />
@@ -128,9 +141,9 @@ function CollectionOutfits({ collectionId }: { collectionId: string }) {
           addTile={false}
         />
       )}
-      {outfits.loadMoreFailed && (
+      {outfits.loadMoreError && (
         <ErrorState
-          message="Couldn't load more outfits."
+          message={outfits.loadMoreError}
           onRetry={outfits.retryLoadMore}
           retryLabel="Retry"
         />
