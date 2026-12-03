@@ -36,12 +36,16 @@ components:
           type:
             - string
             - "null"
+        similar:
+          description: True when no product matched every word of q, so the items are instead the filter's products most similar to q in meaning, closest first, on one page with no next page
+          type: boolean
         total:
-          description: How many products match the filter, across every page
+          description: How many products match the filter, across every page. With similar, how many items there are
           format: int64
           type: integer
       required:
         - total
+        - similar
         - items
         - next_cursor
         - has_more
@@ -2107,7 +2111,7 @@ paths:
         - products
   /api/v1/products/birdie-and-claire:
     get:
-      description: Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page.
+      description: Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page. With q, a product matches when each word starts a word in its text; when none does, the response sets similar and lists one page of the filter's products most similar to q in meaning, closest first, with no next page.
       operationId: list-birdie-and-claire-products
       parameters:
         - description: Max items to return
@@ -2200,6 +2204,14 @@ paths:
           schema:
             description: Only products the authenticated user owns
             type: boolean
+        - description: Only products where each word, ignoring case, starts a word somewhere in the title, product type, secondary type and store tags taken together. Underscores and hyphens split words. When no product matches, similar is set and the items are the products most similar in meaning instead
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Only products where each word, ignoring case, starts a word somewhere in the title, product type, secondary type and store tags taken together. Underscores and hyphens split words. When no product matches, similar is set and the items are the products most similar in meaning instead
+            maxLength: 100
+            type: string
       responses:
         "200":
           content:
