@@ -113,7 +113,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
             </Text>
             <SaveAction outfit={outfit} viewer={viewer} />
           </header>
-          <PiecesSection products={outfit.products} />
+          <PiecesSection products={outfit.products} addAllToCartUrl={outfit.add_all_to_cart_url} />
         </section>
       </main>
     </SharedOutfitFrame>

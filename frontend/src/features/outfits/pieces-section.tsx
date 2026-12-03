@@ -20,14 +20,14 @@ const STORE_PRODUCT_URL = "https://birdieandclaire.com/products";
 // The Figma shows two pieces, then "+ N more".
 const COLLAPSED_PIECE_COUNT = 2;
 
-/** A shared outfit's pieces come without ownership or cart links, since its viewer may not be signed in. */
+/** A shared outfit's pieces come without ownership, since its viewer may not be signed in. */
 type OutfitPiece = ProductResponse &
   Partial<Pick<OutfitDetailProductResponse, "owned" | "cart_url">>;
 
 type PiecesSectionProps = {
   products: OutfitPiece[];
   /** Shopify cart link for every piece that can be bought, absent when none can. */
-  addAllToCartUrl?: string;
+  addAllToCartUrl: string | undefined;
 };
 
 type OutfitPieceRowProps = {
