@@ -100,7 +100,7 @@ jobs:
           scp -p "$RUNNER_TEMP/backend.env" deploy/app/docker-compose.yml "$DROPLET:/opt/birdie-and-claire/"
 
           # Old <sha> tags are not dangling, so `docker image prune` alone keeps
-          # every release's image forever -- that filled the shared disk on
+          # every release's image forever. That filled the shared disk on
           # 2026-10-26. This removes this project's release images by name
           # instead of with `prune -a`, which acts on every project's images.
           # Images any container uses are skipped by ID: when several tags share

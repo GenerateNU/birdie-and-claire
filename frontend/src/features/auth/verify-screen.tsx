@@ -14,7 +14,6 @@ const AUTH_OTP_LENGTH = 8;
 // Supabase's default minimum time between codes sent to one address; an earlier resend is refused.
 const RESEND_COUNTDOWN_SECONDS = 60;
 
-// The error codes Supabase answers with when a code was requested too soon after the last one.
 const RATE_LIMIT_CODES = ["over_email_send_rate_limit", "over_request_rate_limit"];
 
 const codeSchema = z.object({ code: z.string().length(AUTH_OTP_LENGTH, "Enter the full code.") });

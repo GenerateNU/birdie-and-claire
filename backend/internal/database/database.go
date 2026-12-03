@@ -11,7 +11,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// an unreachable database fails at startup rather than on the first query.
+// Open pings the database before returning, so an unreachable database fails at startup rather than on the first query.
 func Open(ctx context.Context, cfg config.DatabaseConfig) (*sql.DB, error) {
 	database, err := sql.Open("pgx", cfg.URL)
 	if err != nil {

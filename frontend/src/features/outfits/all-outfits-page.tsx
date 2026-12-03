@@ -100,7 +100,7 @@ function AllOutfits() {
   );
 }
 
-/** The All tab filtered to one collection, read from the same list as the collection's own page. */
+/** Reads the same list as the collection's own page. */
 function OutfitsInCollection({ collectionId }: { collectionId: string }) {
   const outfits = useCollectionOutfits(collectionId);
   const navigate = useNavigate();

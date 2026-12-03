@@ -4,7 +4,6 @@ import { z } from "zod";
 import { zCreateCollectionInputBody } from "@/api/generated/zod.gen";
 import { Form, Modal, TextArea, TextField } from "@/design-system";
 
-/** A collection's name as a form field: required once trimmed, within the API's limits. */
 export const collectionNameSchema = z
   .string()
   .trim()

@@ -16,7 +16,7 @@ type SavedOutfitsLayoutProps = {
   children: ReactNode;
 };
 
-/** The Saved Outfits heading and tab strip. Each tab is its own route, so a tab change navigates. */
+/** Each tab is its own route, so a tab change navigates. */
 export function SavedOutfitsLayout({ active, actions, children }: SavedOutfitsLayoutProps) {
   const navigate = useNavigate();
 

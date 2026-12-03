@@ -402,7 +402,6 @@ func provisionBucket(root string) error {
 		}
 	}
 
-	// Floci needs an explicit cors rule
 	const cors = `{"CORSRules":[{"AllowedOrigins":["http://localhost:5173"],` +
 		`"AllowedMethods":["PUT","GET"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"]}]}`
 	return command(root, "aws", "--endpoint-url", endpoint, "--region", region,

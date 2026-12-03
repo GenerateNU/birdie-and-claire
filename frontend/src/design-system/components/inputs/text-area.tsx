@@ -38,7 +38,6 @@ export function TextArea({
   const message = error ?? helper;
   const state = { disabled, invalid: Boolean(error) };
 
-  // Added to the caller's aria-describedby, not in place of it.
   let describedBy = textareaProps["aria-describedby"];
 
   if (message) {

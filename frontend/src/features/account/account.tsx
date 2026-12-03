@@ -51,8 +51,6 @@ export function accountStatusQuery(userId: string) {
   });
 }
 
-// The route each status belongs on. Typed against AccountStatus, so a new status won't compile
-// until it has a route.
 const statusRoutes = {
   none: "/create-account",
   "needs-preferences": "/onboarding",

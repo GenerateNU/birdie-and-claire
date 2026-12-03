@@ -143,7 +143,6 @@ func getOutfitByID(ctx context.Context, dbOrTx querier, id uuid.UUID, userID uui
 }
 
 func (r *outfitRepository) Update(ctx context.Context, id uuid.UUID, params models.UpdateOutfitParams, userID uuid.UUID) (models.Outfit, []models.ProductResponse, error) {
-	// One transaction, so a failure part-way leaves the outfit untouched.
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Outfit{}, nil, fmt.Errorf("update outfit %s: begin: %w", id, err)

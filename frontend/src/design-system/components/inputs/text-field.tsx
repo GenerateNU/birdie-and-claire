@@ -45,7 +45,6 @@ export function TextField({
   const state = { disabled, invalid: Boolean(error) };
   const iconClasses = disabled ? "shrink-0 text-disabled" : "shrink-0 text-primary";
 
-  // Added to the caller's aria-describedby, not in place of it.
   let describedBy = inputProps["aria-describedby"];
 
   if (message) {

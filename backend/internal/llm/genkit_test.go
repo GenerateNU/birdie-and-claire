@@ -342,7 +342,7 @@ func TestStreamRetriesBeforeTheFirstChunk(t *testing.T) {
 	}
 }
 
-// counting requests in flight at the stub proves overlap, not just speed
+// counting requests in flight at the stub proves the calls overlap, which timing alone cannot
 func TestConcurrentCallsOverlap(t *testing.T) {
 	const callers = 8
 	const delay = 300 * time.Millisecond

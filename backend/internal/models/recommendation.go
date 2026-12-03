@@ -18,8 +18,8 @@ type RecommendationDetail struct {
 }
 
 // TransformSchema points value at the RecommendationWeather, RecommendationSetting, RecommendationCondition, and RecommendationVibe schemas from
-// RegisterRecommendationEnums. The free-text branch keeps validation as it was: the controller
-// checks a value against its key's list.
+// RegisterRecommendationEnums. The plain string branch leaves validation to the controller, which checks a value
+// against its key's list.
 func (RecommendationDetail) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
 	s.Properties["value"].AnyOf = []*huma.Schema{
 		{Ref: "#/components/schemas/RecommendationWeather"},

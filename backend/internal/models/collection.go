@@ -26,7 +26,7 @@ type CollectionSummaryResponse struct {
 	ContainsOutfit *bool `json:"contains_outfit,omitempty" doc:"Whether the collection holds the outfit the request's outfit_id names. Left out when the request names no outfit."`
 }
 
-// CollectionOutfit is one outfit's link to a collection, which a page of the collection's outfits is cut from.
+// CollectionOutfit is one outfit's link to a collection. A page of the collection's outfits is built from these links.
 type CollectionOutfit struct {
 	OutfitID uuid.UUID
 	AddedAt  time.Time

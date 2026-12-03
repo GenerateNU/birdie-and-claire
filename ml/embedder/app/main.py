@@ -15,7 +15,7 @@ from app.schemas import (
 )
 
 MODEL_ID = "patrickjohncyh/fashion-clip"
-CLIP_MAX_TOKENS = 77  # limit for this model
+CLIP_MAX_TOKENS = 77
 
 container_image = (
     modal.Image.debian_slim(python_version="3.13")

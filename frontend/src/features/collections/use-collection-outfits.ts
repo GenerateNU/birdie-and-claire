@@ -20,7 +20,6 @@ type CollectionOutfitsFlow =
       outfits: OutfitResponse[];
       hasMore: boolean;
       loadMore: () => void;
-      /** The message for a failed request for another page, or null. */
       loadMoreError: string | null;
       retryLoadMore: () => void;
     };

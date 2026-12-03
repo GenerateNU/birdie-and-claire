@@ -122,7 +122,6 @@ func (p *fakeProducts) callsBySlot() map[models.ProductSlot]findSimilarCall {
 	return bySlot
 }
 
-// fakeUsers answers GetByID with user, or with err when it is set, and records the ID it was asked for.
 type fakeUsers struct {
 	repository.UserRepository
 	user models.User

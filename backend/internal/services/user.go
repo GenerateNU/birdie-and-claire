@@ -109,7 +109,7 @@ func (s *userService) ConfirmProfilePicture(ctx context.Context, key string) err
 	id := auth.UserID(ctx)
 
 	// The key comes from the client, so it must be one this user could have been
-	// handed — an object under their own upload prefix.
+	// handed: an object under their own upload prefix.
 	if !strings.HasPrefix(key, uploadPrefix(id)) {
 		return errs.ErrInvalidInput
 	}
@@ -131,8 +131,8 @@ func (s *userService) ConfirmProfilePicture(ctx context.Context, key string) err
 		return errs.ErrInvalidInput
 	}
 
-	// Point the profile at the validated object. The switch is a single DB write
-	// against an object that already exists, so nothing half-published can be served.
+	// Pointing the profile at the validated object is a single DB write against an
+	// object that already exists, so nothing half-published can be served.
 	if err := s.repo.User.SetProfilePictureKey(ctx, id, key); err != nil {
 		return err
 	}

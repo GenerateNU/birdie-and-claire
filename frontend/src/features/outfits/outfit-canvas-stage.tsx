@@ -181,8 +181,8 @@ export function CanvasStage({ controls, onClick, variant, children }: CanvasStag
         stage,
       )}
     >
-      {/* The canvas, centered. isolate keeps the garments' z-indexes inside it, so
-          controls drawn after it always land on top. */}
+      {/* isolate keeps the garments' z-indexes inside the canvas, so controls drawn after it
+          always land on top. */}
       <Box
         className={joinClasses("relative isolate", canvas)}
         style={{ aspectRatio: `${CANVAS_SIZE.width} / ${CANVAS_SIZE.height}`, ...canvasSize }}

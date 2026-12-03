@@ -88,8 +88,8 @@ func APIConfig(cfg *config.Configuration) huma.Config {
 
 	// DefaultConfig's only create hook installs huma's schema-link transformer,
 	// which adds a $schema field and a Link header to every response. The
-	// humafiber adapter reports the host without its port, so both came out
-	// pointing at the wrong URL. Dropping the hook drops the feature.
+	// humafiber adapter reports the host without its port, so both would point
+	// at the wrong URL. Dropping the hook drops the feature.
 	humaConfig.CreateHooks = nil
 
 	// The auth middleware guards /api/v1 by path, so mark the same routes in the

@@ -61,7 +61,6 @@ export function AutocompleteField({
         onItemHighlighted={(option) => {
           highlightedRef.current = option;
         }}
-        // With nothing to suggest, an open popup would be an empty box.
         open={open && options.length > 0}
         onOpenChange={setOpen}
         disabled={disabled}

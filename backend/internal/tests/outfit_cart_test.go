@@ -22,8 +22,7 @@ type cartTestVariant struct {
 	position  int
 }
 
-// insertCartProduct inserts a product with the given source and active flag and returns its id with its variants'
-// Shopify ids, in the order given.
+// insertCartProduct returns the variants' Shopify ids in the order given.
 func insertCartProduct(t *testing.T, db *sql.DB, source models.ProductSource, active bool, variants ...cartTestVariant) (uuid.UUID, []int64) {
 	t.Helper()
 

@@ -54,7 +54,7 @@ type PiecePickerProps = {
 };
 
 /** Picks the catalog pieces the shopper owns and saves the change. Pieces they already own start
- * selected, and unselecting one removes it. Onboarding and /pieces/add both use it. */
+ * selected, and unselecting one removes it. */
 export function PiecePicker({ onSaved }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
@@ -86,7 +86,6 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
   const saveMutation = useMutation({
     ...updateCurrentUserPiecesMutation(),
     mutationKey: saveOwnedPiecesMutationKey,
-    // The owned list and the catalog's owned marks both change.
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: listCurrentUserPiecesInfiniteQueryKey() }),
