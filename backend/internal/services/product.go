@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	// similarProductsLimit is how many similar products a search returns: one page of the pickers' grid.
 	similarProductsLimit = 24
 	// searchEmbedTimeout keeps a search from waiting on the embedder's cold start, which can take a minute. The pickers
 	// search as the user types, so a quick empty answer beats a late one.
