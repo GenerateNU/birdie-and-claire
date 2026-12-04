@@ -536,6 +536,95 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	}
 }
 
+func insertTypedCatalogTop(t *testing.T, db *sql.DB, secondaryType *string, createdAt time.Time) uuid.UUID {
+	t.Helper()
+
+	var id uuid.UUID
+	err := db.QueryRowContext(context.Background(), `
+		INSERT INTO products (shopify_id, handle, title, slot, source, secondary_type, created_at)
+		VALUES ($1, 'test-product', 'Test product', 'top', 'birdie_and_claire', $2, $3)
+		RETURNING id
+	`, rand.Int64(), secondaryType, createdAt).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+	t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM products WHERE id = $1`, id) })
+	return id
+}
+
+// The test products sit far in the future, so each filter's first page starts with them.
+func TestBirdieAndClaireProductsListBySecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	userID := insertTestUser(t, db)
+	ctx := auth.WithUserID(context.Background(), userID)
+	future := time.Now().AddDate(100, 0, 0)
+
+	jacket := insertTypedCatalogTop(t, db, new("jacket"), future.Add(5*time.Hour))
+	coat := insertTypedCatalogTop(t, db, new("coat"), future.Add(4*time.Hour))
+	sweater := insertTypedCatalogTop(t, db, new("sweater"), future.Add(3*time.Hour))
+	plainTop := insertTypedCatalogTop(t, db, new(""), future.Add(2*time.Hour))
+	unlabeled := insertTypedCatalogTop(t, db, nil, future.Add(time.Hour))
+	service := services.NewProductService(repository.New(db))
+	tops := []models.ProductSlot{models.SlotTop}
+	jacketTypes := []models.TopSecondaryType{"blazer", "jacket", "coat", "poncho"}
+
+	tests := []struct {
+		name   string
+		filter models.SecondaryTypeFilter
+		want   []uuid.UUID
+	}{
+		{name: "jacket card", filter: models.SecondaryTypeFilter{SecondaryTypes: jacketTypes}, want: []uuid.UUID{jacket, coat}},
+		// a plain top ('') and one not labeled yet (NULL) both stay on the Top card
+		{name: "top card", filter: models.SecondaryTypeFilter{ExcludeSecondaryTypes: jacketTypes}, want: []uuid.UUID{sweater, plainTop, unlabeled}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			filter := models.BirdieAndClaireProductFilter{Slots: tops, SecondaryTypeFilter: test.filter}
+			page, err := service.ListBirdieAndClaireProducts(ctx, filter, cursorParams(t, len(test.want), ""))
+			if err != nil {
+				t.Fatalf("list: %v", err)
+			}
+			got := make([]uuid.UUID, 0, len(page.Items))
+			for _, item := range page.Items {
+				got = append(got, item.ID)
+			}
+			if !slices.Equal(got, test.want) {
+				t.Fatalf("tops = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
+func TestListBirdieAndClaireProductsValidatesSecondaryTypes(t *testing.T) {
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-catalog-probe",
+		Method:      http.MethodGet,
+		Path:        "/probe",
+	}, func(_ context.Context, _ *controllers.ListBirdieAndClaireProductsInput) (*struct{}, error) {
+		return nil, nil
+	})
+
+	tests := []struct {
+		name       string
+		query      string
+		wantStatus int
+	}{
+		{name: "every top type", query: "?slot=top&secondary_type=cardigan&secondary_type=sweater&secondary_type=vest&secondary_type=blazer&secondary_type=jacket&secondary_type=coat&secondary_type=poncho", wantStatus: http.StatusNoContent},
+		{name: "excluded types", query: "?slot=top&exclude_secondary_type=jacket&exclude_secondary_type=coat", wantStatus: http.StatusNoContent},
+		{name: "unknown type", query: "?slot=top&secondary_type=hoodie", wantStatus: http.StatusUnprocessableEntity},
+		{name: "another slot's type", query: "?slot=top&exclude_secondary_type=hat", wantStatus: http.StatusUnprocessableEntity},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := api.Get("/probe" + test.query)
+			if response.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d: %s", response.Code, test.wantStatus, response.Body)
+			}
+		})
+	}
+}
+
 func ownedProductIDs(t *testing.T, db *sql.DB, userID uuid.UUID) []uuid.UUID {
 	t.Helper()
 

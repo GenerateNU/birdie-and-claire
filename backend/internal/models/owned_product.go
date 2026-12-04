@@ -19,6 +19,13 @@ type ProductTypeFilter struct {
 	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in."`
 }
 
+// SecondaryTypeFilter splits the top slot into the editor's Jacket and Top cards. The catalog list and slot
+// suggestions both take it as query params, so a card means the same on each. An empty list filters nothing.
+type SecondaryTypeFilter struct {
+	SecondaryTypes        []TopSecondaryType `query:"secondary_type,explode" nullable:"false" doc:"Only products with one of these secondary types; repeat the parameter for more than one"`
+	ExcludeSecondaryTypes []TopSecondaryType `query:"exclude_secondary_type,explode" nullable:"false" doc:"Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in."`
+}
+
 // OwnedProductFilter picks the owned products a pieces list returns. Unlike a catalog list, no Slots means every slot.
 type OwnedProductFilter struct {
 	Slots []ProductSlot
@@ -35,6 +42,7 @@ type BirdieAndClaireProductResponse struct {
 type BirdieAndClaireProductFilter struct {
 	Slots []ProductSlot
 	ProductTypeFilter
+	SecondaryTypeFilter
 	OwnedOnly bool
 }
 

@@ -64,7 +64,8 @@ type FindSimilarParams struct {
 	// SameSecondaryTypeAs keeps only the products with this product's secondary type, when it has been labeled. Nil
 	// keeps every secondary type.
 	SameSecondaryTypeAs *uuid.UUID
-	Limit               int
+	models.SecondaryTypeFilter
+	Limit int
 }
 
 // ScoredProduct is a FindSimilar result. A lower score is a better match.
@@ -207,6 +208,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 				-- '' matches '' and unlabeled candidates drop out
 				AND ($10::uuid IS NULL OR p.secondary_type IS NOT DISTINCT FROM
 					COALESCE((SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10), p.secondary_type))
+				AND `+secondaryTypeConditions("$11", "$12")+`
 			ORDER BY score, p.id
 			LIMIT $6
 		)
@@ -222,7 +224,8 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 		) first_image ON true
 		ORDER BY r.score, r.id
 	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
-		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs)
+		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs, params.SecondaryTypes,
+		params.ExcludeSecondaryTypes)
 	if err != nil {
 		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
 	}
@@ -386,7 +389,8 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 
 func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error) {
 	rowSource := func(sourceParams []string) string {
-		slots, productType, excludeProductType, ownedOnly := sourceParams[0], sourceParams[1], sourceParams[2], sourceParams[3]
+		slots, productType, excludeProductType := sourceParams[0], sourceParams[1], sourceParams[2]
+		secondaryTypes, excludeSecondaryTypes, ownedOnly := sourceParams[3], sourceParams[4], sourceParams[5]
 		return `
 			SELECT p.id, p.created_at AS sorted_at
 			FROM products p
@@ -394,11 +398,13 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 				AND p.active
 				AND p.slot::text = ANY(` + slots + `::text[])
 				AND ` + productTypeConditions(productType, excludeProductType) + `
+				AND ` + secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes) + `
 				AND (NOT ` + ownedOnly + `::bool
 					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
 		`
 	}
-	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.OwnedOnly}
+	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
+		filter.ExcludeSecondaryTypes, filter.OwnedOnly}
 
 	page, err := listProductPage(ctx, r.db, rowSource, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
 		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
@@ -423,6 +429,15 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 func productTypeConditions(productType, excludeProductType string) string {
 	return `(` + productType + `::text = '' OR p.product_type = ` + productType + `::text)
 		AND (` + excludeProductType + `::text = '' OR p.product_type IS DISTINCT FROM ` + excludeProductType + `::text)`
+}
+
+// secondaryTypeConditions is the SQL for a models.SecondaryTypeFilter on products p, given its two placeholders, so the
+// catalog list and slot suggestions apply a card's rule the same way. A nil list arrives as NULL, which would drop
+// every row, so each list is coalesced. secondary_type is NULL before labeling and an empty string for a plain top,
+// and the exclude side coalesces it so both stay in.
+func secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes string) string {
+	return `(COALESCE(cardinality(` + secondaryTypes + `::text[]), 0) = 0 OR p.secondary_type = ANY(` + secondaryTypes + `::text[]))
+		AND COALESCE(p.secondary_type, '') <> ALL(COALESCE(` + excludeSecondaryTypes + `::text[], '{}'))`
 }
 
 // productRowSource selects a product list's rows as (id, sorted_at). It may use $1, the user's ID, and gets one

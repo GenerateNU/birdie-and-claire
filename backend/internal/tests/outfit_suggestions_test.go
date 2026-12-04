@@ -105,6 +105,11 @@ func TestSuggestOutfitItemsTakesExactlyOneOfProductIDAndSlot(t *testing.T) {
 		{name: "neither", query: "", want: http.StatusUnprocessableEntity},
 		{name: "both", query: "?slot=shoe&product_id=" + productIDLower, want: http.StatusUnprocessableEntity},
 		{name: "unknown slot", query: "?slot=hat", want: http.StatusUnprocessableEntity},
+		{name: "slot with secondary types", query: "?slot=top&secondary_type=jacket&secondary_type=coat", want: http.StatusOK},
+		{name: "slot with excluded secondary types", query: "?slot=top&exclude_secondary_type=jacket", want: http.StatusOK},
+		{name: "unknown secondary type", query: "?slot=top&secondary_type=hat", want: http.StatusUnprocessableEntity},
+		{name: "unknown excluded secondary type", query: "?slot=top&exclude_secondary_type=hoodie", want: http.StatusUnprocessableEntity},
+		{name: "product id with secondary type", query: "?product_id=" + productIDLower + "&secondary_type=jacket", want: http.StatusUnprocessableEntity},
 	}
 
 	for _, test := range tests {
@@ -346,7 +351,7 @@ func TestSuggestForSlotRanksByTheWholeOutfit(t *testing.T) {
 	outfitID, ownerID := insertSuggestionOutfit(t, db, top, bottom)
 	ownIDs := []uuid.UUID{top, bottom, likeBoth, likeBottom, likeTop, otherSlot}
 
-	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 30)
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SuggestForSlotParams{Slot: models.SlotShoe, Limit: 30})
 	if err != nil {
 		t.Fatalf("SuggestForSlot: %v", err)
 	}
@@ -364,7 +369,7 @@ func TestSuggestForSlotLeavesOutTheOutfitsPieces(t *testing.T) {
 	otherShoe := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.1)})
 	outfitID, ownerID := insertSuggestionOutfit(t, db, top, savedShoe)
 
-	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 30)
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SuggestForSlotParams{Slot: models.SlotShoe, Limit: 30})
 	if err != nil {
 		t.Fatalf("SuggestForSlot: %v", err)
 	}
@@ -381,7 +386,7 @@ func TestSuggestForSlotWithoutEmbeddingsReturnsEmptyList(t *testing.T) {
 	insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.1)})
 	outfitID, ownerID := insertSuggestionOutfit(t, db, noEmbedding)
 
-	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SlotShoe, 12)
+	got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SuggestForSlotParams{Slot: models.SlotShoe, Limit: 12})
 	if err != nil {
 		t.Fatalf("SuggestForSlot: %v", err)
 	}
@@ -400,6 +405,43 @@ func TestSuggestForSlotNonOwnerReturnsNotFound(t *testing.T) {
 	outfitID, _ := insertSuggestionOutfit(t, db, top)
 	strangerID := insertTestUser(t, db)
 
-	_, err := service.SuggestForSlot(auth.WithUserID(context.Background(), strangerID), outfitID, models.SlotShoe, 12)
+	_, err := service.SuggestForSlot(auth.WithUserID(context.Background(), strangerID), outfitID, models.SuggestForSlotParams{Slot: models.SlotShoe, Limit: 12})
 	wantNotFound(t, err)
+}
+
+func TestSuggestForSlotFiltersBySecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	service := newSuggestionService(db)
+	shoe := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0)})
+	jacket := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("jacket"), embedding: productEmbedding(0.01)})
+	coat := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("coat"), embedding: productEmbedding(0.02)})
+	cardigan := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new("cardigan"), embedding: productEmbedding(0.03)})
+	plainTop := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, secondaryType: new(""), embedding: productEmbedding(0.04)})
+	unlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.05)})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, shoe)
+	ownIDs := []uuid.UUID{shoe, jacket, coat, cardigan, plainTop, unlabeled}
+	jacketTypes := []models.TopSecondaryType{"blazer", "jacket", "coat", "poncho"}
+
+	tests := []struct {
+		name   string
+		filter models.SecondaryTypeFilter
+		want   []uuid.UUID
+	}{
+		{name: "no filter", want: []uuid.UUID{jacket, coat, cardigan, plainTop, unlabeled}},
+		{name: "jacket card", filter: models.SecondaryTypeFilter{SecondaryTypes: jacketTypes}, want: []uuid.UUID{jacket, coat}},
+		// a plain top ('') and one not labeled yet (NULL) both stay on the Top card
+		{name: "top card", filter: models.SecondaryTypeFilter{ExcludeSecondaryTypes: jacketTypes}, want: []uuid.UUID{cardigan, plainTop, unlabeled}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			params := models.SuggestForSlotParams{Slot: models.SlotTop, SecondaryTypeFilter: test.filter, Limit: 30}
+			got, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, params)
+			if err != nil {
+				t.Fatalf("SuggestForSlot: %v", err)
+			}
+			if ids := suggestedIDs(got, ownIDs); !slices.Equal(ids, test.want) {
+				t.Fatalf("top suggestions = %v, want %v", ids, test.want)
+			}
+		})
+	}
 }

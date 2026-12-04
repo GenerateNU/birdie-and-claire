@@ -37,6 +37,7 @@ type ListBirdieAndClaireProductsInput struct {
 	pagination.CursorParams
 	Slots []models.ProductSlot `query:"slot,explode" required:"true" nullable:"false" minItems:"1" doc:"Slots to list; repeat the parameter for more than one"`
 	models.ProductTypeFilter
+	models.SecondaryTypeFilter
 	OwnedOnly bool `query:"owned_only" doc:"Only products the authenticated user owns"`
 }
 
@@ -46,9 +47,10 @@ type ListBirdieAndClaireProductsOutput struct {
 
 func (c *ProductController) ListBirdieAndClaireProducts(ctx context.Context, input *ListBirdieAndClaireProductsInput) (*ListBirdieAndClaireProductsOutput, error) {
 	filter := models.BirdieAndClaireProductFilter{
-		Slots:             input.Slots,
-		ProductTypeFilter: input.ProductTypeFilter,
-		OwnedOnly:         input.OwnedOnly,
+		Slots:               input.Slots,
+		ProductTypeFilter:   input.ProductTypeFilter,
+		SecondaryTypeFilter: input.SecondaryTypeFilter,
+		OwnedOnly:           input.OwnedOnly,
 	}
 	page, err := c.service.ListBirdieAndClaireProducts(ctx, filter, input.CursorParams)
 	if err != nil {

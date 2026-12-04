@@ -1926,12 +1926,12 @@ paths:
             type:
               - array
               - "null"
-        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot; sending either with product_id returns 422
           explode: false
           in: query
           name: slot
           schema:
-            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot
+            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot; sending either with product_id returns 422
             enum:
               - top
               - one_piece
@@ -1939,6 +1939,40 @@ paths:
               - shoe
               - accessory
             type: string
+        - description: Only products with one of these secondary types; repeat the parameter for more than one
+          explode: true
+          in: query
+          name: secondary_type
+          schema:
+            description: Only products with one of these secondary types; repeat the parameter for more than one
+            items:
+              enum:
+                - cardigan
+                - sweater
+                - vest
+                - blazer
+                - jacket
+                - coat
+                - poncho
+              type: string
+            type: array
+        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+          explode: true
+          in: query
+          name: exclude_secondary_type
+          schema:
+            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+            items:
+              enum:
+                - cardigan
+                - sweater
+                - vest
+                - blazer
+                - jacket
+                - coat
+                - poncho
+              type: string
+            type: array
         - description: Most products to return for each product, or for the slot
           explode: false
           in: query
@@ -2063,6 +2097,40 @@ paths:
           schema:
             description: Leave out products of this product type. Products with no type stay in.
             type: string
+        - description: Only products with one of these secondary types; repeat the parameter for more than one
+          explode: true
+          in: query
+          name: secondary_type
+          schema:
+            description: Only products with one of these secondary types; repeat the parameter for more than one
+            items:
+              enum:
+                - cardigan
+                - sweater
+                - vest
+                - blazer
+                - jacket
+                - coat
+                - poncho
+              type: string
+            type: array
+        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+          explode: true
+          in: query
+          name: exclude_secondary_type
+          schema:
+            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+            items:
+              enum:
+                - cardigan
+                - sweater
+                - vest
+                - blazer
+                - jacket
+                - coat
+                - poncho
+              type: string
+            type: array
         - description: Only products the authenticated user owns
           explode: false
           in: query

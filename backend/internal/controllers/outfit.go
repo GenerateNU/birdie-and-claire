@@ -207,8 +207,9 @@ func (c *OutfitController) List(ctx context.Context, input *ListOutfitsInput) (*
 type SuggestOutfitItemsInput struct {
 	OutfitIDInput
 	ProductIDs []uuid.UUID        `query:"product_id,explode" maxItems:"10" doc:"Catalog products to find similar products for; repeat the parameter, up to 10 times. Set exactly one of product_id and slot"`
-	Slot       models.ProductSlot `query:"slot" doc:"A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot"`
-	Limit      int                `query:"limit" default:"12" minimum:"1" maximum:"30" doc:"Most products to return for each product, or for the slot"`
+	Slot       models.ProductSlot `query:"slot" doc:"A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot; sending either with product_id returns 422"`
+	models.SecondaryTypeFilter
+	Limit int `query:"limit" default:"12" minimum:"1" maximum:"30" doc:"Most products to return for each product, or for the slot"`
 }
 
 var _ huma.Resolver = (*SuggestOutfitItemsInput)(nil)
@@ -218,6 +219,11 @@ func (input *SuggestOutfitItemsInput) Resolve(huma.Context) []error {
 	hasSlot := input.Slot != ""
 	if hasProductIDs && hasSlot || !hasProductIDs && !hasSlot {
 		return []error{&huma.ErrorDetail{Message: "set exactly one of product_id and slot", Location: "query"}}
+	}
+	// a swap keeps the anchor's own secondary type, so a type filter there would contradict it
+	hasTypeFilter := len(input.SecondaryTypes) > 0 || len(input.ExcludeSecondaryTypes) > 0
+	if hasProductIDs && hasTypeFilter {
+		return []error{&huma.ErrorDetail{Message: "secondary_type and exclude_secondary_type need slot", Location: "query"}}
 	}
 	if err := checkDuplicateProductIDs(input.ProductIDs); err != nil {
 		return []error{err}
@@ -238,7 +244,8 @@ func (c *OutfitController) SuggestItems(ctx context.Context, input *SuggestOutfi
 	}
 	var err error
 	if input.Slot != "" {
-		response.SlotSuggestions, err = c.service.SuggestForSlot(ctx, input.ID, input.Slot, input.Limit)
+		params := models.SuggestForSlotParams{Slot: input.Slot, SecondaryTypeFilter: input.SecondaryTypeFilter, Limit: input.Limit}
+		response.SlotSuggestions, err = c.service.SuggestForSlot(ctx, input.ID, params)
 	} else {
 		response.Suggestions, err = c.service.Suggest(ctx, input.ID, input.ProductIDs, input.Limit)
 	}
