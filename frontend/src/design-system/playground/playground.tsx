@@ -1805,7 +1805,6 @@ function CollectionCardExamples() {
           type="collection"
           title="Workday"
           count="5 outfits"
-          description="Everything I rotate through for the office"
           images={[samplePhoto, samplePhoto, samplePhoto]}
           menu={sampleMenu}
           onOpen={() => {}}
@@ -1825,7 +1824,7 @@ function CollectionCardExamples() {
           onOpen={() => {}}
         />
       </Box>
-      <Label>with description · no images or menu · one image</Label>
+      <Label>default · no images or menu · one image</Label>
     </Box>
   );
 }
