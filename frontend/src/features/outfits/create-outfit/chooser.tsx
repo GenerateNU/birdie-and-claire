@@ -23,8 +23,8 @@ const startOptions: StartOption[] = [
     to: "/create-outfit/build",
   },
   {
-    label: "From a base",
-    subtitle: "Start from one of your saved pieces, or one of our bases",
+    label: "Create from saved outfit",
+    subtitle: "Start from one of your saved outfits",
     src: fromABase,
     fit: "contain",
     to: "/create-outfit/base",
@@ -55,7 +55,7 @@ export function CreateOutfitChooser() {
         <Box className="flex flex-col items-center gap-xs text-center">
           <Text variant="heading-l">How do you want to style it?</Text>
           <Text variant="body-l" className="text-secondary">
-            Build from scratch, describe an occasion, or start from a template
+            Build from scratch, describe an occasion, or start from a saved outfit
           </Text>
         </Box>
         {/* 54px between cards, from Figma. */}

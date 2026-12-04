@@ -36,6 +36,7 @@ export const includeOnePiecesLabel = "Include dresses and jumpsuits";
 type Question = {
   readonly name: string;
   readonly prompt: string;
+  readonly subtitle?: string;
   readonly options: readonly {
     readonly value: PreferenceValue;
     readonly label: string;
@@ -64,16 +65,18 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
   },
   neckline: {
     name: "Neckline",
-    prompt: "What neckline do you prefer?",
+    prompt: "Pick the necklines you love",
+    subtitle: "Which necklines make you feel most like yourself?",
     options: [
-      { value: "modest", image: modestImage, label: "Modest" },
       { value: "high", image: highImage, label: "High" },
+      { value: "modest", image: modestImage, label: "Modest" },
       { value: "low", image: lowImage, label: "Low" },
     ],
   },
   bottoms: {
     name: "Bottoms",
-    prompt: "What bottoms do you prefer?",
+    prompt: "Now for the bottom half",
+    subtitle: "Which bottoms live in your closet rotation?",
     options: [
       { value: "pants", image: pantsImage, label: "Pants" },
       { value: "skirt", image: skirtImage, label: "Skirt" },
@@ -82,7 +85,8 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
   },
   shoes: {
     name: "Shoes",
-    prompt: "What shoes do you prefer?",
+    prompt: "Last stop, your feet!",
+    subtitle: "What are you happiest walking in?",
     options: [
       { value: "sneakers", image: sneakersImage, label: "Sneakers" },
       { value: "boots", image: bootsImage, label: "Boots" },
