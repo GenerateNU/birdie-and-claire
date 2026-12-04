@@ -37,7 +37,6 @@ const introSteps = [
   "welcome",
   "owns-pieces",
   "add-method",
-  "shop-login",
   "pick-pieces",
   "explore-style",
 ] as const;
@@ -68,7 +67,6 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
       return null;
     case "add-method":
       return "owns-pieces";
-    case "shop-login":
     case "pick-pieces":
       return "add-method";
   }
@@ -164,16 +162,10 @@ function OnboardingSteps() {
                 label: "Add owned items manually",
                 subtitle: "Bring me to the Birdie & Claire catalog",
               },
-              {
-                value: "shop-login",
-                label: "Connect with Shop",
-                subtitle: "Sync owned items from your Shop account",
-              },
             ]}
             onSelect={setStep}
           />
         )}
-        {step === "shop-login" && <Text variant="display">Log in with Shop</Text>}
         <Modal
           open={step === "pick-pieces"}
           // Ignored mid-save rather than passing dismissible={!savingPieces}: Modal swaps Dialog for
@@ -184,6 +176,7 @@ function OnboardingSteps() {
             }
           }}
           title="Add Items"
+          subtitle="You can always add more items in settings later!"
           actions={[]}
           dismissible
           size="lg"
