@@ -2,8 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { zProductResponse } from "@/api/generated/zod.gen";
 import {
+  cardFilter,
+  cardFor,
+  JACKET_TYPES,
   OVERLAY_DRESS_TYPES,
   placeOnCanvas,
+  SLOT_NAMES,
+  SLOT_ORDER,
   TOP_DEPTHS,
   type Product,
 } from "@/features/outfits/outfit-items";
@@ -157,5 +162,39 @@ describe("secondary types", () => {
     expect(sorted.toSorted()).toEqual(
       zProductResponse.shape.secondary_type.unwrap().options.toSorted(),
     );
+  });
+});
+
+describe("cards", () => {
+  test("JACKET_TYPES is every top that draws at depth 2 or more", () => {
+    const outerwear = Object.entries(TOP_DEPTHS)
+      .filter(([, depth]) => (depth ?? 0) >= 2)
+      .map(([type]) => type);
+
+    expect([...JACKET_TYPES].toSorted()).toEqual(outerwear.toSorted());
+  });
+
+  test("SLOT_ORDER shows every card once", () => {
+    expect(SLOT_ORDER.toSorted()).toEqual(Object.keys(SLOT_NAMES).toSorted());
+  });
+
+  test("a jacket type goes on the Jacket card and every other top on the Top card", () => {
+    expect(cardFor(jacket)).toBe("jacket");
+    expect(cardFor(coat)).toBe("jacket");
+    expect(cardFor(blazer)).toBe("jacket");
+    expect(cardFor(product("poncho", "top", "poncho"))).toBe("jacket");
+    expect(cardFor(cardigan)).toBe("top");
+    expect(cardFor(product("sweater", "top", "sweater"))).toBe("top");
+    expect(cardFor(product("vest", "top", "vest"))).toBe("top");
+    expect(cardFor(shirt)).toBe("top");
+    expect(cardFor(dress)).toBe("one_piece");
+  });
+
+  test("the Jacket and Top pickers split the top slot by JACKET_TYPES", () => {
+    const jacketTypes = [...JACKET_TYPES];
+
+    expect(cardFilter("jacket")).toEqual({ slot: "top", secondary_type: jacketTypes });
+    expect(cardFilter("top")).toEqual({ slot: "top", exclude_secondary_type: jacketTypes });
+    expect(cardFilter("shoe")).toEqual({ slot: "shoe" });
   });
 });

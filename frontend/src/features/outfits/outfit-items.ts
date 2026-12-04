@@ -41,6 +41,16 @@ export const TOP_DEPTHS: Partial<Record<SecondaryType, 1 | 2 | 3>> = {
   coat: 3,
 };
 
+type JacketType = Extract<SecondaryType, "blazer" | "jacket" | "coat" | "poncho">;
+
+/** Tops worn as outerwear, which go on the Jacket card. Every other top goes on the Top card. */
+export const JACKET_TYPES: ReadonlySet<JacketType> = new Set<JacketType>([
+  "blazer",
+  "jacket",
+  "coat",
+  "poncho",
+]);
+
 /** One-pieces worn over a top, so adding one keeps every top. */
 export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new Set([
   "pinafore",
@@ -48,15 +58,56 @@ export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new S
   "overalls",
 ]);
 
-/** The editor's slot cards, in the order they show. */
-export const SLOT_ORDER: ProductSlot[] = ["top", "one_piece", "bottom", "shoe", "accessory"];
+/** A card in the editor's slot panel. The database has no jacket slot: a jacket is a top with a jacket type. */
+export type OutfitCard = ProductSlot | "jacket";
 
-export const SLOT_NAMES: Record<ProductSlot, { title: string; plural: string }> = {
+export function cardFor(product: Product): OutfitCard {
+  // Widened so a type outside the set, or null, can be looked up.
+  const jacketTypes: ReadonlySet<Product["secondary_type"]> = JACKET_TYPES;
+
+  return product.slot === "top" && jacketTypes.has(product.secondary_type)
+    ? "jacket"
+    : product.slot;
+}
+
+/** The slot and secondary type filter a card's picker asks the API for. */
+type CardFilter = {
+  slot: ProductSlot;
+  secondary_type?: JacketType[];
+  exclude_secondary_type?: JacketType[];
+};
+
+export function cardFilter(card: OutfitCard): CardFilter {
+  switch (card) {
+    case "jacket":
+      return { slot: "top", secondary_type: [...JACKET_TYPES] };
+
+    // Excludes jackets rather than asking for untyped tops, so sweaters and unlabeled tops stay in.
+    case "top":
+      return { slot: "top", exclude_secondary_type: [...JACKET_TYPES] };
+
+    default:
+      return { slot: card };
+  }
+}
+
+/** The editor's slot cards, in the Figma's two-column order. */
+export const SLOT_ORDER: OutfitCard[] = [
+  "jacket",
+  "top",
+  "bottom",
+  "shoe",
+  "accessory",
+  "one_piece",
+];
+
+export const SLOT_NAMES: Record<OutfitCard, { title: string; plural: string }> = {
+  jacket: { title: "Jacket", plural: "jackets" },
   top: { title: "Top", plural: "tops" },
-  one_piece: { title: "One-piece", plural: "one-pieces" },
   bottom: { title: "Bottoms", plural: "bottoms" },
   shoe: { title: "Shoes", plural: "shoes" },
   accessory: { title: "Accessory", plural: "accessories" },
+  one_piece: { title: "Dress", plural: "dresses" },
 };
 
 // Measured from silhouette.png as drawn on the canvas: centered on x 466, head y 46-150 and about
