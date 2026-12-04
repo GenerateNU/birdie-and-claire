@@ -50,8 +50,8 @@ type BirdieAndClaireProductFilter struct {
 	ProductTypeFilter
 	SecondaryTypeFilter
 	OwnedOnly bool
-	// SearchWords keeps only the products where each word, ignoring case, starts a word somewhere in the title, product
-	// type, secondary type and store tags taken together. None keeps every product.
+	// SearchWords keeps only the products where every word, ignoring case, starts a word in the title, product type,
+	// secondary type or Shopify tags. The words may match different fields. None keeps every product.
 	SearchWords []string
 }
 
