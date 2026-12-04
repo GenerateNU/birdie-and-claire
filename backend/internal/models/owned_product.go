@@ -2,8 +2,8 @@ package models
 
 import (
 	"strings"
-
 	"time"
+	"unicode"
 
 	"birdie-and-claire/internal/utils/pagination"
 )
@@ -50,18 +50,14 @@ type BirdieAndClaireProductFilter struct {
 	ProductTypeFilter
 	SecondaryTypeFilter
 	OwnedOnly bool
-	// SearchWords keeps only the products where every word, ignoring case, starts a word in the title, product type,
-	// secondary type or Shopify tags. The words may match different fields. None keeps every product.
+	// SearchWords keeps products where every word starts a word in the title, types or Shopify tags. None keeps all.
 	SearchWords []string
 }
 
-// searchWordBreaks are what SplitSearchWords splits on besides whitespace. The catalog's text match turns the same
-// characters into spaces, so "slip_dress" and "mock-neck" hold the words "dress" and "neck".
-var searchWordBreaks = strings.NewReplacer("_", " ", "-", " ")
-
-// SplitSearchWords splits a search into the words BirdieAndClaireProductFilter.SearchWords matches, nil for a blank one.
+// SplitSearchWords splits a search on whitespace, underscores and hyphens, the same breaks the catalog's text match
+// uses.
 func SplitSearchWords(search string) []string {
-	return strings.Fields(searchWordBreaks.Replace(search))
+	return strings.FieldsFunc(search, func(r rune) bool { return unicode.IsSpace(r) || r == '_' || r == '-' })
 }
 
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.

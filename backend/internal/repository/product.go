@@ -492,8 +492,7 @@ func birdieAndClaireRowSource(filter models.BirdieAndClaireProductFilter) (produ
 				AND ` + secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes) + `
 				AND (NOT ` + ownedOnly + `::bool
 					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
-				-- every word's pattern has to match the product's text, where concat_ws skips NULL fields and the leading
-				-- space lets a pattern match the first word; the breaks are models.SplitSearchWords'
+				-- every word must match; the leading space lets the first word match, '_-' mirror models.SplitSearchWords
 				AND NOT EXISTS (
 					SELECT 1 FROM unnest(` + wordPatterns + `::text[]) pattern
 					WHERE translate(' ' || concat_ws(' ', p.title, p.product_type, p.secondary_type, array_to_string(p.tags, ' ')), '_-', '  ')
@@ -505,11 +504,10 @@ func birdieAndClaireRowSource(filter models.BirdieAndClaireProductFilter) (produ
 		filter.ExcludeSecondaryTypes, filter.OwnedOnly, wordPatterns(filter.SearchWords)}
 }
 
-// likeEscaper escapes ILIKE's wildcards and its escape character, so a searched word only matches itself.
+// likeEscaper escapes ILIKE's wildcards, so a word only matches itself.
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// wordPatterns turns each word into an ILIKE pattern that matches a text with a word starting with it, given a text
-// that starts with a space.
+// wordPatterns turns each word into an ILIKE pattern for a word starting with it.
 func wordPatterns(words []string) []string {
 	patterns := make([]string, 0, len(words))
 	for _, word := range words {
