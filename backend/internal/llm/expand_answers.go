@@ -118,7 +118,7 @@ func normalizeExpandedAnswers(answers ExpandedAnswers, includeOnePieces bool) (E
 	return normalized, nil
 }
 
-// FindSimilar lowercases the stored tags, and a nil result would serialize as null, which the response schema does not allow
+// lowercaseTags lowercases every tag and never returns nil, so an empty list stays an empty JSON array and not null
 func lowercaseTags(tags []string) []string {
 	lowered := make([]string, 0, len(tags))
 	for _, tag := range tags {

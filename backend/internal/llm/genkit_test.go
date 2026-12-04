@@ -1017,8 +1017,9 @@ func TestExpandAnswersGivesUpAfterTwoAnswersOverTheLimits(t *testing.T) {
 	}
 	elevenTags := "[" + strings.Join(tags, ",") + "]"
 	tests := map[string]string{
-		"overlong phrase": strings.Replace(expandedAnswer, `"straw hat"`, fmt.Sprintf("%q", strings.Repeat("é", maxPhraseLength+1)), 1),
-		"too many tags":   fmt.Sprintf(`{"slots":{"top":"a","bottom":"b","one_piece":"e","accessory":"c","shoe":"d"},"exclude_tags":%s,"nice_tags":[]}`, elevenTags),
+		"overlong phrase":       strings.Replace(expandedAnswer, `"straw hat"`, fmt.Sprintf("%q", strings.Repeat("é", maxPhraseLength+1)), 1),
+		"too many exclude tags": fmt.Sprintf(`{"slots":{"top":"a","bottom":"b","one_piece":"e","accessory":"c","shoe":"d"},"exclude_tags":%s,"nice_tags":[]}`, elevenTags),
+		"too many nice tags":    fmt.Sprintf(`{"slots":{"top":"a","bottom":"b","one_piece":"e","accessory":"c","shoe":"d"},"exclude_tags":[],"nice_tags":%s}`, elevenTags),
 	}
 
 	for name, answer := range tests {
