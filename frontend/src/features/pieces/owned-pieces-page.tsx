@@ -97,7 +97,10 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
         <NoPieces filtered={filter !== undefined} />
       ) : (
         <>
-          <ul className="flex flex-wrap items-start gap-md">
+          {/* No scroll anchoring: when a removed piece above the fold leaves, Chrome would scroll up a
+              row to hold the view still, pushing the load-more sentinel off screen after the user
+              already reached the end. */}
+          <ul className="flex flex-wrap items-start gap-md [overflow-anchor:none]">
             {pieces.map((piece) => (
               <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
             ))}
