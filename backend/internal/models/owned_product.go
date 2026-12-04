@@ -30,7 +30,8 @@ type OwnedProductFilter struct {
 // BirdieAndClaireProductResponse is a store product in the Add Items catalog, with whether the user owns it.
 type BirdieAndClaireProductResponse struct {
 	ProductResponse
-	Owned bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Owned   bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Similar bool `json:"similar" doc:"True when the product didn't match q's words and was added after the matches because it is close to q in meaning"`
 }
 
 // BirdieAndClaireProductFilter picks the store products a catalog list returns.
@@ -51,6 +52,5 @@ func SplitSearchWords(search string) []string {
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.
 type BirdieAndClaireProductPage struct {
 	pagination.Page[BirdieAndClaireProductResponse]
-	Total   int  `json:"total" doc:"How many products match the filter, across every page. With similar, how many items there are"`
-	Similar bool `json:"similar" doc:"True when no product matched every word of q, so the items are instead the filter's products most similar to q in meaning, closest first, on one page with no next page"`
+	Total int `json:"total" doc:"How many products match the filter, across every page. On a page topped up with similar products, how many items it holds"`
 }
