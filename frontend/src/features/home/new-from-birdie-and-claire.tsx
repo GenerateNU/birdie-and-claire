@@ -13,7 +13,6 @@ import { shoppingUrl } from "@/lib/shopping-url";
 
 const PRODUCT_COUNT = 4;
 
-/** The newest store pieces; renders nothing when the store has none. */
 export function NewFromBirdieAndClaire() {
   // Requires `slot`, so every slot is passed; results come newest first with no demo filler
   const { data, isError, isFetching, refetch } = useQuery({

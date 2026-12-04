@@ -9,7 +9,6 @@ type NewProductCardProps = {
   product: BirdieAndClaireProductResponse;
 };
 
-/** A new store piece on Home, with a link that starts an outfit around it. */
 export function NewProductCard({ product }: NewProductCardProps) {
   return (
     <Box

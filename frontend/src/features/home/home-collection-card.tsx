@@ -8,7 +8,6 @@ type HomeCollectionCardProps = {
   collection: CollectionSummaryResponse;
 };
 
-/** A collection on Home: its newest outfit beside the name, the outfit count, and an Open link. */
 export function HomeCollectionCard({ collection }: HomeCollectionCardProps) {
   const [thumbnail = null] = collection.thumbnail_urls;
   const count = `${collection.outfit_count} ${collection.outfit_count === 1 ? "outfit" : "outfits"}`;
