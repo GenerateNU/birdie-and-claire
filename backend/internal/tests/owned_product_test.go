@@ -430,7 +430,7 @@ func TestProductsListNewestFirstWithoutOwnedAcrossPages(t *testing.T) {
 	if err := repository.New(db).OwnedProduct.AddOwnedProducts(context.Background(), userID, []uuid.UUID{owned}); err != nil {
 		t.Fatalf("add owned: %v", err)
 	}
-	service := services.NewProductService(repository.New(db))
+	service := services.NewProductService(repository.New(db), &fakeEmbedder{})
 
 	page, err := service.ListUnownedProducts(ctx, cursorParams(t, 1, ""))
 	if err != nil {
@@ -503,7 +503,7 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	if err := repository.New(db).OwnedProduct.AddOwnedProducts(context.Background(), userID, owned); err != nil {
 		t.Fatalf("add owned: %v", err)
 	}
-	service := services.NewProductService(repository.New(db))
+	service := services.NewProductService(repository.New(db), &fakeEmbedder{})
 
 	cases := []struct {
 		name   string

@@ -37,7 +37,7 @@ components:
             - string
             - "null"
         total:
-          description: How many products match the filter, across every page
+          description: How many products match the filter, across every page. On a page topped up with similar products, how many items it holds
           format: int64
           type: integer
       required:
@@ -105,6 +105,9 @@ components:
           type:
             - integer
             - "null"
+        similar:
+          description: True when the product didn't match q's words and was added after the matches because it is close to q in meaning
+          type: boolean
         slot:
           enum:
             - top
@@ -131,6 +134,7 @@ components:
           type: string
       required:
         - owned
+        - similar
         - image_url
         - id
         - shopify_id
@@ -2011,7 +2015,7 @@ paths:
         - products
   /api/v1/products/birdie-and-claire:
     get:
-      description: Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page.
+      description: Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page. With q, a product matches when each word starts a word in its text. A first page with fewer matches than limit is topped up with the filter's products closest to q in meaning, after the matches, each marked similar, with no next page.
       operationId: list-birdie-and-claire-products
       parameters:
         - description: Max items to return
@@ -2070,6 +2074,14 @@ paths:
           schema:
             description: Only products the authenticated user owns
             type: boolean
+        - description: Words to search for, ignoring case. A product matches when every word starts a word in its title, product type, secondary type or Shopify tags, so "red sweater" matches a red title and a Sweaters type. Underscores and hyphens split words. A first page with fewer matches than limit is topped up with similar products
+          explode: false
+          in: query
+          name: q
+          schema:
+            description: Words to search for, ignoring case. A product matches when every word starts a word in its title, product type, secondary type or Shopify tags, so "red sweater" matches a red title and a Sweaters type. Underscores and hyphens split words. A first page with fewer matches than limit is topped up with similar products
+            maxLength: 100
+            type: string
       responses:
         "200":
           content:

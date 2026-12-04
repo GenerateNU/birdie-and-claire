@@ -1,7 +1,9 @@
 package models
 
 import (
+	"strings"
 	"time"
+	"unicode"
 
 	"birdie-and-claire/internal/utils/pagination"
 )
@@ -28,7 +30,8 @@ type OwnedProductFilter struct {
 // BirdieAndClaireProductResponse is a store product in the Add Items catalog, with whether the user owns it.
 type BirdieAndClaireProductResponse struct {
 	ProductResponse
-	Owned bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Owned   bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Similar bool `json:"similar" doc:"True when the product didn't match q's words and was added after the matches because it is close to q in meaning"`
 }
 
 // BirdieAndClaireProductFilter picks the store products a catalog list returns.
@@ -36,10 +39,18 @@ type BirdieAndClaireProductFilter struct {
 	Slots []ProductSlot
 	ProductTypeFilter
 	OwnedOnly bool
+	// SearchWords keeps products where every word starts a word in the title, types or Shopify tags. None keeps all.
+	SearchWords []string
+}
+
+// SplitSearchWords splits a search on whitespace, underscores and hyphens, the same breaks the catalog's text match
+// uses.
+func SplitSearchWords(search string) []string {
+	return strings.FieldsFunc(search, func(r rune) bool { return unicode.IsSpace(r) || r == '_' || r == '-' })
 }
 
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.
 type BirdieAndClaireProductPage struct {
 	pagination.Page[BirdieAndClaireProductResponse]
-	Total int `json:"total" doc:"How many products match the filter, across every page"`
+	Total int `json:"total" doc:"How many products match the filter, across every page. On a page topped up with similar products, how many items it holds"`
 }
