@@ -419,11 +419,17 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 
 // productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders, so the
 // catalog and pieces lists apply a tab's type rule the same way. product_type is NULL for some products, and
-// IS DISTINCT FROM keeps those when a type is excluded.
+// IS DISTINCT FROM keeps those when a type is excluded. The store leaves some sweaters untyped, so a product with no
+// type labeled sweater, cardigan or poncho also counts as Sweaters. COALESCE keeps an unlabeled product's check false,
+// not NULL, so NOT (...) does not drop every unlabeled product from a list that excludes Sweaters.
 func productTypeConditions(productType, excludeProductType string) string {
-	return `(` + productType + `::text = '' OR p.product_type = ` + productType + `::text)
-		AND (` + excludeProductType + `::text = '' OR p.product_type IS DISTINCT FROM ` + excludeProductType + `::text)`
+	return `(` + productType + `::text = '' OR p.product_type = ` + productType + `::text
+			OR (` + productType + `::text = 'Sweaters' AND ` + labeledSweater + `))
+		AND (` + excludeProductType + `::text = '' OR (p.product_type IS DISTINCT FROM ` + excludeProductType + `::text
+			AND NOT (` + excludeProductType + `::text = 'Sweaters' AND ` + labeledSweater + `)))`
 }
+
+const labeledSweater = `p.product_type IS NULL AND COALESCE(p.secondary_type, '') IN ('sweater', 'cardigan', 'poncho')`
 
 // productRowSource selects a product list's rows as (id, sorted_at). It may use $1, the user's ID, and gets one
 // placeholder per extra query arg, in order, so it never has to count the arguments that come before them. The SQL it
