@@ -121,6 +121,13 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	outfitCount := max(len(tops), len(bottoms), len(onePieces), len(accessories), len(shoes))
 	// non-nil, since a null list would break the response schema
 	outfits := make([]models.RecommendedOutfit, 0, outfitCount)
+	rankedBySlot := map[models.ProductSlot][]repository.ScoredProduct{
+		models.SlotTop:       tops,
+		models.SlotBottom:    bottoms,
+		models.SlotOnePiece:  onePieces,
+		models.SlotAccessory: accessories,
+		models.SlotShoe:      shoes,
+	}
 	for rank := range outfitCount {
 		outfit := models.RecommendedOutfit{
 			Accessory: productAt(accessories, rank),
@@ -134,6 +141,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 			outfit.Top = productAt(tops, rank)
 			outfit.Bottom = productAt(bottoms, rank)
 		}
+		includeBirdieAndClairePiece(&outfit, rank, rankedBySlot)
 		outfits = append(outfits, outfit)
 	}
 	return models.RecommendationResponse{ExpandedAnswers: expandedAnswers, Outfits: outfits}, nil
@@ -171,6 +179,48 @@ func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct
 		return rand.IntN(2) == 0
 	}
 	return onePieceScore < separatesScore
+}
+
+// includeBirdieAndClairePiece gives an outfit with no Birdie & Claire piece the best Birdie & Claire option of the
+// filled slot where that raises the score least, with ties going to the earlier slot in models.ProductSlots. The
+// outfit keeps its shape, and the option may already be in another outfit.
+func includeBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, rankedBySlot map[models.ProductSlot][]repository.ScoredProduct) {
+	pieces := map[models.ProductSlot]**models.ProductResponse{
+		models.SlotTop:       &outfit.Top,
+		models.SlotBottom:    &outfit.Bottom,
+		models.SlotOnePiece:  &outfit.OnePiece,
+		models.SlotAccessory: &outfit.Accessory,
+		models.SlotShoe:      &outfit.Shoe,
+	}
+	for _, piece := range pieces {
+		if *piece != nil && (*piece).Source == models.SourceBirdieAndClaire {
+			return
+		}
+	}
+
+	var swapSlot **models.ProductResponse
+	var swapIn *models.ProductResponse
+	var smallestGap float64
+	for _, slot := range models.ProductSlots {
+		piece := pieces[slot]
+		if *piece == nil {
+			continue
+		}
+		ranked := rankedBySlot[slot]
+		option := slices.IndexFunc(ranked, func(scored repository.ScoredProduct) bool {
+			return scored.Product.Source == models.SourceBirdieAndClaire
+		})
+		if option < 0 {
+			continue
+		}
+		gap := ranked[option].Score - ranked[rank].Score
+		if swapSlot == nil || gap < smallestGap {
+			swapSlot, swapIn, smallestGap = piece, &ranked[option].Product, gap
+		}
+	}
+	if swapSlot != nil {
+		*swapSlot = swapIn
+	}
 }
 
 func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch, excludeTags, niceTags []string) ([]repository.ScoredProduct, error) {

@@ -50,6 +50,8 @@ const (
 	bonusPerTag = 0.05
 	// untuned: docs/Style_Preferences_Design.md's starting point for a product whose type the shopper picked
 	typePickBonus = 0.05
+	// untuned: docs/Basics_Research.md's small penalty, so a basic only wins a slot when it is a clearly better match
+	basicPenalty = 0.05
 )
 
 // FindSimilarParams says which products FindSimilar ranks and how. Tags match both the store's tags and the labeled
@@ -183,7 +185,8 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 					- $4::float8 * (SELECT count(*) FROM unnest(all_tags.tags) tag WHERE tag = ANY($5::text[]))
 					-- only the slot's own type is ever set, so the first non-null one is the product's type
 					- $8::float8 * COALESCE(COALESCE(p.attributes->>'neckline_type', p.attributes->>'bottom_type', p.attributes->>'shoe_type')
-						= ANY($9::text[]), false)::int AS score
+						= ANY($9::text[]), false)::int
+					+ $11::float8 * (p.source = 'basic')::int AS score
 			FROM products p
 			CROSS JOIN LATERAL (
 				-- stored tags keep the catalog's casing, so they are lowered; labeled tags are already lowercase
@@ -222,7 +225,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 		) first_image ON true
 		ORDER BY r.score, r.id
 	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
-		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs)
+		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs, basicPenalty)
 	if err != nil {
 		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
 	}

@@ -40,6 +40,8 @@ type testProduct struct {
 	// nil stores NULL
 	secondaryType *string
 	embedding     []float32
+	// empty stores demo, the column's old default
+	source models.ProductSource
 }
 
 func insertSlotProduct(t *testing.T, db *sql.DB, product testProduct) uuid.UUID {
@@ -51,14 +53,17 @@ func insertSlotProduct(t *testing.T, db *sql.DB, product testProduct) uuid.UUID 
 	if product.tags == nil {
 		product.tags = []string{}
 	}
+	if product.source == "" {
+		product.source = models.SourceDemo
+	}
 	var embedding any
 	if product.embedding != nil {
 		embedding = pgvector.NewVector(product.embedding)
 	}
 	_, err := db.ExecContext(context.Background(), `
-		INSERT INTO products (id, shopify_id, handle, title, slot, tags, attributes, secondary_type, embedding)
-		VALUES ($1, $2, 'test-product', 'Test product', $3, $4, $5, $6, $7)
-	`, product.id, rand.Int64(), product.slot, product.tags, product.attributes, product.secondaryType, embedding)
+		INSERT INTO products (id, shopify_id, handle, title, slot, tags, attributes, secondary_type, embedding, source)
+		VALUES ($1, $2, 'test-product', 'Test product', $3, $4, $5, $6, $7, $8)
+	`, product.id, rand.Int64(), product.slot, product.tags, product.attributes, product.secondaryType, embedding, product.source)
 	if err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
@@ -254,6 +259,46 @@ func TestFindSimilarRewardsAPickedType(t *testing.T) {
 	}
 	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, []string{"modest"}); !slices.Equal(got, []uuid.UUID{far, near, unlabeled}) {
 		t.Errorf("picking modest: got %v, want the modest top first and the unlabeled one kept", got)
+	}
+}
+
+func TestFindSimilarRanksABirdieAndClairePieceAboveANearlyAsCloseBasic(t *testing.T) {
+	db := openTestDB(t)
+
+	// cosine distances of about 0.005 and 0.02, a gap smaller than the basic penalty
+	basic := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBasic, embedding: productEmbedding(0.1)})
+	birdieAndClaire := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBirdieAndClaire, embedding: productEmbedding(0.2)})
+
+	if got := findSimilarIDs(t, db, []uuid.UUID{basic, birdieAndClaire}, nil, nil); !slices.Equal(got, []uuid.UUID{birdieAndClaire, basic}) {
+		t.Errorf("got %v, want the Birdie & Claire piece first", got)
+	}
+}
+
+func TestFindSimilarRanksAClearlyCloserBasicFirst(t *testing.T) {
+	db := openTestDB(t)
+
+	// cosine distances of about 0.005 and 0.07, a gap larger than the basic penalty
+	basic := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBasic, embedding: productEmbedding(0.1)})
+	birdieAndClaire := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBirdieAndClaire, embedding: productEmbedding(0.4)})
+
+	if got := findSimilarIDs(t, db, []uuid.UUID{basic, birdieAndClaire}, nil, nil); !slices.Equal(got, []uuid.UUID{basic, birdieAndClaire}) {
+		t.Errorf("got %v, want the basic first", got)
+	}
+}
+
+func TestFindSimilarTypePickOffsetsTheBasicPenalty(t *testing.T) {
+	db := openTestDB(t)
+
+	// cosine distances of about 0.005 and 0.01; the pick's bonus equals the penalty, so distance alone decides
+	basic := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBasic, attributes: labeledTop("modest", models.ProductTags{}), embedding: productEmbedding(0.1)})
+	birdieAndClaire := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, source: models.SourceBirdieAndClaire, embedding: productEmbedding(0.15)})
+	ownIDs := []uuid.UUID{basic, birdieAndClaire}
+
+	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, nil); !slices.Equal(got, []uuid.UUID{birdieAndClaire, basic}) {
+		t.Errorf("without type picks: got %v, want the Birdie & Claire piece first", got)
+	}
+	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, []string{"modest"}); !slices.Equal(got, []uuid.UUID{basic, birdieAndClaire}) {
+		t.Errorf("picking modest: got %v, want the closer basic first", got)
 	}
 }
 
