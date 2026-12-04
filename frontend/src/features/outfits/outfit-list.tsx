@@ -81,11 +81,6 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
   }, [deletion.errorMessage]);
 
   function cancelDelete() {
-    // A delete that is on its way can't be called back, so Esc and a click outside wait for it.
-    if (deletion.isPending) {
-      return;
-    }
-
     setOutfitToDelete(null);
     deletion.reset();
   }
@@ -157,6 +152,7 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
         open={outfitToDelete !== null}
         onClose={cancelDelete}
         dismissible
+        busy={deletion.isPending}
         title="Delete this outfit?"
         message="This can't be undone."
         actions={[

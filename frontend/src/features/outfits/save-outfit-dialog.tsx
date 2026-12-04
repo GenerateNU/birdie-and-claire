@@ -73,10 +73,6 @@ export function SaveOutfitDialog({
   });
 
   function cancel() {
-    if (saving) {
-      return;
-    }
-
     form.reset();
     onCancel();
   }
@@ -97,6 +93,7 @@ export function SaveOutfitDialog({
         },
       ]}
       dismissible
+      busy={saving}
     >
       <Form form={form}>
         <form.Field name="name">

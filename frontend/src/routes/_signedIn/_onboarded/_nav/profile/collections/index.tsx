@@ -69,9 +69,12 @@ function CollectionsPage() {
               menu={{
                 label: `Actions for ${collection.name}`,
                 actions: [
-                  { label: "Edit", onSelect: () => setEditing({ collection, startWith: "edit" }) },
                   {
-                    label: "Delete",
+                    label: "Edit collection",
+                    onSelect: () => setEditing({ collection, startWith: "edit" }),
+                  },
+                  {
+                    label: "Delete collection",
                     onSelect: () => setEditing({ collection, startWith: "delete" }),
                     destructive: true,
                   },
@@ -100,8 +103,9 @@ function CollectionsPage() {
       {creating && (
         <CollectionFormDialog
           title="New collection"
+          submitLabel="Create collection"
           saving={createMutation.isPending}
-          onCancel={() => setCreating(false)}
+          onClose={() => setCreating(false)}
           onSave={(values) =>
             createMutation.mutate(
               { body: values },
