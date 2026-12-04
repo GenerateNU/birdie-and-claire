@@ -15,4 +15,5 @@ func Setup(app *fiber.App, verifier *auth.Verifier) {
 	app.Use(requestLogger())
 	// Runs after the request logger so rejected requests still get a request ID.
 	app.Use("/api/v1", auth.Middleware(verifier))
+	app.Use("/api/v1/recommend", rateLimitRecommend())
 }

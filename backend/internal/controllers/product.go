@@ -38,7 +38,7 @@ type ListBirdieAndClaireProductsInput struct {
 	Slots []models.ProductSlot `query:"slot,explode" required:"true" nullable:"false" minItems:"1" doc:"Slots to list; repeat the parameter for more than one"`
 	models.ProductTypeFilter
 	OwnedOnly bool   `query:"owned_only" doc:"Only products the authenticated user owns"`
-	Search    string `query:"q" maxLength:"100" doc:"Words to search for, ignoring case. A product matches when every word starts a word in its title, product type, secondary type or Shopify tags, so \"red sweater\" matches a red title and a Sweaters type. Underscores and hyphens split words. See similar for what comes back when nothing matches"`
+	Search    string `query:"q" maxLength:"100" doc:"Words to search for, ignoring case. A product matches when every word starts a word in its title, product type, secondary type or Shopify tags, so \"red sweater\" matches a red title and a Sweaters type. Underscores and hyphens split words. A first page with fewer matches than limit is topped up with similar products"`
 }
 
 type ListBirdieAndClaireProductsOutput struct {

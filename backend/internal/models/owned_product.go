@@ -17,8 +17,8 @@ type OwnedProductResponse struct {
 // ProductTypeFilter is the product type half of an Add Items tab's rule. The catalog and pieces lists both take it as
 // query params, so a tab means the same on each. An empty ProductType or ExcludeProductType filters nothing.
 type ProductTypeFilter struct {
-	ProductType        string `query:"product_type" doc:"Only products of this product type"`
-	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in."`
+	ProductType        string `query:"product_type" doc:"Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts."`
+	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too."`
 }
 
 // OwnedProductFilter picks the owned products a pieces list returns. Unlike a catalog list, no Slots means every slot.
@@ -30,7 +30,8 @@ type OwnedProductFilter struct {
 // BirdieAndClaireProductResponse is a store product in the Add Items catalog, with whether the user owns it.
 type BirdieAndClaireProductResponse struct {
 	ProductResponse
-	Owned bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Owned   bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Similar bool `json:"similar" doc:"True when the product didn't match q's words and was added after the matches because it is close to q in meaning"`
 }
 
 // BirdieAndClaireProductFilter picks the store products a catalog list returns.
@@ -51,6 +52,5 @@ func SplitSearchWords(search string) []string {
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.
 type BirdieAndClaireProductPage struct {
 	pagination.Page[BirdieAndClaireProductResponse]
-	Total   int  `json:"total" doc:"How many products match the filter, across every page. With similar, how many items there are"`
-	Similar bool `json:"similar" doc:"True when no product matched every word of q, so the items are instead the filter's products most similar to q in meaning, closest first, on one page with no next page"`
+	Total int `json:"total" doc:"How many products match the filter, across every page. On a page topped up with similar products, how many items it holds"`
 }

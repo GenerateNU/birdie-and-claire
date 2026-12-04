@@ -28,7 +28,7 @@ func ProductRoutes(api huma.API, params types.RouteParams) {
 		Method:      http.MethodGet,
 		Path:        "/api/v1/products/birdie-and-claire",
 		Summary:     "List the Birdie & Claire products that match a filter, marking the ones the authenticated user owns",
-		Description: "Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page. With q, a product matches when each word starts a word in its text; when none does, the response sets similar and lists one page of the filter's products most similar to q in meaning, closest first, with no next page.",
+		Description: "Active store products only, newest first. Demo filler is left out. The total counts every match, not just this page. With q, a product matches when each word starts a word in its text. A first page with fewer matches than limit is topped up with the filter's products closest to q in meaning, after the matches, each marked similar, with no next page.",
 		Tags:        []string{"products"},
 	}, controller.ListBirdieAndClaireProducts)
 }

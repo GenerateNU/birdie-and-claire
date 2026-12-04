@@ -197,7 +197,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
       <SidePanel
         open={showingSelectedItems}
         onClose={() => setShowingSelectedItems(false)}
-        title="Selected Items"
+        title={`${selectedCount} Selected ${selectedCount === 1 ? "Item" : "Items"}`}
         footer={
           <>
             <AddItemsButton saving={saving} nothingToSave={nothingToSave} onClick={save} />
