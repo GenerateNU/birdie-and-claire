@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowSquareOutIcon,
@@ -2026,10 +2025,10 @@ function EmptyStateExamples() {
       <EmptyState title="No outfits yet" action={{ label: "Create outfit", onClick: () => {} }} />
       <EmptyState
         title="No collections yet"
-        description="Make one, or bring in what you bought from the shop."
+        description="Make one, or start from pieces you own."
         icon={CoatHangerIcon}
         action={{ label: "New collection", icon: PlusIcon, onClick: () => {} }}
-        secondaryAction={{ label: "Sync with shop", icon: ArrowClockwiseIcon, onClick: () => {} }}
+        secondaryAction={{ label: "Browse pieces", icon: MagnifyingGlassIcon, onClick: () => {} }}
       />
     </Box>
   );
