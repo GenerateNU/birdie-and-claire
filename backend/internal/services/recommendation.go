@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"birdie-and-claire/internal/auth"
 	"birdie-and-claire/internal/embedder"
@@ -23,9 +22,6 @@ import (
 const (
 	// outfit n takes every slot's nth product, so this is also the most outfits a request returns
 	productsPerSlot = 3
-	// the prompt states both limits, so a longer answer means the model ignored them
-	maxTagsPerList  = 10
-	maxPhraseLength = 100
 	// the llm client sets no timeout of its own, so a hung gateway would hold the request open
 	expandAnswersTimeout = 30 * time.Second
 )
@@ -78,7 +74,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	}
 
 	expandCtx, cancel := context.WithTimeout(ctx, expandAnswersTimeout)
-	rawExpandedAnswers, err := llm.ExpandAnswers(expandCtx, s.llm, answers, formatStylePreferences(stylePreferences), includeOnePieces)
+	llmExpandedAnswers, err := llm.ExpandAnswers(expandCtx, s.llm, answers, formatStylePreferences(stylePreferences), includeOnePieces)
 	cancel()
 	if err != nil {
 		return models.RecommendationResponse{}, fmt.Errorf("expand shopper answers: %w", err)
@@ -86,14 +82,14 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 
 	expandedAnswers := models.RecommendationExpandedAnswers{
 		Slots: models.RecommendationExpandedSlots{
-			Top:       strings.TrimSpace(rawExpandedAnswers.Slots.Top),
-			Bottom:    strings.TrimSpace(rawExpandedAnswers.Slots.Bottom),
-			OnePiece:  strings.TrimSpace(rawExpandedAnswers.Slots.OnePiece),
-			Accessory: strings.TrimSpace(rawExpandedAnswers.Slots.Accessory),
-			Shoe:      strings.TrimSpace(rawExpandedAnswers.Slots.Shoe),
+			Top:       llmExpandedAnswers.Slots.Top,
+			Bottom:    llmExpandedAnswers.Slots.Bottom,
+			OnePiece:  llmExpandedAnswers.Slots.OnePiece,
+			Accessory: llmExpandedAnswers.Slots.Accessory,
+			Shoe:      llmExpandedAnswers.Slots.Shoe,
 		},
-		ExcludeTags: lowercaseTags(rawExpandedAnswers.ExcludeTags),
-		NiceTags:    lowercaseTags(rawExpandedAnswers.NiceTags),
+		ExcludeTags: llmExpandedAnswers.ExcludeTags,
+		NiceTags:    llmExpandedAnswers.NiceTags,
 	}
 	var tops, bottoms, onePieces, accessories, shoes []repository.ScoredProduct
 	slots := []slotSearch{
@@ -105,9 +101,6 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	}
 	if !includeOnePieces {
 		slots = slices.DeleteFunc(slots, func(slot slotSearch) bool { return slot.name == models.SlotOnePiece })
-	}
-	if err := checkExpansionLimits(slots, expandedAnswers); err != nil {
-		return models.RecommendationResponse{}, err
 	}
 
 	group, groupCtx := errgroup.WithContext(ctx)
@@ -197,29 +190,6 @@ func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch,
 		TypePicks:   slot.typePicks,
 		Limit:       productsPerSlot,
 	})
-}
-
-// the errors give sizes only, since the phrases and tags are the model's reading of shopper text
-func checkExpansionLimits(slots []slotSearch, expandedAnswers models.RecommendationExpandedAnswers) error {
-	if len(expandedAnswers.ExcludeTags) > maxTagsPerList || len(expandedAnswers.NiceTags) > maxTagsPerList {
-		return fmt.Errorf("expanded answers have %d exclude and %d nice tags, more than %d per list",
-			len(expandedAnswers.ExcludeTags), len(expandedAnswers.NiceTags), maxTagsPerList)
-	}
-	for _, slot := range slots {
-		if length := utf8.RuneCountInString(slot.phrase); length > maxPhraseLength {
-			return fmt.Errorf("expanded %s phrase is %d characters, more than %d", slot.name, length, maxPhraseLength)
-		}
-	}
-	return nil
-}
-
-// FindSimilar lowercases the stored tags, and a nil result would serialize as null, which the response schema does not allow
-func lowercaseTags(tags []string) []string {
-	lowered := make([]string, 0, len(tags))
-	for _, tag := range tags {
-		lowered = append(lowered, strings.ToLower(tag))
-	}
-	return lowered
 }
 
 // formatStylePreferences returns the bottoms, shoes and style picks as one line, such as
