@@ -184,6 +184,7 @@ function OnboardingSteps() {
             }
           }}
           title="Add Items"
+          subtitle="You can always add more items in settings later!"
           actions={[]}
           dismissible
           size="lg"
