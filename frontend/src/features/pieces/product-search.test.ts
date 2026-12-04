@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { ProductResponse } from "@/api/generated/types.gen";
-import { matchesSearch } from "@/features/pieces/product-search";
+import { matchesSearch, similarProductsHeading } from "@/features/pieces/product-search";
 
 function product(fields: Partial<ProductResponse>): ProductResponse {
   return {
@@ -42,5 +42,17 @@ describe("matchesSearch", () => {
   test("splits on hyphens and underscores", () => {
     expect(matchesSearch(redSweater, "neck")).toBe(true);
     expect(matchesSearch(product({ secondary_type: "slip_dress" }), "slip_dress")).toBe(true);
+  });
+});
+
+describe("similarProductsHeading", () => {
+  test("says nothing matched when the similar products are the whole page", () => {
+    expect(similarProductsHeading("tops", "heels", false)).toBe(
+      "No exact matches for “heels”, so here are similar tops",
+    );
+  });
+
+  test("is a plain label after exact matches", () => {
+    expect(similarProductsHeading("tops", "heels", true)).toBe("Similar tops");
   });
 });

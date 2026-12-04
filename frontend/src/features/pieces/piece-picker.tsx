@@ -39,6 +39,7 @@ import {
 } from "@/features/pieces/piece-selection";
 import {
   SEARCH_MAX_LENGTH,
+  similarProductsHeading,
   useProductSearch,
   useSearchedProductPages,
 } from "@/features/pieces/product-search";
@@ -265,7 +266,6 @@ function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: Ca
     data,
     isPending,
     isPlaceholderData,
-    similar,
     fetchNextPage,
     hasNextPage,
     isFetching,
@@ -300,31 +300,39 @@ function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: Ca
     );
   }
 
+  const exactMatches = products.filter((product) => !product.similar);
+  const similarProducts = products.filter((product) => product.similar);
+
+  function card(product: BirdieAndClaireProductResponse) {
+    const pressed = isSelected(product);
+
+    return (
+      <li key={product.id}>
+        <ItemCard
+          name={product.title}
+          src={product.image_url}
+          selection={{
+            selected: pressed,
+            onSelectedChange: (nextPressed) => onToggle(product, nextPressed),
+          }}
+          disabled={disabled || (atLimit && !pressed && !product.owned)}
+        />
+      </li>
+    );
+  }
+
   return (
     <>
-      {similar && (
-        <Text variant="caption" className="text-secondary">
-          No exact matches for “{search}”, so here are similar pieces
-        </Text>
-      )}
       <ul className="grid grid-cols-4 gap-lg">
-        {products.map((product) => {
-          const pressed = isSelected(product);
-
-          return (
-            <li key={product.id}>
-              <ItemCard
-                name={product.title}
-                src={product.image_url}
-                selection={{
-                  selected: pressed,
-                  onSelectedChange: (nextPressed) => onToggle(product, nextPressed),
-                }}
-                disabled={disabled || (atLimit && !pressed && !product.owned)}
-              />
-            </li>
-          );
-        })}
+        {exactMatches.map((product) => card(product))}
+        {similarProducts.length > 0 && (
+          <li className="col-span-4">
+            <Text variant="caption" className="text-secondary">
+              {similarProductsHeading("pieces", search, exactMatches.length > 0)}
+            </Text>
+          </li>
+        )}
+        {similarProducts.map((product) => card(product))}
         {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
       </ul>
       {isFetchNextPageError && (
