@@ -43,8 +43,8 @@ type ProductRepository interface {
 	ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error)
 	HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error)
 	// FindSimilarBirdieAndClaireProducts returns up to limit of the products that match filter, closest to embedding
-	// first, marking the ones userID owns. Products without an embedding are left out.
-	FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, limit int) ([]models.BirdieAndClaireProductResponse, error)
+	// first, marking the ones userID owns. Products without an embedding, and excludeIDs, are left out.
+	FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, excludeIDs []uuid.UUID, limit int) ([]models.BirdieAndClaireProductResponse, error)
 	// FindPurchaseInfo maps each of productIDs that exists to what decides whether userID can buy it.
 	FindPurchaseInfo(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID]models.ProductPurchaseInfo, error)
 }
@@ -394,19 +394,19 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 }
 
 func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error) {
-	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
 
-	page, err := listProductPage(ctx, r.db, rowSource, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
+	page, err := listProductPage(ctx, r.db, matchingRows, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
 		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
-	}, sourceArgs...)
+	}, matchingArgs...)
 	if err != nil {
 		return models.BirdieAndClaireProductPage{}, err
 	}
 
 	// $1 is the user ID, so the filter's placeholders start at $2.
-	placeholders := numberedPlaceholders(2, len(sourceArgs))
-	query := `SELECT count(*) FROM (` + rowSource(placeholders) + `) source`
-	args := append([]any{userID}, sourceArgs...)
+	placeholders := numberedPlaceholders(2, len(matchingArgs))
+	query := `SELECT count(*) FROM (` + matchingRows(placeholders) + `) source`
+	args := append([]any{userID}, matchingArgs...)
 
 	var total int
 	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&total); err != nil {
@@ -416,12 +416,12 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 }
 
 func (r *productRepository) HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error) {
-	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
 
 	// $1 is the user ID, so the filter's placeholders start at $2.
-	placeholders := numberedPlaceholders(2, len(sourceArgs))
-	query := `SELECT EXISTS (` + rowSource(placeholders) + `)`
-	args := append([]any{userID}, sourceArgs...)
+	placeholders := numberedPlaceholders(2, len(matchingArgs))
+	query := `SELECT EXISTS (` + matchingRows(placeholders) + `)`
+	args := append([]any{userID}, matchingArgs...)
 
 	var exists bool
 	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&exists); err != nil {
@@ -430,11 +430,11 @@ func (r *productRepository) HasBirdieAndClaireProducts(ctx context.Context, user
 	return exists, nil
 }
 
-func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, limit int) ([]models.BirdieAndClaireProductResponse, error) {
-	rowSource, sourceArgs := birdieAndClaireRowSource(filter)
+func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, excludeIDs []uuid.UUID, limit int) ([]models.BirdieAndClaireProductResponse, error) {
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
 
-	// $1 to $3 are the user ID, embedding and limit, so the filter's placeholders start at $4.
-	placeholders := numberedPlaceholders(4, len(sourceArgs))
+	// $1 to $4 are the user ID, embedding, limit and excluded IDs, so the filter's placeholders start at $5.
+	placeholders := numberedPlaceholders(5, len(matchingArgs))
 	query := `
 		-- Ranked and limited before the image join, so only the returned products look up an image.
 		WITH ranked AS (
@@ -442,9 +442,11 @@ func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Conte
 				NULLIF(p.secondary_type, '') AS secondary_type, p.created_at, p.updated_at,
 				-- <=> is pgvector's cosine distance, so smaller means more similar.
 				p.embedding <=> $2 AS distance
-			FROM (` + rowSource(placeholders) + `) source
+			FROM (` + matchingRows(placeholders) + `) source
 			JOIN products p ON p.id = source.id
 			WHERE p.embedding IS NOT NULL
+				-- <> ALL over a NULL array is NULL, so no excluded IDs becomes an empty list
+				AND p.id <> ALL(COALESCE($4::uuid[], '{}'))
 			ORDER BY distance, p.id
 			LIMIT $3
 		)
@@ -461,7 +463,7 @@ func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Conte
 		) first_image ON true
 		ORDER BY r.distance, r.id
 	`
-	args := append([]any{userID, pgvector.NewVector(embedding), limit}, sourceArgs...)
+	args := append([]any{userID, pgvector.NewVector(embedding), limit, excludeIDs}, matchingArgs...)
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -472,7 +474,7 @@ func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Conte
 	// Non-nil so an empty list encodes as [] rather than null.
 	products := make([]models.BirdieAndClaireProductResponse, 0, limit)
 	for rows.Next() {
-		var product models.BirdieAndClaireProductResponse
+		product := models.BirdieAndClaireProductResponse{Similar: true}
 		if err := rows.Scan(append(productScanTargets(&product.ProductResponse), &product.Owned)...); err != nil {
 			return nil, fmt.Errorf("find similar birdie and claire products for user %s: scan: %w", userID, err)
 		}
@@ -484,12 +486,12 @@ func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Conte
 	return products, nil
 }
 
-// birdieAndClaireRowSource is the row source of the catalog products that match filter, and the args for its
+// birdieAndClaireMatchingRows is the row source of the catalog products that match filter, and the args for its
 // placeholders.
-func birdieAndClaireRowSource(filter models.BirdieAndClaireProductFilter) (productRowSource, []any) {
+func birdieAndClaireMatchingRows(filter models.BirdieAndClaireProductFilter) (productRowSource, []any) {
 	searching := len(filter.SearchWords) > 0
 
-	rowSource := func(sourceParams []string) string {
+	matchingRows := func(sourceParams []string) string {
 		slots, productType, excludeProductType := sourceParams[0], sourceParams[1], sourceParams[2]
 		secondaryTypes, excludeSecondaryTypes, ownedOnly := sourceParams[3], sourceParams[4], sourceParams[5]
 		source := `
@@ -514,12 +516,12 @@ func birdieAndClaireRowSource(filter models.BirdieAndClaireProductFilter) (produ
 		return source
 	}
 
-	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
+	matchingArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
 		filter.ExcludeSecondaryTypes, filter.OwnedOnly}
 	if searching {
-		sourceArgs = append(sourceArgs, wordPatterns(filter.SearchWords))
+		matchingArgs = append(matchingArgs, wordPatterns(filter.SearchWords))
 	}
-	return rowSource, sourceArgs
+	return matchingRows, matchingArgs
 }
 
 // likeEscaper escapes ILIKE's wildcards, so a word only matches itself.

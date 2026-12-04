@@ -7,11 +7,13 @@ import (
 	"math/rand/v2"
 	"slices"
 	"testing"
+	"time"
 
 	"birdie-and-claire/internal/auth"
 	"birdie-and-claire/internal/models"
 	"birdie-and-claire/internal/repository"
 	"birdie-and-claire/internal/services"
+	"birdie-and-claire/internal/utils/pagination"
 
 	"github.com/google/uuid"
 	"github.com/pgvector/pgvector-go"
@@ -55,13 +57,13 @@ func insertSearchProduct(t *testing.T, db *sql.DB, ownerID uuid.UUID, product se
 	return id
 }
 
-// searchOwned searches the user's own products in slot, splitting search the way the controller does.
-func searchOwned(t *testing.T, ctx context.Context, service services.ProductService, filter models.BirdieAndClaireProductFilter, search string) models.BirdieAndClaireProductPage {
+// searchOwned searches the user's own products, splitting search the way the controller does.
+func searchOwned(t *testing.T, ctx context.Context, service services.ProductService, filter models.BirdieAndClaireProductFilter, search string, params pagination.CursorParams) models.BirdieAndClaireProductPage {
 	t.Helper()
 
 	filter.OwnedOnly = true
 	filter.SearchWords = models.SplitSearchWords(search)
-	page, err := service.ListBirdieAndClaireProducts(ctx, filter, cursorParams(t, 50, ""))
+	page, err := service.ListBirdieAndClaireProducts(ctx, filter, params)
 	if err != nil {
 		t.Fatalf("search %q: %v", search, err)
 	}
@@ -80,6 +82,17 @@ func catalogIDs(products []models.BirdieAndClaireProductResponse) []uuid.UUID {
 	return ids
 }
 
+func similarIDs(products []models.BirdieAndClaireProductResponse) []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(products))
+	for _, product := range products {
+		if product.Similar {
+			ids = append(ids, product.ID)
+		}
+	}
+	return ids
+}
+
+// The products have no embeddings, so no search here is topped up and every item is a text match.
 func TestSearchMatchesTheStartOfAWordForEveryWord(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)
@@ -94,7 +107,7 @@ func TestSearchMatchesTheStartOfAWordForEveryWord(t *testing.T) {
 	// matches "50%" only if % were a wildcard
 	unescapedPercentMatch := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotTop, title: "Wool 500 Blend Tee"})
 	slip := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotOnePiece, title: "Ivy", secondaryType: &slipDress})
-	service := services.NewProductService(repository.New(db), &fakeEmbedder{})
+	service := services.NewProductService(repository.New(db), &fakeEmbedder{embedding: queryEmbedding})
 
 	cases := []struct {
 		name   string
@@ -111,22 +124,24 @@ func TestSearchMatchesTheStartOfAWordForEveryWord(t *testing.T) {
 		{"blank keeps every product", models.SlotTop, "  ", []uuid.UUID{unescapedPercentMatch, wool, tailored, blueSweater, redSweater}},
 	}
 	for _, tc := range cases {
-		page := searchOwned(t, ctx, service, inSlot(tc.slot), tc.search)
+		page := searchOwned(t, ctx, service, inSlot(tc.slot), tc.search, cursorParams(t, 50, ""))
 		if got := catalogIDs(page.Items); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: %q = %v, want %v", tc.name, tc.search, got, tc.want)
 		}
-		if page.Similar || page.Total != len(tc.want) {
-			t.Errorf("%s: similar %v, total %d; want false, %d", tc.name, page.Similar, page.Total, len(tc.want))
+		if got := similarIDs(page.Items); len(got) != 0 || page.Total != len(tc.want) {
+			t.Errorf("%s: similar %v, total %d; want none, %d", tc.name, got, page.Total, len(tc.want))
 		}
 	}
 }
 
-func TestSearchWithoutAMatchReturnsTheMostSimilarProducts(t *testing.T) {
+func TestSearchTopsUpAShortPageWithSimilarProducts(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)
 	ctx := auth.WithUserID(context.Background(), userID)
 	boots := "Boots"
 
+	// The match is also the closest product, so leaving it out of the top-up is what keeps it from repeating.
+	match := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Strappy Heel", embedding: productEmbedding(0)})
 	far := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Far", embedding: productEmbedding(2)})
 	near := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Near", embedding: productEmbedding(0.1)})
 	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Unembedded"})
@@ -134,21 +149,74 @@ func TestSearchWithoutAMatchReturnsTheMostSimilarProducts(t *testing.T) {
 	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotTop, title: "Other slot", embedding: productEmbedding(0)})
 	emb := &fakeEmbedder{embedding: queryEmbedding}
 	service := services.NewProductService(repository.New(db), emb)
-
 	filter := inSlot(models.SlotShoe)
 	filter.ExcludeProductType = boots
-	page := searchOwned(t, ctx, service, filter, "  strappy heels ")
-	if got := catalogIDs(page.Items); !slices.Equal(got, []uuid.UUID{near, far}) {
-		t.Fatalf("items = %v, want [near far]: the filter's embedded products, closest first", got)
+
+	cases := []struct {
+		name        string
+		search      string
+		limit       int
+		want        []uuid.UUID
+		wantSimilar []uuid.UUID
+	}{
+		{"a partial match leads, then the filter's closest", "strappy", 50, []uuid.UUID{match, near, far}, []uuid.UUID{near, far}},
+		{"no match is all similar", "  cozy boots ", 50, []uuid.UUID{match, near, far}, []uuid.UUID{match, near, far}},
+		{"the top-up stops at the limit", "strappy", 2, []uuid.UUID{match, near}, []uuid.UUID{near}},
 	}
-	if !page.Similar || page.Total != 2 || page.HasMore || page.NextCursor != nil {
-		t.Errorf("similar %v, total %d, has_more %v, cursor %v; want true, 2, false, nil", page.Similar, page.Total, page.HasMore, page.NextCursor)
+	for _, tc := range cases {
+		page := searchOwned(t, ctx, service, filter, tc.search, cursorParams(t, tc.limit, ""))
+		if got := catalogIDs(page.Items); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: items = %v, want %v", tc.name, got, tc.want)
+		}
+		if got := similarIDs(page.Items); !slices.Equal(got, tc.wantSimilar) {
+			t.Errorf("%s: similar = %v, want %v", tc.name, got, tc.wantSimilar)
+		}
+		if page.Total != len(tc.want) || page.HasMore || page.NextCursor != nil {
+			t.Errorf("%s: total %d, has_more %v, cursor %v; want %d, false, nil", tc.name, page.Total, page.HasMore, page.NextCursor, len(tc.want))
+		}
 	}
-	if !page.Items[0].Owned {
-		t.Errorf("item = %+v, want owned", page.Items[0])
+	if !slices.Contains(emb.phrases, "cozy boots") {
+		t.Errorf("embedded %q, want the search's words", emb.phrases)
 	}
-	if !slices.Equal(emb.phrases, []string{"strappy heels"}) {
-		t.Errorf("embedded %q, want the search's words once", emb.phrases)
+}
+
+func TestSearchWithAFullPageOfMatchesIsNotToppedUp(t *testing.T) {
+	db := openTestDB(t)
+	userID := insertTestUser(t, db)
+	ctx := auth.WithUserID(context.Background(), userID)
+	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Heel One", embedding: productEmbedding(0)})
+	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Heel Two", embedding: productEmbedding(0.1)})
+	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Flat", embedding: productEmbedding(0)})
+	emb := &fakeEmbedder{embedding: queryEmbedding}
+	service := services.NewProductService(repository.New(db), emb)
+
+	page := searchOwned(t, ctx, service, inSlot(models.SlotShoe), "heel", cursorParams(t, 2, ""))
+	if len(page.Items) != 2 || len(similarIDs(page.Items)) != 0 || page.Total != 2 {
+		t.Errorf("items %v, total %d; want the 2 matches only", catalogIDs(page.Items), page.Total)
+	}
+	if len(emb.phrases) != 0 {
+		t.Errorf("embedded %q, want nothing", emb.phrases)
+	}
+}
+
+func TestSearchLaterPageIsNotToppedUp(t *testing.T) {
+	db := openTestDB(t)
+	userID := insertTestUser(t, db)
+	ctx := auth.WithUserID(context.Background(), userID)
+	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Near", embedding: productEmbedding(0.1)})
+	emb := &fakeEmbedder{embedding: queryEmbedding}
+	service := services.NewProductService(repository.New(db), emb)
+
+	cursor, err := pagination.CursorFields{"sorted_at": time.Now(), "id": uuid.New()}.Encode()
+	if err != nil {
+		t.Fatalf("encode cursor: %v", err)
+	}
+	page := searchOwned(t, ctx, service, inSlot(models.SlotShoe), "heels", cursorParams(t, 24, cursor))
+	if len(page.Items) != 0 || page.Total != 0 {
+		t.Errorf("items %v, total %d; want none", catalogIDs(page.Items), page.Total)
+	}
+	if len(emb.phrases) != 0 {
+		t.Errorf("embedded %q, want nothing", emb.phrases)
 	}
 }
 
@@ -161,9 +229,9 @@ func TestSearchDoesNotEmbedWithoutWordsOrProducts(t *testing.T) {
 
 	// The new user owns nothing, so every search comes back empty before any similar products are looked for.
 	for _, search := range []string{"", "   ", "heels"} {
-		page := searchOwned(t, ctx, service, inSlot(models.SlotShoe), search)
-		if len(page.Items) != 0 || page.Similar {
-			t.Errorf("%q: items %v, similar %v; want none, false", search, page.Items, page.Similar)
+		page := searchOwned(t, ctx, service, inSlot(models.SlotShoe), search, cursorParams(t, 24, ""))
+		if len(page.Items) != 0 {
+			t.Errorf("%q: items %v, want none", search, catalogIDs(page.Items))
 		}
 	}
 	if len(emb.phrases) != 0 {
@@ -171,15 +239,33 @@ func TestSearchDoesNotEmbedWithoutWordsOrProducts(t *testing.T) {
 	}
 }
 
-func TestSearchWhenTheEmbedderFailsReturnsNoMatches(t *testing.T) {
+func TestSearchWithoutSimilarProductsReturnsTheTextMatch(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)
 	ctx := auth.WithUserID(context.Background(), userID)
-	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Near", embedding: productEmbedding(0.1)})
-	service := services.NewProductService(repository.New(db), &fakeEmbedder{err: errors.New("modal is down")})
+	// Unembedded, as every product is while the catalog sync rebuilds embeddings.
+	insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotShoe, title: "Near"})
+	embedded := insertSearchProduct(t, db, userID, searchProduct{slot: models.SlotTop, title: "Near", embedding: productEmbedding(0.1)})
 
-	page := searchOwned(t, ctx, service, inSlot(models.SlotShoe), "heels")
-	if len(page.Items) != 0 || page.Similar || page.Total != 0 {
-		t.Errorf("items %v, similar %v, total %d; want the empty text match", page.Items, page.Similar, page.Total)
+	cases := []struct {
+		name   string
+		slot   models.ProductSlot
+		search string
+		emb    *fakeEmbedder
+		want   []uuid.UUID
+	}{
+		{"no product has an embedding", models.SlotShoe, "heels", &fakeEmbedder{embedding: queryEmbedding}, []uuid.UUID{}},
+		{"the embedder fails", models.SlotTop, "heels", &fakeEmbedder{err: errors.New("modal is down")}, []uuid.UUID{}},
+		{"the embedder fails after a match", models.SlotTop, "near", &fakeEmbedder{err: errors.New("modal is down")}, []uuid.UUID{embedded}},
+	}
+	for _, tc := range cases {
+		service := services.NewProductService(repository.New(db), tc.emb)
+		page := searchOwned(t, ctx, service, inSlot(tc.slot), tc.search, cursorParams(t, 24, ""))
+		if got := catalogIDs(page.Items); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: items %v, want %v", tc.name, got, tc.want)
+		}
+		if len(similarIDs(page.Items)) != 0 || page.Total != len(tc.want) {
+			t.Errorf("%s: similar %v, total %d; want none, %d", tc.name, similarIDs(page.Items), page.Total, len(tc.want))
+		}
 	}
 }
