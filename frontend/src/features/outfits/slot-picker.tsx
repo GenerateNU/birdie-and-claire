@@ -26,6 +26,7 @@ import { SLOT_NAMES, type Product, type ProductSlot } from "@/features/outfits/o
 import {
   matchesSearch,
   SEARCH_MAX_LENGTH,
+  similarProductsHeading,
   useProductSearch,
   useSearchedProductPages,
 } from "@/features/pieces/product-search";
@@ -321,7 +322,6 @@ function SlotProducts({
     data,
     isPending,
     isPlaceholderData,
-    similar,
     fetchNextPage,
     hasNextPage,
     isFetching,
@@ -353,16 +353,22 @@ function SlotProducts({
   }
 
   const { plural } = SLOT_NAMES[slot];
+  const exactMatches = products.filter((product) => !product.similar);
+  const similarProducts = products.filter((product) => product.similar);
 
   return (
     <>
-      {similar && (
-        <Text variant="caption" className="text-secondary">
-          No exact matches for “{search}”, so here are similar {plural}
-        </Text>
-      )}
       <ItemGrid
-        products={products}
+        products={exactMatches}
+        similar={{
+          // Exact matches already in the outfit still matched, so the heading doesn't say none did.
+          heading: similarProductsHeading(
+            plural,
+            search,
+            loaded.some((product) => !product.similar),
+          ),
+          products: similarProducts,
+        }}
         detail={copy.detail}
         currentProductId={currentProductId}
         emptyTitle={emptyListTitle(copy, plural, loaded.length, search)}
@@ -382,6 +388,8 @@ function SlotProducts({
 
 type ItemGridProps = {
   products: Product[];
+  /** Shown after products, under the heading, when there are any. */
+  similar?: { heading: string; products: Product[] };
   detail?: string;
   currentProductId: string | null;
   emptyTitle: string;
@@ -392,38 +400,53 @@ type ItemGridProps = {
 
 function ItemGrid({
   products,
+  similar,
   detail,
   currentProductId,
   emptyTitle,
   onLoadMore,
   onPick,
 }: ItemGridProps) {
+  const similarProducts = similar?.products ?? [];
+
   // A page whose products were all taken can be empty while later pages still have some.
-  if (products.length === 0 && onLoadMore === undefined) {
+  if (products.length === 0 && similarProducts.length === 0 && onLoadMore === undefined) {
     return <EmptyState title={emptyTitle} />;
+  }
+
+  function card(product: Product) {
+    return (
+      <li key={product.id}>
+        <ItemCard
+          name={product.title}
+          detail={detail}
+          src={product.image_url}
+          bcStamp={product.source === "birdie_and_claire"}
+          size="sm"
+          selection={{
+            selected: product.id === currentProductId,
+            onSelectedChange: (selected) => {
+              if (selected) {
+                onPick(product);
+              }
+            },
+          }}
+        />
+      </li>
+    );
   }
 
   return (
     <ul className="flex flex-wrap gap-md p-card-hover">
-      {products.map((product) => (
-        <li key={product.id}>
-          <ItemCard
-            name={product.title}
-            detail={detail}
-            src={product.image_url}
-            bcStamp={product.source === "birdie_and_claire"}
-            size="sm"
-            selection={{
-              selected: product.id === currentProductId,
-              onSelectedChange: (selected) => {
-                if (selected) {
-                  onPick(product);
-                }
-              },
-            }}
-          />
+      {products.map((product) => card(product))}
+      {similar !== undefined && similarProducts.length > 0 && (
+        <li className="w-full">
+          <Text variant="caption" className="text-secondary">
+            {similar.heading}
+          </Text>
         </li>
-      ))}
+      )}
+      {similarProducts.map((product) => card(product))}
       {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} />}
     </ul>
   );

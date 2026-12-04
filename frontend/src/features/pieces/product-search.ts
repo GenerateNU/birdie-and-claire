@@ -44,15 +44,21 @@ export function matchesSearch(product: ProductResponse, search: string): boolean
 
 /** Pages a Birdie & Claire product list, keeping the last results up while a new search loads. */
 export function useSearchedProductPages(query: ListBirdieAndClaireProductsData["query"]) {
-  const pages = usePagination({
+  return usePagination({
     ...listBirdieAndClaireProductsInfiniteOptions({ query }),
     placeholderData: keepPreviousData,
     // A search answered while the embedder was cold has no similar products, so don't cache it.
     staleTime: query.q === undefined ? undefined : 0,
   });
+}
 
-  return {
-    ...pages,
-    similar: !pages.isPlaceholderData && pages.data?.pages[0]?.similar === true,
-  };
+/** The heading between a search's exact matches and the similar products the API adds after them. */
+export function similarProductsHeading(
+  plural: string,
+  search: string | undefined,
+  hasExactMatches: boolean,
+): string {
+  return hasExactMatches || search === undefined
+    ? `Similar ${plural}`
+    : `No exact matches for “${search}”, so here are similar ${plural}`;
 }
