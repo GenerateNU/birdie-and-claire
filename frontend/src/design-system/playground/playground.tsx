@@ -1194,10 +1194,18 @@ function TextAreaExamples() {
         />
         <TextArea label="No count" value="Placeholder" onValueChange={() => {}} />
       </Box>
-      <Box className="max-w-content-sm">
+      <Box className="flex max-w-content-sm flex-col gap-sm">
         <TextArea
           label="Interactive"
           placeholder="Type here"
+          maxLength={250}
+          value={value}
+          onValueChange={setValue}
+        />
+        <TextArea
+          label="Hidden label"
+          hideLabel
+          placeholder="Label is read by screen readers only"
           maxLength={250}
           value={value}
           onValueChange={setValue}
