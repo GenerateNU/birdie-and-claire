@@ -10,9 +10,9 @@ type PieceRowProps = {
   src: string | null;
   /** `bc` is a Birdie & Claire catalog piece and puts the stamp on the thumbnail. */
   type: "owned" | "bc";
-  /** A TextButton for Swap on an owned piece, or a small secondary Button for Add to cart. */
+  /** A TextButton for Swap on an owned piece, or a small primary link for Add to cart. */
   action?: ReactNode;
-  /** A primary control stacked under a secondary `action`, as in Figma's B&C row. */
+  /** A secondary control stacked under `action`, as in Figma's B&C row. */
   secondaryAction?: ReactNode;
 };
 

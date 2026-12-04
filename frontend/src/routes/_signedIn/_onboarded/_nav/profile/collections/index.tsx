@@ -28,6 +28,7 @@ function CollectionsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const createMutation = useCreateCollection();
+  const hasNoCollections = collectionsQuery.data?.items.length === 0;
 
   function renderCollections() {
     if (collectionsQuery.isPending) {
@@ -47,7 +48,13 @@ function CollectionsPage() {
     const collections = collectionsQuery.data.items;
 
     if (collections.length === 0) {
-      return <EmptyState title="No collections yet" />;
+      return (
+        <EmptyState
+          title="No collections yet"
+          description="Create a collection to organize your clothing"
+          action={{ label: "New collection", icon: PlusIcon, onClick: () => setCreating(true) }}
+        />
+      );
     }
 
     return (
@@ -58,7 +65,6 @@ function CollectionsPage() {
               type="collection"
               title={collection.name}
               count={`${collection.outfit_count} ${collection.outfit_count === 1 ? "outfit" : "outfits"}`}
-              description={collection.description}
               images={collection.thumbnail_urls.slice(0, CARD_IMAGE_COUNT)}
               onOpen={() =>
                 void navigate({
@@ -80,6 +86,9 @@ function CollectionsPage() {
             />
           </li>
         ))}
+        <li>
+          <CollectionCard type="new" onClick={() => setCreating(true)} />
+        </li>
       </ul>
     );
   }
@@ -88,12 +97,14 @@ function CollectionsPage() {
     <SavedOutfitsLayout
       active="collections"
       actions={
-        <Button
-          label="New Collection"
-          leadingIcon={PlusIcon}
-          size="sm"
-          onClick={() => setCreating(true)}
-        />
+        !hasNoCollections && (
+          <Button
+            label="New Collection"
+            leadingIcon={PlusIcon}
+            size="sm"
+            onClick={() => setCreating(true)}
+          />
+        )
       }
     >
       {renderCollections()}
