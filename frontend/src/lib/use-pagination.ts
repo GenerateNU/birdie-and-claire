@@ -27,12 +27,12 @@ export function usePagination<
 ) {
   return useInfiniteQuery({
     ...options,
+    // Avoid refetching a page just from paging forward and back, unless the caller says otherwise.
+    staleTime: options.staleTime ?? 60_000,
     // SAFETY: the generated queryFn merges an object page param into the key's own params, so an
     // empty one adds no cursor and the first request gets the first page. Its type is the key's
     // params, which demands the endpoint's required query fields even though the key has them.
     initialPageParam: {} as TPageParam,
-    // Avoid refetching a page just from paging forward and back.
-    staleTime: 60_000,
     getNextPageParam: (lastPage) => {
       if (!lastPage.has_more || lastPage.next_cursor === null) {
         return undefined;

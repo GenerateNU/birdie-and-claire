@@ -220,6 +220,16 @@ export default {
           backgroundColor: BorderColor.DEFAULT,
           borderRadius: CornerRadius.full,
         },
+        // Truncates from the start: right-to-left puts the ellipsis on the left, and a child
+        // .truncate-start-text keeps its own left-to-right order, so trailing punctuation stays put.
+        ".truncate-start": {
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          direction: "rtl",
+          textAlign: "left",
+        },
+        ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",
