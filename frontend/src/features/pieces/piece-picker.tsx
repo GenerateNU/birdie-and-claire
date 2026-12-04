@@ -7,10 +7,7 @@ import {
   listCurrentUserPiecesInfiniteQueryKey,
   updateCurrentUserPiecesMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
-import type {
-  BirdieAndClaireProductResponse,
-  ListBirdieAndClaireProductsData,
-} from "@/api/generated/types.gen";
+import type { BirdieAndClaireProductResponse } from "@/api/generated/types.gen";
 import {
   Box,
   Button,
@@ -28,6 +25,7 @@ import {
   catalogTabs,
   invalidateBirdieAndClaireCatalog,
   ownedCatalogFilter,
+  type CatalogFilter,
 } from "@/features/pieces/birdie-and-claire-catalog";
 import {
   hasChanges,
@@ -39,8 +37,14 @@ import {
   withPicked,
   type PieceSelection,
 } from "@/features/pieces/piece-selection";
+import {
+  SEARCH_MAX_LENGTH,
+  useProductSearch,
+  useSearchedProductPages,
+} from "@/features/pieces/product-search";
 import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
+import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
 // The generated mutation options carry no key, so this names the picker's save for callers that
 // need to know it is in flight, through useIsMutating.
@@ -61,6 +65,9 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
   const [showingSelectedItems, setShowingSelectedItems] = useState(false);
   const [tabValue, setTabValue] = useState(catalogTabs[0].value);
   const tab = catalogTabs.find((catalogTab) => catalogTab.value === tabValue) ?? catalogTabs[0];
+  const [typedSearch, setTypedSearch] = useState("");
+  const search = useProductSearch(typedSearch);
+  useWarmEmbedder();
 
   const {
     data: ownedData,
@@ -140,16 +147,15 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
         onValueChange={setTabValue}
         disabled={saving}
         trailing={
-          // Disabled until the API can search products (#194).
           <SearchField
             variant="bare"
             leadingIcon={MagnifyingGlassIcon}
             label="Search items"
             placeholder="Search items"
-            value=""
-            onValueChange={() => {}}
-            onSubmit={() => {}}
-            disabled
+            value={typedSearch}
+            onValueChange={setTypedSearch}
+            maxLength={SEARCH_MAX_LENGTH}
+            clipStart
             className="w-full"
           />
         }
@@ -159,7 +165,10 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
             outside the cards, and the negative margin keeps the grid where Figma puts it. */}
         <Box className="scrollbar-thin -m-sm h-item-grid overflow-y-auto p-sm">
           <Catalog
+            // Keyed by tab, so a new tab shows its skeleton rather than the last tab's results.
+            key={tab.value}
             filter={tab.filter}
+            search={search}
             isSelected={(product) => isPicked(selection, product)}
             onToggle={(product, pressed) =>
               changeSelection(withPicked(selection, product, pressed))
@@ -242,7 +251,8 @@ function SaveError() {
 }
 
 type CatalogProps = {
-  filter: Omit<ListBirdieAndClaireProductsData["query"], "limit" | "cursor">;
+  filter: CatalogFilter;
+  search: string | undefined;
   isSelected: (product: BirdieAndClaireProductResponse) => boolean;
   onToggle: (product: BirdieAndClaireProductResponse, pressed: boolean) => void;
   disabled: boolean;
@@ -250,22 +260,23 @@ type CatalogProps = {
   atLimit: boolean;
 };
 
-function Catalog({ filter, isSelected, onToggle, disabled, atLimit }: CatalogProps) {
-  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
-    usePagination(
-      listBirdieAndClaireProductsInfiniteOptions({ query: { ...filter, limit: pageSize } }),
-    );
+function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: CatalogProps) {
+  const {
+    data,
+    isPending,
+    isPlaceholderData,
+    similar,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    refetch,
+  } = useSearchedProductPages({ ...filter, q: search, limit: pageSize });
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
-    return (
-      <Box role="status" aria-label="Loading pieces" className="grid grid-cols-4 gap-lg">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
-          <Skeleton key={item} className="h-item-md w-item-md" />
-        ))}
-      </Box>
-    );
+    return <CatalogLoading />;
   }
 
   if (!data) {
@@ -274,12 +285,28 @@ function Catalog({ filter, isSelected, onToggle, disabled, atLimit }: CatalogPro
 
   const products = data.pages.flatMap((page) => page.items);
 
+  // An empty last search says nothing about the next one, so wait for it.
+  if (isPlaceholderData && products.length === 0) {
+    return <CatalogLoading />;
+  }
+
   if (products.length === 0) {
-    return <EmptyState title="No pieces in this category yet." />;
+    return (
+      <EmptyState
+        title={
+          search === undefined ? "No pieces in this category yet." : `No pieces match “${search}”.`
+        }
+      />
+    );
   }
 
   return (
     <>
+      {similar && (
+        <Text variant="caption" className="text-secondary">
+          No exact matches for “{search}”, so here are similar pieces
+        </Text>
+      )}
       <ul className="grid grid-cols-4 gap-lg">
         {products.map((product) => {
           const pressed = isSelected(product);
@@ -308,5 +335,15 @@ function Catalog({ filter, isSelected, onToggle, disabled, atLimit }: CatalogPro
         />
       )}
     </>
+  );
+}
+
+function CatalogLoading() {
+  return (
+    <Box role="status" aria-label="Loading pieces" className="grid grid-cols-4 gap-lg">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
+        <Skeleton key={item} className="h-item-md w-item-md" />
+      ))}
+    </Box>
   );
 }
