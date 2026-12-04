@@ -116,6 +116,7 @@ function OutfitDetailsPage() {
               </Link>
               <Button
                 label="Add to Collection"
+                accessibleLabel="Save the outfit to a collection"
                 variant="secondary"
                 size="sm"
                 leadingIcon={BookmarkSimpleIcon}
