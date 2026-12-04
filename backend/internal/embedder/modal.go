@@ -138,9 +138,24 @@ func (c *modalClient) newRequest(ctx context.Context, method, path string, body 
 	return req, nil
 }
 
-// statusError keeps Modal's body in the message because its 422 detail names
-// the rejected input.
+// statusCodeError carries the response code so warmWithRetry can tell a 5xx
+// from a 4xx.
+type statusCodeError struct {
+	code int
+	err  error
+}
+
+func (e *statusCodeError) Error() string { return e.err.Error() }
+
+func (e *statusCodeError) Unwrap() error { return e.err }
+
 func statusError(resp *http.Response) error {
+	return &statusCodeError{code: resp.StatusCode, err: describeStatus(resp)}
+}
+
+// describeStatus keeps Modal's body in the message because its 422 detail
+// names the rejected input.
+func describeStatus(resp *http.Response) error {
 	detail, err := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyBytes))
 	if err != nil {
 		return fmt.Errorf("embedder: %s: read body: %w", resp.Status, err)

@@ -75,10 +75,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	embed := embedder.New(cfg.Embedder)
-	if err := embedder.WarmWithRetry(ctx, embed, 5*time.Second); err != nil {
-		return err
-	}
-	loader := services.NewBasicsLoaderService(repository.New(db), store, embed)
+	loader := services.NewBasicsLoaderService(repository.New(db), store, embedder.WarmOnFirstUse(embedder.New(cfg.Embedder), 5*time.Second))
 	return loader.Load(ctx, basics, os.DirFS(*imagesDir))
 }

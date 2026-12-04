@@ -2,26 +2,65 @@ package embedder
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
+	"os"
+	"sync"
 	"time"
-
-	"birdie-and-claire/internal/log"
 )
 
 const warmAttempts = 3
 
-// WarmWithRetry calls Warm up to warmAttempts times, waiting between failures.
-// A cold boot can outlast one Warm's request timeout and keeps going after the
-// client gives up, so a later attempt can find the container ready.
-func WarmWithRetry(ctx context.Context, client Embedder, wait time.Duration) error {
+type warmOnFirstUse struct {
+	client    Embedder
+	retryWait time.Duration
+	once      sync.Once
+	warmErr   error
+}
+
+// WarmOnFirstUse returns an Embedder that warms client before its first embed
+// call, so a run with nothing to embed never boots the Modal container. The
+// first warm's result is kept: if it fails, every later call returns that
+// error instead of warming again.
+func WarmOnFirstUse(client Embedder, retryWait time.Duration) Embedder {
+	return &warmOnFirstUse{client: client, retryWait: retryWait}
+}
+
+func (w *warmOnFirstUse) EmbedText(ctx context.Context, text string) ([]float32, error) {
+	if err := w.Warm(ctx); err != nil {
+		return nil, err
+	}
+	return w.client.EmbedText(ctx, text)
+}
+
+func (w *warmOnFirstUse) EmbedImage(ctx context.Context, imageURL string) ([]float32, error) {
+	if err := w.Warm(ctx); err != nil {
+		return nil, err
+	}
+	return w.client.EmbedImage(ctx, imageURL)
+}
+
+func (w *warmOnFirstUse) Warm(ctx context.Context) error {
+	w.once.Do(func() {
+		w.warmErr = warmWithRetry(ctx, w.client, w.retryWait)
+	})
+	return w.warmErr
+}
+
+// warmWithRetry retries only transient failures. A cold boot can outlast one
+// Warm's request timeout and keeps going after the client gives up, so a later
+// attempt can find the container ready. A wrong key or URL fails at once.
+func warmWithRetry(ctx context.Context, client Embedder, wait time.Duration) error {
 	var err error
 	for attempt := 1; attempt <= warmAttempts; attempt++ {
 		err = client.Warm(ctx)
 		if err == nil {
-			log.Debug(ctx, "embedder warm", "attempt", attempt)
 			return nil
 		}
-		log.Warn(ctx, "embedder warm failed", "attempt", attempt, "of", warmAttempts, "error", err)
+		if !isTransient(err) {
+			return err
+		}
 		if attempt == warmAttempts {
 			break
 		}
@@ -31,5 +70,13 @@ func WarmWithRetry(ctx context.Context, client Embedder, wait time.Duration) err
 		case <-time.After(wait):
 		}
 	}
-	return fmt.Errorf("embedder: warm after %d attempts: %w", warmAttempts, err)
+	return fmt.Errorf("could not reach the embedder after %d attempts; this may be a transient failure, so try again: %w", warmAttempts, err)
+}
+
+func isTransient(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded) {
+		return true
+	}
+	var statusErr *statusCodeError
+	return errors.As(err, &statusErr) && statusErr.code >= http.StatusInternalServerError
 }
