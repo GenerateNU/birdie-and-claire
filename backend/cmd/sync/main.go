@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"birdie-and-claire/internal/config"
 	"birdie-and-claire/internal/database"
@@ -42,6 +43,10 @@ func run() error {
 	}
 	defer func() { _ = db.Close() }()
 
-	catalogSync := services.NewCatalogSyncService(repository.New(db), shopify.New(cfg.Shopify), embedder.New(cfg.Embedder), llm.New(ctx, cfg.LLM))
+	embed := embedder.New(cfg.Embedder)
+	if err := embedder.WarmWithRetry(ctx, embed, 5*time.Second); err != nil {
+		return err
+	}
+	catalogSync := services.NewCatalogSyncService(repository.New(db), shopify.New(cfg.Shopify), embed, llm.New(ctx, cfg.LLM))
 	return catalogSync.Sync(ctx)
 }
