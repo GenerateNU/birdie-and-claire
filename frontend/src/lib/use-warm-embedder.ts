@@ -5,8 +5,7 @@ import { warmEmbedderMutation } from "@/api/generated/@tanstack/react-query.gen"
 
 const warmEmbedderMutationKey = ["warm-embedder"];
 
-/** Starts the embedder when a screen that will need it opens, since a cold one takes tens of
- * seconds. Best effort, and skipped while another warm-up is still running. */
+/** Starts the embedder ahead of a screen's first embed, since a cold start takes tens of seconds. */
 export function useWarmEmbedder() {
   const queryClient = useQueryClient();
 

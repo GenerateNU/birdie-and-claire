@@ -165,7 +165,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
             outside the cards, and the negative margin keeps the grid where Figma puts it. */}
         <Box className="scrollbar-thin -m-sm h-item-grid overflow-y-auto p-sm">
           <Catalog
-            // Keyed by tab, so a new tab shows its skeleton rather than the last tab's results.
+            // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
             filter={tab.filter}
             search={search}
@@ -285,7 +285,7 @@ function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: Ca
 
   const products = data.pages.flatMap((page) => page.items);
 
-  // An empty last search says nothing about the next one, so wait for it.
+  // An empty placeholder is the last search's answer, not this one's.
   if (isPlaceholderData && products.length === 0) {
     return <CatalogLoading />;
   }

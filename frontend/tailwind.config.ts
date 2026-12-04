@@ -235,8 +235,7 @@ export default {
           backgroundColor: BorderColor.DEFAULT,
           borderRadius: CornerRadius.full,
         },
-        // Truncates from the start: right-to-left puts the ellipsis on the left, and a child
-        // .truncate-start-text keeps its own left-to-right order, so trailing punctuation stays put.
+        // Right-to-left puts the ellipsis first; .truncate-start-text keeps the text's own order.
         ".truncate-start": {
           overflow: "hidden",
           textOverflow: "ellipsis",

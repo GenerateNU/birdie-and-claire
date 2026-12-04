@@ -27,7 +27,7 @@ export function usePagination<
 ) {
   return useInfiniteQuery({
     ...options,
-    // Avoid refetching a page just from paging forward and back, unless the caller says otherwise.
+    // Avoid refetching a page just from paging forward and back.
     staleTime: options.staleTime ?? 60_000,
     // SAFETY: the generated queryFn merges an object page param into the key's own params, so an
     // empty one adds no cursor and the first request gets the first page. Its type is the key's

@@ -245,14 +245,14 @@ function SuggestedItems({
     );
   }
 
-  // Searched here rather than by the API, since the suggestions are already loaded.
+  // Already loaded, so searched here rather than by the API.
   const suggestions = (
     "card" in suggestionsFor
       ? suggestionsQuery.data.slot_suggestions
       : (suggestionsQuery.data.suggestions[suggestionsFor.original.id] ?? [])
   ).filter((product) => search === undefined || matchesSearch(product, search));
 
-  // The original leads whatever the search, so the user can always swap back to it.
+  // The original always leads, so the user can swap back to it.
   const products =
     "original" in suggestionsFor ? [suggestionsFor.original, ...suggestions] : suggestions;
 
@@ -366,7 +366,7 @@ function SlotProducts({
   const loaded = data.pages.flatMap((page) => page.items);
   const products = loaded.filter((product) => !takenProductIds.has(product.id));
 
-  // An empty last search says nothing about the next one, so wait for it.
+  // An empty placeholder is the last search's answer, not this one's.
   if (isPlaceholderData && products.length === 0) {
     return <ItemsLoading label={copy.loading} />;
   }
