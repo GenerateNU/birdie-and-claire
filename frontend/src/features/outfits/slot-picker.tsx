@@ -289,21 +289,14 @@ function SlotProducts({
 }: SlotProductsProps) {
   const copy = PRODUCT_LIST_COPY[list];
 
-  const {
-    data,
-    isPending,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    refetch,
-  } = usePagination(
-    listBirdieAndClaireProductsInfiniteOptions({
-      query: { slot: [slot], owned_only: list === "owned", limit: PAGE_SIZE },
-    }),
-  );
+  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
+    usePagination(
+      listBirdieAndClaireProductsInfiniteOptions({
+        query: { slot: [slot], owned_only: list === "owned", limit: PAGE_SIZE },
+      }),
+    );
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
     return <ItemsLoading label={copy.loading} />;

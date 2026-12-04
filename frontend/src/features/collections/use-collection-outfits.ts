@@ -33,7 +33,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     isPending,
     fetchNextPage,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     isFetchNextPageError,
     refetch,
   } = useInfiniteQuery({
@@ -50,7 +50,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
       lastPage.has_more && lastPage.next_cursor !== null ? lastPage.next_cursor : undefined,
   });
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
     return { status: "loading" };
