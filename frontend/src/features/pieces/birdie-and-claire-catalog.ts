@@ -6,7 +6,6 @@ import type {
   ListCurrentUserPiecesData,
 } from "@/api/generated/types.gen";
 
-/** A catalog list's query, less paging and search. */
 export type CatalogFilter = Omit<
   ListBirdieAndClaireProductsData["query"],
   "limit" | "cursor" | "q"

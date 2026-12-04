@@ -14,7 +14,6 @@ type SearchFieldProps = {
   placeholder: string;
   value: string;
   onValueChange: (value: string) => void;
-  /** Enter's action. A field that searches as the user types needs none. */
   onSubmit?: () => void;
   onClick?: () => void;
   maxLength?: number;
@@ -22,8 +21,7 @@ type SearchFieldProps = {
   disabled?: boolean;
   leadingIcon?: Icon;
   size?: keyof typeof iconSizes;
-  /** Unfocused, a query too long to fit shows its end after an ellipsis instead of its start, as
-   * Figma's product search does. */
+  /** Unfocused, a long query shows its end after a leading ellipsis, as in Figma's product search. */
   clipStart?: boolean;
   /** Bare drops the box, for a search field that sits in a row such as a tab bar. */
   variant?: "boxed" | "bare";
@@ -60,8 +58,7 @@ export function SearchField({
   const boxClasses = variant === "bare" ? "" : fieldBoxClasses({ disabled, invalid: false });
   const sizedTextClasses = size === "sm" ? `${fieldTextClasses} text-body-s` : fieldTextClasses;
   const textClasses = inactive ? `${sizedTextClasses} text-secondary` : sizedTextClasses;
-  // An input can't put its ellipsis at the start, so its text turns transparent under an overlay
-  // that shows the same value clipped from the left.
+  // An input can't put its ellipsis first, so its text hides under an overlay clipped from the left.
   const showsClippedOverlay = clipStart && !focused && !disabled && value !== "";
 
   return (

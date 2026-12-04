@@ -23,16 +23,14 @@ function words(text: string): string[] {
     .filter((word) => word !== "");
 }
 
-/** The q to send for what the user has typed: undefined until they pause on SEARCH_MIN_LENGTH
- * characters that hold a word. */
+/** The q to send, or undefined until the user pauses on something worth searching. */
 export function useProductSearch(typed: string): string | undefined {
   const search = useDebouncedValue(typed.trim(), SEARCH_DEBOUNCE_MS);
 
   return search.length >= SEARCH_MIN_LENGTH && words(search).length > 0 ? search : undefined;
 }
 
-/** Whether every word of search starts a word in the product's title, types or tags, as the API's
- * q matches. For a list the client already holds, such as suggestions. */
+/** Matches the way the API's q does, for a list the client already holds. */
 export function matchesSearch(product: ProductResponse, search: string): boolean {
   // join writes a missing field as an empty string.
   const productWords = words(
@@ -44,20 +42,17 @@ export function matchesSearch(product: ProductResponse, search: string): boolean
   );
 }
 
-/** Pages a Birdie & Claire product list, searched by query.q. While a new search loads, the last
- * results stay on screen and isPlaceholderData is set. */
+/** Pages a Birdie & Claire product list, keeping the last results up while a new search loads. */
 export function useSearchedProductPages(query: ListBirdieAndClaireProductsData["query"]) {
   const pages = usePagination({
     ...listBirdieAndClaireProductsInfiniteOptions({ query }),
     placeholderData: keepPreviousData,
-    // A search sent while the embedder was cold comes back with no similar products, so a search is
-    // asked again rather than served from the cache.
+    // A search answered while the embedder was cold has no similar products, so don't cache it.
     staleTime: query.q === undefined ? undefined : 0,
   });
 
   return {
     ...pages,
-    /** The items are the products most similar to the search, because none matched its words. */
     similar: !pages.isPlaceholderData && pages.data?.pages[0]?.similar === true,
   };
 }
