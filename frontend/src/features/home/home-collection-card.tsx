@@ -1,8 +1,8 @@
 import type { CollectionSummaryResponse } from "@/api/generated/types.gen";
 import { Box, CardImage, TextLink } from "@/design-system";
 
-// Card, photo, and padding sizes come from Figma's Home frame; no tokens cover them
-export const homeCollectionCardSize = "h-[10.625rem] w-[21.125rem]";
+// Shared with the loading skeleton, so the row doesn't move when the collections arrive.
+export const homeCollectionCardSize = "h-home-collection w-home-collection";
 
 type HomeCollectionCardProps = {
   collection: CollectionSummaryResponse;
@@ -15,10 +15,10 @@ export function HomeCollectionCard({ collection }: HomeCollectionCardProps) {
 
   return (
     <Box className={`relative flex border bg-card text-primary ${homeCollectionCardSize}`}>
-      <Box className="w-[9.375rem] shrink-0 bg-surface">
+      <Box className="w-home-collection-photo shrink-0 bg-surface">
         <CardImage src={thumbnail} fit="contain" className="size-full" />
       </Box>
-      <Box className="flex min-w-0 flex-1 flex-col justify-between p-[1.125rem]">
+      <Box className="flex min-w-0 flex-1 flex-col justify-between p-home-collection-text">
         <Box className="flex flex-col gap-xxs">
           {/* Not Text: its label-l-strong variant is uppercase, and Figma shows the name as typed. */}
           <Box className="truncate text-label-l-strong">{collection.name}</Box>

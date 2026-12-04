@@ -90,6 +90,29 @@ export const OutfitCardSize = {
 // The home hero's height and the photo's width (`h-hero`, `w-hero-photo`), from Figma.
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;
 
+// A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width
+// (`w-home-collection-photo`), and the padding around its text (`p-home-collection-text`), from
+// Figma's Home frame. The Home frame draws its own card, not the collage in CollectionCardSize.
+export const HomeCollectionCardSize = {
+  width: "21.125rem",
+  height: "10.625rem",
+  photoWidth: "9.375rem",
+  textPadding: "1.125rem",
+} as const;
+
+// A new store piece on Home (`w-home-product`, `h-home-product`), its padding (`p-home-product`),
+// its tile's height (`h-home-product-tile`), and the product inside the tile
+// (`w-home-product-image`, `h-home-product-image`), from Figma's Home frame. The height is Figma's
+// 367px less its "4 colors" line, which the API has no data for.
+export const HomeProductCardSize = {
+  width: "16.375rem",
+  height: "21.375rem",
+  padding: "0.625rem",
+  tileHeight: "17.5rem",
+  imageWidth: "9.375rem",
+  imageHeight: "14.125rem",
+} as const;
+
 // An outfit slot's width and photo heights (`w-outfit-slot`, `h-outfit-slot-*`), from Figma.
 export const OutfitSlotSize = {
   width: "258px",
