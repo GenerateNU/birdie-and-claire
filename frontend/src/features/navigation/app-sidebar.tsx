@@ -12,7 +12,7 @@ import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen
 import { Sidebar } from "@/design-system";
 import { shoppingUrl } from "@/lib/shopping-url";
 
-const STORE_URL = "https://birdieandclaire.com";
+export const STORE_URL = "https://birdieandclaire.com";
 
 type AppSidebarItem = {
   label: string;
@@ -43,7 +43,12 @@ const myPiecesItem: AppSidebarItem = {
 export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
-  const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
+
+  // Shares its query key with Home's name query, so it adds no request.
+  const accountQuery = useQuery({
+    ...getCurrentUserOptions(),
+    select: (user) => ({ name: user.name, pictureUrl: user.profile_picture_url }),
+  });
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
     return {
@@ -68,8 +73,13 @@ export function AppSidebar() {
           onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
         },
       ]}
-      // The name fills in once the account loads.
-      account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}
+      // The name and photo fill in once the account loads.
+      account={{
+        name: accountQuery.data?.name ?? "",
+        pictureUrl: accountQuery.data?.pictureUrl ?? null,
+        detail: "My account",
+        to: "/profile/settings",
+      }}
     />
   );
 }

@@ -4,8 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { listOutfitsOptions } from "@/api/generated/@tanstack/react-query.gen";
-import { Box, EmptyState, ErrorState, OutfitCard, Skeleton } from "@/design-system";
+import { Box, EmptyState, ErrorState, OutfitCard, Skeleton, TextLink } from "@/design-system";
 import { HomeSection } from "@/features/home/home-section";
+import { RETRY_ONCE } from "@/features/home/retry-once";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { piecesLine } from "@/features/outfits/saved-outfits";
 
@@ -15,7 +16,7 @@ export function RecentOutfits() {
   return (
     <HomeSection
       title="Recently Created Outfits"
-      link={{ label: "See all", to: "/profile/outfits" }}
+      link={<TextLink to="/profile/outfits">See all</TextLink>}
     >
       <RecentOutfitsBody />
     </HomeSection>
@@ -28,9 +29,7 @@ function RecentOutfitsBody() {
   // GET /outfits returns newest first.
   const { data, isError, isFetching, refetch } = useQuery({
     ...listOutfitsOptions({ query: { limit: RECENT_COUNT } }),
-    retry: 1,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    ...RETRY_ONCE,
   });
 
   // Also true for a retry after an error, so the error and its button never sit idle during a refetch.
