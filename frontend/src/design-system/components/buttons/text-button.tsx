@@ -1,23 +1,32 @@
 import { Button as BaseButton } from "@base-ui/react/button";
+import type { Icon } from "@phosphor-icons/react";
 
 import { textLinkClasses } from "@/design-system/components/links/text-link-classes";
 
 type TextButtonProps = {
   label: string;
   accessibleLabel?: string;
+  leadingIcon?: Icon;
   onClick: () => void;
   disabled?: boolean;
 };
 
-export function TextButton({ label, accessibleLabel, onClick, disabled }: TextButtonProps) {
+export function TextButton({
+  label,
+  accessibleLabel,
+  leadingIcon: LeadingIcon,
+  onClick,
+  disabled,
+}: TextButtonProps) {
   return (
     <BaseButton
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={accessibleLabel}
-      className={textLinkClasses}
+      className={`inline-flex items-center gap-xxs ${textLinkClasses}`}
     >
+      {LeadingIcon && <LeadingIcon size={18} aria-hidden="true" />}
       {label}
     </BaseButton>
   );

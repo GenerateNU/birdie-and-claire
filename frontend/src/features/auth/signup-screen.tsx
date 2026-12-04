@@ -2,7 +2,7 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Box, Button, Form, TextField } from "@/design-system";
+import { Button, Form, TextButton, TextField } from "@/design-system";
 import { NAME_ERROR } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
@@ -42,13 +42,14 @@ export function SignupScreen({
 
   return (
     <AuthScreen title="Create an Account">
-      <Form form={form} className="flex flex-col gap-lg">
+      <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="name">
           {(field) => (
             <TextField
               label="Name"
               placeholder="Enter your name"
               autoComplete="name"
+              className="w-full"
               // The endpoint caps name at 100 characters.
               maxLength={100}
               aria-required
@@ -73,6 +74,7 @@ export function SignupScreen({
               placeholder="Enter your email"
               trailingIcon={EnvelopeSimpleIcon}
               autoComplete="email"
+              className="w-full"
               aria-required
               value={field.state.value}
               onValueChange={field.handleChange}
@@ -82,22 +84,15 @@ export function SignupScreen({
             />
           )}
         </form.Field>
-        <Box className="flex flex-col gap-xs">
-          <Button
-            label="Sign up"
-            type="submit"
-            loading={sending}
-            loadingLabel="Signing up…"
-            disabled={fieldEmpty}
-          />
-          <Button
-            label="Back"
-            variant="ghost"
-            leadingIcon={ArrowLeftIcon}
-            onClick={onBack}
-            disabled={sending}
-          />
-        </Box>
+        <Button
+          label="Sign up"
+          type="submit"
+          className="w-full"
+          loading={sending}
+          loadingLabel="Signing up…"
+          disabled={fieldEmpty}
+        />
+        <TextButton label="Back" leadingIcon={ArrowLeftIcon} onClick={onBack} disabled={sending} />
       </Form>
     </AuthScreen>
   );

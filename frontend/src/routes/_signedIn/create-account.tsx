@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -5,7 +6,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Box, Button, Form, Text, TextField } from "@/design-system";
+import { Button, Form, Text, TextButton, TextField } from "@/design-system";
 import {
   AccountError,
   NAME_ERROR,
@@ -54,13 +55,14 @@ function CreateAccount() {
 
   return (
     <AuthScreen title="Create an Account">
-      <Form form={form} className="flex flex-col gap-lg">
+      <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="name">
           {(field) => (
             <TextField
               label="Name"
               placeholder="Enter your name"
               autoComplete="name"
+              className="w-full"
               // The endpoint caps name at 100 characters.
               maxLength={100}
               aria-required
@@ -72,14 +74,23 @@ function CreateAccount() {
           )}
         </form.Field>
         {createMutation.isError && !headingHome && (
-          <Text variant="body" className="text-error">
+          <Text variant="body" className="w-full text-error">
             Couldn't create your account. Try again.
           </Text>
         )}
-        <Box className="flex flex-col gap-xs">
-          <Button label="Create account" type="submit" loading={busy} loadingLabel="Creating…" />
-          <Button label="Sign out" variant="ghost" onClick={() => void signOut()} disabled={busy} />
-        </Box>
+        <Button
+          label="Create account"
+          type="submit"
+          className="w-full"
+          loading={busy}
+          loadingLabel="Creating…"
+        />
+        <TextButton
+          label="Sign out"
+          leadingIcon={ArrowLeftIcon}
+          onClick={() => void signOut()}
+          disabled={busy}
+        />
       </Form>
     </AuthScreen>
   );

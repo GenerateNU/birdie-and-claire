@@ -152,10 +152,9 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
             {resendErrorMessage(resendMutation.error)}
           </Text>
         )}
-        <Button
+        <TextButton
           label="Back"
           accessibleLabel="Back to change the email address"
-          variant="ghost"
           leadingIcon={ArrowLeftIcon}
           onClick={onChangeEmail}
           disabled={busy}
