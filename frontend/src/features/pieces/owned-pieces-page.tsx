@@ -1,3 +1,4 @@
+import { CoatHangerIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 
@@ -11,7 +12,6 @@ import {
   LoadMoreSentinel,
   Skeleton,
   Text,
-  TextLink,
 } from "@/design-system";
 import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
@@ -144,9 +144,11 @@ function NoPieces({ filtered }: { filtered: boolean }) {
   }
 
   return (
-    <Box className="flex flex-col items-center gap-sm">
-      <EmptyState title="No pieces yet" />
-      <TextLink to="/pieces/add">Add Items</TextLink>
-    </Box>
+    <EmptyState
+      title="No pieces yet"
+      description="Add the Birdie & Claire pieces you own."
+      icon={CoatHangerIcon}
+      action={{ label: "Add items", onClick: () => void navigate({ to: "/pieces/add" }) }}
+    />
   );
 }

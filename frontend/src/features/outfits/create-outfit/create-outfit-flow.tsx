@@ -1,4 +1,4 @@
-import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -23,7 +23,6 @@ import {
   Text,
   TextArea,
 } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import {
   occasions,
   specificsOptions,
@@ -40,32 +39,10 @@ import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
 import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 
-/** The occasion questions, with an X on every step that leaves the flow. */
+/** The occasion questions, from the greeting to the results. Back on the greeting leaves the flow. */
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("intro");
-
-  return (
-    <>
-      <OccasionSteps step={step} setStep={setStep} />
-      {/* No z-index: it stacks after the steps but before the modals, which portal to the end of
-          the body and so still cover it. The results screen has a header, so its X sits there. */}
-      {step !== "results" && (
-        <ExitFlowButton
-          onExit={() => void navigate({ to: "/profile/outfits" })}
-          className="fixed right-lg top-lg"
-        />
-      )}
-    </>
-  );
-}
-
-type OccasionStepsProps = {
-  step: Step;
-  setStep: (step: Step) => void;
-};
-
-function OccasionSteps({ step, setStep }: OccasionStepsProps) {
   // Set by the Edit buttons on Review and in Event details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
@@ -164,7 +141,12 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
   }
 
   if (step === "intro") {
-    return <Intro onStart={() => setStep("occasion")} />;
+    return (
+      <Intro
+        onStart={() => setStep("occasion")}
+        onBack={() => void navigate({ to: "/create-outfit" })}
+      />
+    );
   }
 
   if (step === "questions-intro") {
@@ -318,6 +300,7 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
         custom={custom.trim()}
         onEdit={editFromReview}
         onResults={showResults}
+        onBack={() => setStep("custom")}
       />
     );
   }
@@ -332,6 +315,7 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
         custom={custom.trim()}
         outfits={outfits}
         onEdit={editFromReview}
+        onBack={() => setStep("review")}
       />
     );
   }
@@ -355,7 +339,16 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
           ))}
           <AddTile title="Something else?" label="Add your own" onClick={openCustomOccasion} />
         </Box>
-        <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
+        <Box className="flex flex-col items-center gap-xs">
+          <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
+          <Button
+            label="Back"
+            variant="ghost"
+            size="sm"
+            leadingIcon={ArrowLeftIcon}
+            onClick={() => goBackTo("intro")}
+          />
+        </Box>
         <Modal
           open={customOccasionOpen}
           onClose={() => setCustomOccasionOpen(false)}

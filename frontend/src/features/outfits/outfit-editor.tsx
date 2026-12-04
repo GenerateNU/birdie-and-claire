@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { Box, Button, Modal, PageHeader, useToast } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
@@ -38,7 +37,6 @@ type OutfitEditorProps = {
 type EditorFrameProps = {
   onSave: () => void;
   saveDisabled: boolean;
-  onExit: () => void;
   children: ReactNode;
 };
 
@@ -72,11 +70,6 @@ export function OutfitEditor({
         void navigate({ to: "/outfits/$outfitId", params: { outfitId }, replace: true });
       },
     );
-  }
-
-  function exit() {
-    leave.allowLeaving();
-    void navigate({ to: "/profile/outfits" });
   }
 
   function pick(product: Product) {
@@ -116,7 +109,6 @@ export function OutfitEditor({
       onSave={() => setSaveDialogOpen(true)}
       // The API needs at least one product in an outfit.
       saveDisabled={draft.items.length === 0}
-      onExit={exit}
     >
       {/* Side by side from lg up. Narrower than that, the panel would squeeze the canvas to
           nothing, so the panels stack. */}
@@ -245,18 +237,13 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
 }
 
 /** Fills the window, so the panels under the header take the height that's left. */
-export function EditorFrame({ onSave, saveDisabled, onExit, children }: EditorFrameProps) {
+export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
   return (
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
         logoTo="/profile/outfits"
-        actions={
-          <>
-            <Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />
-            <ExitFlowButton onExit={onExit} />
-          </>
-        }
+        actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
       {children}
     </Box>

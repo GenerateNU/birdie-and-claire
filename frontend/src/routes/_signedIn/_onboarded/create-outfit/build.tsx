@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import {
@@ -43,13 +43,11 @@ function BuildOutfitPage() {
 }
 
 function FromBaseEditor({ baseId }: { baseId: string }) {
-  const navigate = useNavigate();
   const baseQuery = useQuery(outfitQueryOptions(baseId));
-  const exit = () => void navigate({ to: "/profile/outfits" });
 
   if (baseQuery.isPending) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <Spinner className="m-lg" />
       </EditorFrame>
     );
@@ -57,7 +55,7 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
 
   if (isOutfitNotFound(baseQuery.error)) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <EmptyState title="Outfit not found" className="px-lg" />
       </EditorFrame>
     );
@@ -66,7 +64,7 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
   // Checked rather than isError, so a failed background refetch keeps the base on screen.
   if (baseQuery.data === undefined) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <ErrorState
           message="Couldn't load this outfit."
           onRetry={() => void baseQuery.refetch()}

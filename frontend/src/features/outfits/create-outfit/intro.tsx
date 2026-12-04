@@ -1,4 +1,4 @@
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -7,9 +7,10 @@ import { firstName } from "@/features/account/first-name";
 
 type IntroProps = {
   onStart: () => void;
+  onBack: () => void;
 };
 
-export function Intro({ onStart }: IntroProps) {
+export function Intro({ onStart, onBack }: IntroProps) {
   const firstNameQuery = useQuery({ ...getCurrentUserOptions(), select: firstName });
 
   if (firstNameQuery.isPending) {
@@ -32,7 +33,16 @@ export function Intro({ onStart }: IntroProps) {
           <Text variant="display">Hi there, {firstNameQuery.data}!</Text>
           <Text variant="body-l">Let’s figure out what occasion you need styling for</Text>
         </Box>
-        <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
+        <Box className="flex flex-col items-center gap-xs">
+          <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
+          <Button
+            label="Back"
+            variant="ghost"
+            size="sm"
+            leadingIcon={ArrowLeftIcon}
+            onClick={onBack}
+          />
+        </Box>
       </Box>
     </Page>
   );

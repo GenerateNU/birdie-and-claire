@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
@@ -44,6 +45,7 @@ export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
+  const [collapsed, setCollapsed] = useState(false);
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
     return {
@@ -56,9 +58,12 @@ export function AppSidebar() {
 
   return (
     <Sidebar
-      collapse={null}
+      collapse={{ collapsed, onToggle: () => setCollapsed(!collapsed) }}
       logoTo="/"
-      action={{ label: "New outfit", onClick: () => void navigate({ to: "/create-outfit" }) }}
+      action={{
+        label: "Create New Outfit",
+        onClick: () => void navigate({ to: "/create-outfit" }),
+      }}
       items={mainItems.map(toSidebarItem)}
       secondaryItems={[
         toSidebarItem(myPiecesItem),

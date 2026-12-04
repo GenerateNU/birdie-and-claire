@@ -50,7 +50,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
       <Box className={`truncate text-label-l-strong ${hidden ? "text-secondary" : "text-primary"}`}>
         {title}
       </Box>
-      <Box className="relative h-outfit-slot-photo w-full bg-surface">
+      <Box className="relative h-outfit-slot-photo w-full bg-card">
         <CardImage
           src={piece.src}
           fit="contain"

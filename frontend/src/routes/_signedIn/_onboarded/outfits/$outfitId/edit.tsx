@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import {
   getOutfitQueryKey,
@@ -22,14 +22,12 @@ function ignoreSave() {}
 
 function EditOutfitPage() {
   const { outfitId } = Route.useParams();
-  const navigate = useNavigate();
 
   const outfitQuery = useQuery(outfitQueryOptions(outfitId));
-  const exit = () => void navigate({ to: "/profile/outfits" });
 
   if (outfitQuery.isPending) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <Spinner className="m-lg" />
       </EditorFrame>
     );
@@ -37,7 +35,7 @@ function EditOutfitPage() {
 
   if (isOutfitNotFound(outfitQuery.error)) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <EmptyState title="Outfit not found" className="px-lg" />
       </EditorFrame>
     );
@@ -46,7 +44,7 @@ function EditOutfitPage() {
   // Checked rather than isError, so a failed background refetch keeps the outfit on screen.
   if (outfitQuery.data === undefined) {
     return (
-      <EditorFrame onSave={ignoreSave} saveDisabled onExit={exit}>
+      <EditorFrame onSave={ignoreSave} saveDisabled>
         <ErrorState
           message="Couldn't load this outfit."
           onRetry={() => void outfitQuery.refetch()}

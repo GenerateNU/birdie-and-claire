@@ -47,7 +47,13 @@ function CollectionsPage() {
     const collections = collectionsQuery.data.items;
 
     if (collections.length === 0) {
-      return <EmptyState title="No collections yet" />;
+      return (
+        <EmptyState
+          title="No collections yet"
+          description="Create a collection to organize your clothing"
+          action={{ label: "New collection", icon: PlusIcon, onClick: () => setCreating(true) }}
+        />
+      );
     }
 
     return (

@@ -266,6 +266,7 @@ const PRODUCT_LIST_COPY: Record<ProductList, ProductListCopy> = {
     loading: "Loading the catalog",
     loadError: "Couldn't load the catalog.",
     loadMoreError: "Couldn't load more of the catalog.",
+    detail: "Birdie & Claire",
     empty: () => "Nothing in the catalog for this slot yet",
     allTaken: (plural) => `All the catalog's ${plural} are already in this outfit`,
   },

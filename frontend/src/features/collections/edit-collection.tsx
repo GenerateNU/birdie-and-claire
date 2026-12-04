@@ -78,17 +78,18 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
       <Modal
         open={confirmingDelete}
         onClose={declineDelete}
-        title="Are you sure?"
-        message="Are you sure you want to delete this collection?"
+        title="Delete this collection?"
+        message="The outfits stay in Saved outfits. This can't be undone."
+        dismissible
         actions={[
           {
-            label: "No",
-            variant: "secondary",
+            label: "Cancel",
+            variant: "ghost",
             onClick: declineDelete,
             disabled: deleteMutation.isPending,
           },
           {
-            label: "Yes",
+            label: "Delete collection",
             variant: "destructive",
             onClick: () => deleteMutation.mutate({ path: { id: collection.id } }),
             loading: deleteMutation.isPending,
