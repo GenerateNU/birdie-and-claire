@@ -46,7 +46,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
     listCollectionsInfiniteOptions({ query: { outfit_id: outfitId } }),
   );
 
-  const { fetchNextPage, isFetchingNextPage, isFetchNextPageError } = collectionsQuery;
+  const { fetchNextPage, isFetching, isFetchNextPageError } = collectionsQuery;
 
   // Each box the user touched, by collection ID, so the rest keep following what's saved. A box
   // ticked and unticked again is here too, matching what's saved.
@@ -91,7 +91,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
     },
   });
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (createDialogOpen) {
     return (

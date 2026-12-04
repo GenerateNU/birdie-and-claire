@@ -11,17 +11,10 @@ type CollectionFilterProps = {
 
 /** The Saved outfits Filter. It loads more collections as its list scrolls to the end. */
 export function CollectionFilter({ collectionId, onCollectionIdChange }: CollectionFilterProps) {
-  const {
-    data,
-    isError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = usePagination(listCollectionsInfiniteOptions());
+  const { data, isError, refetch, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
+    usePagination(listCollectionsInfiniteOptions());
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   // Checked with data, so a failed background refetch keeps the filter usable.
   if (data === undefined && isError) {
