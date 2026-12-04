@@ -23,6 +23,7 @@ export type CollectionFormValues = z.infer<typeof collectionSchema>;
 const DESCRIPTION_MAX_LENGTH = 250;
 
 type CollectionFormDialogProps = {
+  /** Cased as each Figma frame draws it, so New and Edit differ: "New collection", "Edit Collection". */
   title: string;
   submitLabel: string;
   savedName?: string;

@@ -236,8 +236,9 @@ type CreateCollectionDialogProps = {
 };
 
 /**
- * The picker's own create box, name only as Figma draws it. The Collections page creates with
- * CollectionFormDialog, which also asks for a description; both share the name rule and the request.
+ * The picker's own create box, name only and titled "Create New Collection" as Figma draws it. The
+ * Collections page creates with CollectionFormDialog, which also asks for a description; both share
+ * the name rule and the request.
  */
 function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogProps) {
   const createMutation = useCreateCollection();
