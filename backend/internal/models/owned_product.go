@@ -21,8 +21,13 @@ type ProductTypeFilter struct {
 
 // SecondaryTypeFilter splits the top slot into the editor's Jacket and Top cards; an empty list filters nothing.
 type SecondaryTypeFilter struct {
-	SecondaryTypes        []TopSecondaryType `query:"secondary_type,explode" nullable:"false" doc:"Only products with one of these secondary types; repeat the parameter for more than one"`
-	ExcludeSecondaryTypes []TopSecondaryType `query:"exclude_secondary_type,explode" nullable:"false" doc:"Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in."`
+	SecondaryTypes        []TopSecondaryType `query:"secondary_type,explode" nullable:"false" doc:"Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422."`
+	ExcludeSecondaryTypes []TopSecondaryType `query:"exclude_secondary_type,explode" nullable:"false" doc:"Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422."`
+}
+
+// HasSecondaryTypes reports whether either list is set, so the filter leaves some products out.
+func (f SecondaryTypeFilter) HasSecondaryTypes() bool {
+	return len(f.SecondaryTypes) > 0 || len(f.ExcludeSecondaryTypes) > 0
 }
 
 // OwnedProductFilter picks the owned products a pieces list returns. Unlike a catalog list, no Slots means every slot.

@@ -296,25 +296,26 @@ func (r *productRepository) UpsertBasic(ctx context.Context, basic models.Basic)
 	var synced SyncedProduct
 	err := r.db.QueryRowContext(ctx, `
 		WITH upserted AS (
-			INSERT INTO products (id, title, product_type, tags, slot, source, attributes)
-			VALUES ($1, $2, $3, '{}', $4, 'basic', $5)
+			INSERT INTO products (id, title, product_type, tags, slot, source, attributes, secondary_type)
+			VALUES ($1, $2, $3, '{}', $4, 'basic', $5, $6)
 			ON CONFLICT (id) DO UPDATE SET
 				title = EXCLUDED.title,
 				product_type = EXCLUDED.product_type,
 				slot = EXCLUDED.slot,
 				attributes = EXCLUDED.attributes,
+				secondary_type = EXCLUDED.secondary_type,
 				active = true,
 				updated_at = now()
 			-- an unchanged basic keeps its updated_at, so a rerun changes nothing
-			WHERE (products.title, products.product_type, products.slot, products.attributes, products.active)
-				IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.product_type, EXCLUDED.slot, EXCLUDED.attributes, true)
+			WHERE (products.title, products.product_type, products.slot, products.attributes, products.secondary_type, products.active)
+				IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.product_type, EXCLUDED.slot, EXCLUDED.attributes, EXCLUDED.secondary_type, true)
 			RETURNING id, attributes_hash, embedding_hash
 		)
 		SELECT id, attributes_hash, embedding_hash FROM upserted
 		UNION ALL
 		-- the skipped update returns no row, and this select still sees the row as it was before the statement
 		SELECT id, attributes_hash, embedding_hash FROM products WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM upserted)
-	`, basic.ID, basic.Name, basic.ProductType, basic.Slot, basic.ProductAttributes).Scan(
+	`, basic.ID, basic.Name, basic.ProductType, basic.Slot, basic.ProductAttributes, basic.SecondaryType).Scan(
 		&synced.ID, &synced.AttributesHash, &synced.EmbeddingHash)
 	if err != nil {
 		return SyncedProduct{}, fmt.Errorf("upsert basic %s: %w", basic.ID, err)

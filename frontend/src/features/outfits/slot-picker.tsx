@@ -27,7 +27,7 @@ import {
 } from "@/design-system";
 import {
   cardFilter,
-  SLOT_NAMES,
+  outfitCard,
   type OutfitCard,
   type Product,
 } from "@/features/outfits/outfit-items";
@@ -61,7 +61,7 @@ function tabLabel(tab: PickerTab, card: OutfitCard): string {
     case "suggested":
       return "Suggested";
     case "owned": {
-      const { plural } = SLOT_NAMES[card];
+      const { plural } = outfitCard(card);
 
       return `${plural.charAt(0).toUpperCase()}${plural.slice(1)} you own`;
     }
@@ -109,7 +109,7 @@ export function SlotPicker({
   }
 
   const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
-  const { title, plural } = SLOT_NAMES[card];
+  const { title, plural } = outfitCard(card);
   const currentProductId = spot?.currentProductId ?? null;
 
   return (
@@ -314,7 +314,7 @@ function SlotProducts({
 
   const loaded = data.pages.flatMap((page) => page.items);
   const products = loaded.filter((product) => !takenProductIds.has(product.id));
-  const { plural } = SLOT_NAMES[card];
+  const { plural } = outfitCard(card);
 
   return (
     <>

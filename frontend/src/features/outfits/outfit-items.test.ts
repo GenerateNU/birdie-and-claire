@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { zProductResponse } from "@/api/generated/zod.gen";
+import { zListBirdieAndClaireProductsQuery, zProductResponse } from "@/api/generated/zod.gen";
 import {
   cardFilter,
   cardFor,
   JACKET_TYPES,
+  OUTFIT_CARDS,
   OVERLAY_DRESS_TYPES,
   placeOnCanvas,
-  SLOT_NAMES,
-  SLOT_ORDER,
   TOP_DEPTHS,
   type Product,
 } from "@/features/outfits/outfit-items";
@@ -165,6 +164,30 @@ describe("secondary types", () => {
   });
 });
 
+// Mirrors the API's filter: a listed type must match, an excluded one must not, and null is never excluded.
+function filterKeeps(filter: ReturnType<typeof cardFilter>, candidate: Product) {
+  if (filter.slot !== candidate.slot) {
+    return false;
+  }
+
+  const type = candidate.secondary_type;
+
+  if (filter.secondary_type !== undefined && !filter.secondary_type.some((kept) => kept === type)) {
+    return false;
+  }
+
+  return !(filter.exclude_secondary_type ?? []).some((excluded) => excluded === type);
+}
+
+const slots = zProductResponse.shape.slot.options;
+
+const secondaryTypes = [null, ...zProductResponse.shape.secondary_type.unwrap().options];
+
+const topSecondaryTypes = [
+  null,
+  ...zListBirdieAndClaireProductsQuery.shape.secondary_type.unwrap().element.options,
+];
+
 describe("cards", () => {
   test("JACKET_TYPES is every top that draws at depth 2 or more", () => {
     const outerwear = Object.entries(TOP_DEPTHS)
@@ -174,8 +197,48 @@ describe("cards", () => {
     expect([...JACKET_TYPES].toSorted()).toEqual(outerwear.toSorted());
   });
 
-  test("SLOT_ORDER shows every card once", () => {
-    expect(SLOT_ORDER.toSorted()).toEqual(Object.keys(SLOT_NAMES).toSorted());
+  test("show in the Figma's order, each once", () => {
+    expect(OUTFIT_CARDS.map((card) => card.title)).toEqual([
+      "Jacket",
+      "Top",
+      "Bottoms",
+      "Shoes",
+      "Accessory",
+      "Dress",
+    ]);
+  });
+
+  test("every top secondary type, and null, lands on exactly one top card", () => {
+    const topCards = OUTFIT_CARDS.filter((card) => card.slot === "top");
+
+    for (const type of topSecondaryTypes) {
+      const top = product(`top-${type}`, "top", type);
+      const holders = topCards.filter((card) => filterKeeps(cardFilter(card.id), top));
+
+      expect(holders.map((card) => card.id)).toEqual([cardFor(top)]);
+    }
+  });
+
+  test("a card's filter keeps a product exactly when the product is on that card", () => {
+    for (const slot of slots) {
+      for (const type of secondaryTypes) {
+        const candidate = product(`${slot}-${type}`, slot, type);
+
+        for (const card of OUTFIT_CARDS) {
+          expect({
+            card: card.id,
+            slot,
+            type,
+            kept: filterKeeps(cardFilter(card.id), candidate),
+          }).toEqual({
+            card: card.id,
+            slot,
+            type,
+            kept: cardFor(candidate) === card.id,
+          });
+        }
+      }
+    }
   });
 
   test("a jacket type goes on the Jacket card and every other top on the Top card", () => {

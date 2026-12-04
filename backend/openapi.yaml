@@ -1926,12 +1926,12 @@ paths:
             type:
               - array
               - "null"
-        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot; sending either with product_id returns 422
+        - description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot, and only when slot is top; sending either with product_id or another slot returns 422
           explode: false
           in: query
           name: slot
           schema:
-            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot; sending either with product_id returns 422
+            description: A slot to suggest products for, ranked against every product in the saved outfit. Set exactly one of product_id and slot. secondary_type and exclude_secondary_type apply only with slot, and only when slot is top; sending either with product_id or another slot returns 422
             enum:
               - top
               - one_piece
@@ -1939,12 +1939,12 @@ paths:
               - shoe
               - accessory
             type: string
-        - description: Only products with one of these secondary types; repeat the parameter for more than one
+        - description: Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422.
           explode: true
           in: query
           name: secondary_type
           schema:
-            description: Only products with one of these secondary types; repeat the parameter for more than one
+            description: Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422.
             items:
               enum:
                 - cardigan
@@ -1956,12 +1956,12 @@ paths:
                 - poncho
               type: string
             type: array
-        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
           explode: true
           in: query
           name: exclude_secondary_type
           schema:
-            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
             items:
               enum:
                 - cardigan
@@ -2097,12 +2097,12 @@ paths:
           schema:
             description: Leave out products of this product type. Products with no type stay in.
             type: string
-        - description: Only products with one of these secondary types; repeat the parameter for more than one
+        - description: Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422.
           explode: true
           in: query
           name: secondary_type
           schema:
-            description: Only products with one of these secondary types; repeat the parameter for more than one
+            description: Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422.
             items:
               enum:
                 - cardigan
@@ -2114,12 +2114,12 @@ paths:
                 - poncho
               type: string
             type: array
-        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+        - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
           explode: true
           in: query
           name: exclude_secondary_type
           schema:
-            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in.
+            description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
             items:
               enum:
                 - cardigan

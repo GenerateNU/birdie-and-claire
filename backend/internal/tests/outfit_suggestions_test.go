@@ -110,6 +110,8 @@ func TestSuggestOutfitItemsTakesExactlyOneOfProductIDAndSlot(t *testing.T) {
 		{name: "unknown secondary type", query: "?slot=top&secondary_type=hat", want: http.StatusUnprocessableEntity},
 		{name: "unknown excluded secondary type", query: "?slot=top&exclude_secondary_type=hoodie", want: http.StatusUnprocessableEntity},
 		{name: "product id with secondary type", query: "?product_id=" + productIDLower + "&secondary_type=jacket", want: http.StatusUnprocessableEntity},
+		{name: "shoe slot with secondary type", query: "?slot=shoe&secondary_type=jacket", want: http.StatusUnprocessableEntity},
+		{name: "shoe slot with excluded secondary type", query: "?slot=shoe&exclude_secondary_type=jacket", want: http.StatusUnprocessableEntity},
 	}
 
 	for _, test := range tests {

@@ -208,6 +208,21 @@ func validateTypes(basic models.Basic) error {
 			return fmt.Errorf("%s %q is not on its list", field.name, *field.value)
 		}
 	}
+	return validateSecondaryType(basic)
+}
+
+// validateSecondaryType allows "" on any slot, since it records a basic labeled with no type, as LabelProduct stores it.
+func validateSecondaryType(basic models.Basic) error {
+	if basic.SecondaryType == nil || *basic.SecondaryType == "" {
+		return nil
+	}
+	allowed := models.SecondaryTypesForSlot(basic.Slot)
+	if len(allowed) == 0 {
+		return fmt.Errorf("secondary_type is set on a %s", basic.Slot)
+	}
+	if !slices.Contains(allowed, *basic.SecondaryType) {
+		return fmt.Errorf("secondary_type %q is not on its list", *basic.SecondaryType)
+	}
 	return nil
 }
 

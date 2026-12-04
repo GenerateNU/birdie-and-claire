@@ -182,6 +182,9 @@ type Basic struct {
 	ImageFile string `json:"image_file"`
 	// SourceURL is the stock photo page the PNG was cut from, or generated:<tool> for an image a model made.
 	SourceURL string `json:"source_url"`
+	// SecondaryType is one of SecondaryTypesForSlot(Slot), or "" for a basic labeled with none. Left out, it stores
+	// NULL, which the app reads as not labeled yet.
+	SecondaryType *string `json:"secondary_type"`
 	ProductAttributes
 }
 

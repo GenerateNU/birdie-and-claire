@@ -614,6 +614,11 @@ func TestListBirdieAndClaireProductsValidatesSecondaryTypes(t *testing.T) {
 		{name: "excluded types", query: "?slot=top&exclude_secondary_type=jacket&exclude_secondary_type=coat", wantStatus: http.StatusNoContent},
 		{name: "unknown type", query: "?slot=top&secondary_type=hoodie", wantStatus: http.StatusUnprocessableEntity},
 		{name: "another slot's type", query: "?slot=top&exclude_secondary_type=hat", wantStatus: http.StatusUnprocessableEntity},
+		{name: "shoe slot with a type", query: "?slot=shoe&secondary_type=jacket", wantStatus: http.StatusUnprocessableEntity},
+		{name: "top and shoe slots with an excluded type", query: "?slot=top&slot=shoe&exclude_secondary_type=jacket", wantStatus: http.StatusUnprocessableEntity},
+		{name: "shoe slot without a type", query: "?slot=shoe", wantStatus: http.StatusNoContent},
+		// the input's own Resolve has to decode the cursor, since huma then skips the embedded CursorParams
+		{name: "bad cursor", query: "?slot=top&cursor=not-a-cursor", wantStatus: http.StatusBadRequest},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
