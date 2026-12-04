@@ -58,7 +58,7 @@ export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new S
   "overalls",
 ]);
 
-/** A card in the editor's slot panel. The database has no jacket slot: a jacket is a top with a jacket type. */
+/** The database has no jacket slot: a jacket card holds tops with a jacket type. */
 export type OutfitCard = ProductSlot | "jacket";
 
 export function cardFor(product: Product): OutfitCard {

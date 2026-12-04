@@ -431,12 +431,12 @@ func productTypeConditions(productType, excludeProductType string) string {
 		AND (` + excludeProductType + `::text = '' OR p.product_type IS DISTINCT FROM ` + excludeProductType + `::text)`
 }
 
-// secondaryTypeConditions is the SQL for a models.SecondaryTypeFilter on products p, given its two placeholders, so the
-// catalog list and slot suggestions apply a card's rule the same way. A nil list arrives as NULL, which would drop
-// every row, so each list is coalesced. secondary_type is NULL before labeling and an empty string for a plain top,
-// and the exclude side coalesces it so both stay in.
+// secondaryTypeConditions is the SQL for a models.SecondaryTypeFilter on products p, shared so a card filters alike in
+// the catalog list and slot suggestions.
 func secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes string) string {
+	// a nil list arrives as NULL, which would drop every row, so each list is coalesced
 	return `(COALESCE(cardinality(` + secondaryTypes + `::text[]), 0) = 0 OR p.secondary_type = ANY(` + secondaryTypes + `::text[]))
+		-- an unlabeled top (NULL) and a plain one ('') both stay in
 		AND COALESCE(p.secondary_type, '') <> ALL(COALESCE(` + excludeSecondaryTypes + `::text[], '{}'))`
 }
 
