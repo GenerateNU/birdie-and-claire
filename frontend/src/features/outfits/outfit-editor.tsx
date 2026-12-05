@@ -96,6 +96,18 @@ export function OutfitEditor({
     selection.afterSwap();
   }
 
+  // The picker stays open on the emptied card, so the user can pick something else for it.
+  function unpick(originId: string) {
+    const removed = draft.items.find((item) => item.original.id === originId);
+
+    if (removed === undefined) {
+      return;
+    }
+
+    draft.remove(originId);
+    selection.openCard(cardFor(removed.original));
+  }
+
   // Disabled while saving, so a navigation held mid-save can't leave or open a second save.
   const leaveDialogActions: ComponentProps<typeof Modal>["actions"] = [
     { label: "Exit", variant: "ghost", onClick: leave.exit, disabled: saving },
@@ -164,7 +176,7 @@ export function OutfitEditor({
             selection={selection}
             suggestionsOutfitId={suggestionsOutfitId}
             onPick={pick}
-            onRemove={draft.remove}
+            onRemove={unpick}
           />
         </Box>
       </main>
