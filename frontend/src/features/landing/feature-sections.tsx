@@ -53,7 +53,7 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
         >
           <Box className="flex max-w-content-sm flex-col items-start gap-xxl">
             <Box className="flex flex-col gap-xs">
-              <Text variant="display">{section.title}</Text>
+              <Text variant="display-section">{section.title}</Text>
               <Text variant="body-l">{section.description}</Text>
             </Box>
             {!signedIn && (
