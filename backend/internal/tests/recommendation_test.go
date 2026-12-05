@@ -38,9 +38,11 @@ const expandedAllSlots = `{"slots":{"top":"pastel blouse","bottom":"linen skirt"
 
 var summerWedding = models.RecommendationRequest{Occasion: "summer wedding"}
 
-// fakeEmbedder returns a vector whose first value is len(phrase), which tells apart phrases of different lengths.
+// fakeEmbedder returns embedding when set, and otherwise a vector whose first value is len(phrase), which tells apart
+// phrases of different lengths.
 type fakeEmbedder struct {
-	err error
+	err       error
+	embedding []float32
 
 	mu      sync.Mutex
 	phrases []string
@@ -52,6 +54,9 @@ func (e *fakeEmbedder) EmbedText(_ context.Context, text string) ([]float32, err
 	e.phrases = append(e.phrases, text)
 	if e.err != nil {
 		return nil, e.err
+	}
+	if e.embedding != nil {
+		return e.embedding, nil
 	}
 	return []float32{float32(len(text))}, nil
 }

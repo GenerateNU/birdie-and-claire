@@ -109,6 +109,8 @@ export const OUTFIT_CARDS = [
 
 export type OutfitCard = (typeof OUTFIT_CARDS)[number]["id"];
 
+export const CARDS_TAKING_SEVERAL: readonly OutfitCard[] = ["accessory"];
+
 export function outfitCard(card: OutfitCard) {
   const definition = OUTFIT_CARDS.find((candidate) => candidate.id === card);
 
