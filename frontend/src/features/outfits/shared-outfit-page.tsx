@@ -118,7 +118,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
             <SaveAction outfit={outfit} viewer={viewer} />
           </header>
           <Box className="flex flex-col gap-xl">
-            <PiecesSection products={storePieces} />
+            <PiecesSection products={storePieces} addAllToCartUrl={outfit.add_all_to_cart_url} />
             <ExternalPiecesSection products={basics} />
           </Box>
         </section>

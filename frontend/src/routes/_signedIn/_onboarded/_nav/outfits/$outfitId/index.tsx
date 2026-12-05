@@ -1,4 +1,9 @@
-import { ArrowLeftIcon, BookmarkSimpleIcon, NotePencilIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  BookmarkSimpleIcon,
+  ExportIcon,
+  NotePencilIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
@@ -19,7 +24,7 @@ import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { CANVAS_SIZE } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
-import { ShareOutfit } from "@/features/outfits/share-outfit";
+import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/outfits/$outfitId/")({
   component: OutfitDetailsPage,
@@ -38,6 +43,7 @@ function OutfitDetailsPage() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const [savePickerOpen, setSavePickerOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   // A shared or reloaded link has no in-app page to go back to.
   function goBack() {
@@ -127,7 +133,12 @@ function OutfitDetailsPage() {
                 leadingIcon={BookmarkSimpleIcon}
                 onClick={() => setSavePickerOpen(true)}
               />
-              <ShareOutfit outfitId={outfitId} />
+              <Button
+                label="Share"
+                size="sm"
+                leadingIcon={ExportIcon}
+                onClick={() => setShareDialogOpen(true)}
+              />
             </Box>
           </Box>
           <Text variant="display" className="break-words">
@@ -153,6 +164,9 @@ function OutfitDetailsPage() {
       </section>
       {savePickerOpen && (
         <SaveToCollections outfitId={outfitId} onClose={() => setSavePickerOpen(false)} />
+      )}
+      {shareDialogOpen && (
+        <ShareOutfitDialog outfit={outfitQuery.data} onClose={() => setShareDialogOpen(false)} />
       )}
     </main>
   );

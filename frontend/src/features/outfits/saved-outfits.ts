@@ -1,6 +1,27 @@
-import type { InfiniteData } from "@tanstack/react-query";
+import type { InfiniteData, Query } from "@tanstack/react-query";
 
+import {
+  listCollectionOutfitsInfiniteQueryKey,
+  listOutfitsInfiniteQueryKey,
+} from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel, ProductResponse } from "@/api/generated/types.gen";
+
+// The saved outfits and each collection's outfits are separate lists of the same cards, so a change
+// to an outfit has to reach all of them. Each list's query key carries its operation id, which is what
+// these ids are. The collection's own id is not needed to read it, so the path id is left empty.
+const outfitListIds = new Set([
+  listOutfitsInfiniteQueryKey()[0]._id,
+  listCollectionOutfitsInfiniteQueryKey({ path: { id: "" } })[0]._id,
+]);
+
+/** Whether a query is one of the outfit lists: the saved outfits or a collection's outfits. */
+export function isOutfitList(query: Query): boolean {
+  // SAFETY: every query key in the app is a one-item array of the generated client's params, which
+  // carry the operation id. Keys of other queries have no `_infinite` and so never match.
+  const [params] = query.queryKey as ReturnType<typeof listOutfitsInfiniteQueryKey>;
+
+  return params._infinite === true && outfitListIds.has(params._id);
+}
 
 /** An outfit's product titles for its card's subtitle, in the order the API lists them. */
 export function piecesLine(products: Pick<ProductResponse, "title">[]): string {
