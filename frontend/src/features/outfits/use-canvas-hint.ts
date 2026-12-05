@@ -12,10 +12,7 @@ function readSeen(): boolean {
 
 type CanvasHintState = { hasPieces: boolean; pieceSelected: boolean };
 
-/**
- * Whether to show the canvas hint: while the canvas has pieces, until the user first selects one,
- * then never again in this browser. Selecting from the slot cards or Swap counts too.
- */
+/** Shown until the user first selects a piece, in this browser. Selecting via Swap counts too. */
 export function useCanvasHint({ hasPieces, pieceSelected }: CanvasHintState): boolean {
   const [seen, setSeen] = useState(readSeen);
 

@@ -55,7 +55,6 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
         return noSelection;
       }
 
-      // A highlight from the slot cards has no panel, so its selection is checked on its own.
       const selectionGone =
         state.selectedOriginId !== null &&
         !action.remainingOriginIds.includes(state.selectedOriginId);

@@ -109,7 +109,6 @@ export const OUTFIT_CARDS = [
 
 export type OutfitCard = (typeof OUTFIT_CARDS)[number]["id"];
 
-/** Cards that keep offering an add once filled: an outfit can wear several accessories. */
 export const CARDS_TAKING_SEVERAL: readonly OutfitCard[] = ["accessory"];
 
 export function outfitCard(card: OutfitCard) {

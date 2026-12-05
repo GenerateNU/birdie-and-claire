@@ -45,7 +45,6 @@ type SlotPickerProps = {
   /** Products held by the draft's other spots, which can't be picked again. */
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
-  /** Removes the spot, when the user unpicks its current product. */
   onRemove: (originId: string) => void;
   onBack: () => void;
 };
