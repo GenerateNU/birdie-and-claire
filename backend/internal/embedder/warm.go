@@ -12,36 +12,36 @@ import (
 
 const warmAttempts = 3
 
-type warmOnFirstUse struct {
+type warmingEmbedder struct {
 	client    Embedder
 	retryWait time.Duration
 	once      sync.Once
 	warmErr   error
 }
 
-// WarmOnFirstUse returns an Embedder that warms client before its first embed
+// NewWarmingEmbedder wraps client in an Embedder that warms it before its first embed
 // call, so a run with nothing to embed never boots the Modal container. The
 // first warm's result is kept: if it fails, every later call returns that
 // error instead of warming again.
-func WarmOnFirstUse(client Embedder, retryWait time.Duration) Embedder {
-	return &warmOnFirstUse{client: client, retryWait: retryWait}
+func NewWarmingEmbedder(client Embedder, retryWait time.Duration) Embedder {
+	return &warmingEmbedder{client: client, retryWait: retryWait}
 }
 
-func (w *warmOnFirstUse) EmbedText(ctx context.Context, text string) ([]float32, error) {
+func (w *warmingEmbedder) EmbedText(ctx context.Context, text string) ([]float32, error) {
 	if err := w.Warm(ctx); err != nil {
 		return nil, err
 	}
 	return w.client.EmbedText(ctx, text)
 }
 
-func (w *warmOnFirstUse) EmbedImage(ctx context.Context, imageURL string) ([]float32, error) {
+func (w *warmingEmbedder) EmbedImage(ctx context.Context, imageURL string) ([]float32, error) {
 	if err := w.Warm(ctx); err != nil {
 		return nil, err
 	}
 	return w.client.EmbedImage(ctx, imageURL)
 }
 
-func (w *warmOnFirstUse) Warm(ctx context.Context) error {
+func (w *warmingEmbedder) Warm(ctx context.Context) error {
 	w.once.Do(func() {
 		w.warmErr = warmWithRetry(ctx, w.client, w.retryWait)
 	})

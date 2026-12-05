@@ -141,19 +141,19 @@ func TestWarmWithRetryStopsWhenContextCancelled(t *testing.T) {
 	}
 }
 
-func TestWarmOnFirstUseDoesNotWarmUntilEmbed(t *testing.T) {
+func TestWarmingEmbedderDoesNotWarmUntilEmbed(t *testing.T) {
 	client := &scriptedWarmEmbedder{}
 
-	_ = WarmOnFirstUse(client, time.Millisecond)
+	_ = NewWarmingEmbedder(client, time.Millisecond)
 
 	if client.warmCalls != 0 {
 		t.Errorf("made %d Warm calls, want 0", client.warmCalls)
 	}
 }
 
-func TestWarmOnFirstUseWarmsOnceBeforeEmbedding(t *testing.T) {
+func TestWarmingEmbedderWarmsOnceBeforeEmbedding(t *testing.T) {
 	client := &scriptedWarmEmbedder{}
-	lazy := WarmOnFirstUse(client, time.Millisecond)
+	lazy := NewWarmingEmbedder(client, time.Millisecond)
 
 	if _, err := lazy.EmbedText(context.Background(), "red dress"); err != nil {
 		t.Fatalf("EmbedText: %v", err)
@@ -169,10 +169,10 @@ func TestWarmOnFirstUseWarmsOnceBeforeEmbedding(t *testing.T) {
 	}
 }
 
-func TestWarmOnFirstUseKeepsWarmFailure(t *testing.T) {
+func TestWarmingEmbedderKeepsWarmFailure(t *testing.T) {
 	warmErr := &statusCodeError{code: http.StatusUnauthorized, err: errors.New("embedder: 401")}
 	client := &scriptedWarmEmbedder{warmErrors: []error{warmErr}}
-	lazy := WarmOnFirstUse(client, time.Millisecond)
+	lazy := NewWarmingEmbedder(client, time.Millisecond)
 
 	for range 2 {
 		if _, err := lazy.EmbedText(context.Background(), "red dress"); !errors.Is(err, warmErr) {
