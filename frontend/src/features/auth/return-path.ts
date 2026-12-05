@@ -1,5 +1,5 @@
-// Login, account creation, and onboarding each end in a full page load to /, so the page to return
-// to after login rides in sessionStorage instead of being passed along by every one of them.
+// Login, account creation, and onboarding each end in a full page load, so the page to return to
+// after login rides in sessionStorage instead of being passed along by every one of them.
 const RETURN_PATH_KEY = "return-path";
 
 /** `raw` as a path on `origin`, or null when it would leave the site. */

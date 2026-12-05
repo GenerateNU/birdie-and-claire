@@ -27,6 +27,9 @@ export const EmptyStateWidth = "400px";
 // The square behind an empty state's icon (`size-empty-state-icon`), from Figma.
 export const EmptyStateIconSize = "56px";
 
+// The login and sign-up card's width (`max-w-auth-card`), from Figma's Login and Sign up frames.
+export const AuthCardWidth = "440px";
+
 // Widths for page content, narrowest first. Each becomes `max-w-content-<key>` and
 // `w-content-<key>`.
 export const ContentWidth = {
