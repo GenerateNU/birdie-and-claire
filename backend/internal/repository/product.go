@@ -64,7 +64,8 @@ type FindSimilarParams struct {
 	// SameSecondaryTypeAs keeps only the products with this product's secondary type, when it has been labeled. Nil
 	// keeps every secondary type.
 	SameSecondaryTypeAs *uuid.UUID
-	Limit               int
+	models.SecondaryTypeFilter
+	Limit int
 }
 
 // ScoredProduct is a FindSimilar result. A lower score is a better match.
@@ -207,6 +208,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 				-- '' matches '' and unlabeled candidates drop out
 				AND ($10::uuid IS NULL OR p.secondary_type IS NOT DISTINCT FROM
 					COALESCE((SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10), p.secondary_type))
+				AND `+secondaryTypeConditions("$11", "$12")+`
 			ORDER BY score, p.id
 			LIMIT $6
 		)
@@ -222,7 +224,8 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 		) first_image ON true
 		ORDER BY r.score, r.id
 	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
-		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs)
+		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs, params.SecondaryTypes,
+		params.ExcludeSecondaryTypes)
 	if err != nil {
 		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
 	}
@@ -293,25 +296,26 @@ func (r *productRepository) UpsertBasic(ctx context.Context, basic models.Basic)
 	var synced SyncedProduct
 	err := r.db.QueryRowContext(ctx, `
 		WITH upserted AS (
-			INSERT INTO products (id, title, product_type, tags, slot, source, attributes)
-			VALUES ($1, $2, $3, '{}', $4, 'basic', $5)
+			INSERT INTO products (id, title, product_type, tags, slot, source, attributes, secondary_type)
+			VALUES ($1, $2, $3, '{}', $4, 'basic', $5, $6)
 			ON CONFLICT (id) DO UPDATE SET
 				title = EXCLUDED.title,
 				product_type = EXCLUDED.product_type,
 				slot = EXCLUDED.slot,
 				attributes = EXCLUDED.attributes,
+				secondary_type = EXCLUDED.secondary_type,
 				active = true,
 				updated_at = now()
 			-- an unchanged basic keeps its updated_at, so a rerun changes nothing
-			WHERE (products.title, products.product_type, products.slot, products.attributes, products.active)
-				IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.product_type, EXCLUDED.slot, EXCLUDED.attributes, true)
+			WHERE (products.title, products.product_type, products.slot, products.attributes, products.secondary_type, products.active)
+				IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.product_type, EXCLUDED.slot, EXCLUDED.attributes, EXCLUDED.secondary_type, true)
 			RETURNING id, attributes_hash, embedding_hash
 		)
 		SELECT id, attributes_hash, embedding_hash FROM upserted
 		UNION ALL
 		-- the skipped update returns no row, and this select still sees the row as it was before the statement
 		SELECT id, attributes_hash, embedding_hash FROM products WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM upserted)
-	`, basic.ID, basic.Name, basic.ProductType, basic.Slot, basic.ProductAttributes).Scan(
+	`, basic.ID, basic.Name, basic.ProductType, basic.Slot, basic.ProductAttributes, basic.SecondaryType).Scan(
 		&synced.ID, &synced.AttributesHash, &synced.EmbeddingHash)
 	if err != nil {
 		return SyncedProduct{}, fmt.Errorf("upsert basic %s: %w", basic.ID, err)
@@ -386,7 +390,8 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 
 func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error) {
 	rowSource := func(sourceParams []string) string {
-		slots, productType, excludeProductType, ownedOnly := sourceParams[0], sourceParams[1], sourceParams[2], sourceParams[3]
+		slots, productType, excludeProductType := sourceParams[0], sourceParams[1], sourceParams[2]
+		secondaryTypes, excludeSecondaryTypes, ownedOnly := sourceParams[3], sourceParams[4], sourceParams[5]
 		return `
 			SELECT p.id, p.created_at AS sorted_at
 			FROM products p
@@ -394,11 +399,13 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 				AND p.active
 				AND p.slot::text = ANY(` + slots + `::text[])
 				AND ` + productTypeConditions(productType, excludeProductType) + `
+				AND ` + secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes) + `
 				AND (NOT ` + ownedOnly + `::bool
 					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
 		`
 	}
-	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.OwnedOnly}
+	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
+		filter.ExcludeSecondaryTypes, filter.OwnedOnly}
 
 	page, err := listProductPage(ctx, r.db, rowSource, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
 		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
@@ -427,6 +434,15 @@ func productTypeConditions(productType, excludeProductType string) string {
 			OR (` + productType + `::text = 'Sweaters' AND ` + labeledSweater + `))
 		AND (` + excludeProductType + `::text = '' OR (p.product_type IS DISTINCT FROM ` + excludeProductType + `::text
 			AND NOT (` + excludeProductType + `::text = 'Sweaters' AND ` + labeledSweater + `)))`
+}
+
+// secondaryTypeConditions is the SQL for a models.SecondaryTypeFilter on products p, shared so a card filters alike in
+// the catalog list and slot suggestions.
+func secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes string) string {
+	// a nil list arrives as NULL, which would drop every row, so each list is coalesced
+	return `(COALESCE(cardinality(` + secondaryTypes + `::text[]), 0) = 0 OR p.secondary_type = ANY(` + secondaryTypes + `::text[]))
+		-- an unlabeled top (NULL) and a plain one ('') both stay in
+		AND COALESCE(p.secondary_type, '') <> ALL(COALESCE(` + excludeSecondaryTypes + `::text[], '{}'))`
 }
 
 const labeledSweater = `p.product_type IS NULL AND COALESCE(p.secondary_type, '') IN ('sweater', 'cardigan', 'poncho')`

@@ -108,6 +108,25 @@ describe("add", () => {
     ]);
   });
 
+  test("a jacket and a plain top sit together", () => {
+    const state = draftReducer(initialDraft([shirt]), { type: "add", product: jacket });
+
+    expect(productIds(state)).toEqual(["shirt", "jacket"]);
+  });
+
+  test("a regular dress keeps a jacket and clears the plain top under it", () => {
+    const state = draftReducer(initialDraft([shirt, jacket]), { type: "add", product: dress });
+
+    expect(productIds(state)).toEqual(["jacket", "dress"]);
+  });
+
+  test("a jacket and a sweater both go over a regular dress", () => {
+    const sweaterAdded = draftReducer(initialDraft([dress]), { type: "add", product: crewneck });
+    const state = draftReducer(sweaterAdded, { type: "add", product: jacket });
+
+    expect(productIds(state)).toEqual(["dress", "crewneck", "jacket"]);
+  });
+
   test("a pinafore keeps a plain top, and a plain top keeps a pinafore", () => {
     const pinaforeAdded = draftReducer(initialDraft([shirt]), { type: "add", product: pinafore });
     const shirtAdded = draftReducer(initialDraft([pinafore]), { type: "add", product: shirt });
