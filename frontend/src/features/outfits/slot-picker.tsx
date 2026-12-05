@@ -9,10 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import {
-  listBirdieAndClaireProductsInfiniteOptions,
-  suggestOutfitItemsOptions,
-} from "@/api/generated/@tanstack/react-query.gen";
+import { suggestOutfitItemsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import {
   Box,
   Button,
@@ -31,8 +28,15 @@ import {
   type OutfitCard,
   type Product,
 } from "@/features/outfits/outfit-items";
+import {
+  matchesSearch,
+  SEARCH_MAX_LENGTH,
+  similarProductsHeading,
+  useProductSearch,
+  useSearchedProductPages,
+} from "@/features/pieces/product-search";
 import { useLoadMore } from "@/lib/use-load-more";
-import { usePagination } from "@/lib/use-pagination";
+import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
 /** The spot being swapped, or null when the picker fills an empty card. */
 type PickerSpot = { original: Product; currentProductId: string };
@@ -79,8 +83,6 @@ const SUGGESTIONS_STALE_MS = 5 * 60 * 1000;
 
 const PAGE_SIZE = 24;
 
-function ignoreSearch() {}
-
 /** Picks a product for one card of the outfit: a swap for a filled spot, or an add for an empty card. */
 export function SlotPicker({
   card,
@@ -120,6 +122,9 @@ export function SlotPicker({
   }
 
   const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
+  const [typedSearch, setTypedSearch] = useState("");
+  const search = useProductSearch(typedSearch);
+  useWarmEmbedder();
   const { title, plural } = outfitCard(card);
   const currentProductId = spot?.currentProductId ?? null;
 
@@ -144,10 +149,9 @@ export function SlotPicker({
       <SearchField
         label={`Search ${plural}`}
         placeholder={`Search ${plural}`}
-        value=""
-        onValueChange={ignoreSearch}
-        onSubmit={ignoreSearch}
-        inactive
+        value={typedSearch}
+        onValueChange={setTypedSearch}
+        maxLength={SEARCH_MAX_LENGTH}
         leadingIcon={MagnifyingGlassIcon}
       />
       <Tabs
@@ -164,6 +168,7 @@ export function SlotPicker({
           <SuggestedItems
             outfitId={suggestionsOutfitId}
             suggestionsFor={suggestionsFor}
+            search={search}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
@@ -173,6 +178,7 @@ export function SlotPicker({
           <SlotProducts
             card={card}
             list="owned"
+            search={search}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
@@ -182,6 +188,7 @@ export function SlotPicker({
           <SlotProducts
             card={card}
             list="catalog"
+            search={search}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
@@ -198,6 +205,7 @@ type SuggestionsFor = { original: Product } | { card: OutfitCard };
 type SuggestedItemsProps = {
   outfitId: string;
   suggestionsFor: SuggestionsFor;
+  search: string | undefined;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPickedChange: (product: Product, picked: boolean) => void;
@@ -206,6 +214,7 @@ type SuggestedItemsProps = {
 function SuggestedItems({
   outfitId,
   suggestionsFor,
+  search,
   currentProductId,
   takenProductIds,
   onPickedChange,
@@ -237,20 +246,22 @@ function SuggestedItems({
     );
   }
 
-  const products =
+  // Already loaded, so searched here rather than by the API.
+  const suggestions = (
     "card" in suggestionsFor
       ? suggestionsQuery.data.slot_suggestions
-      : // The original leads, so the user can swap back to it.
-        [
-          suggestionsFor.original,
-          ...(suggestionsQuery.data.suggestions[suggestionsFor.original.id] ?? []),
-        ];
+      : (suggestionsQuery.data.suggestions[suggestionsFor.original.id] ?? [])
+  ).filter((product) => search === undefined || matchesSearch(product, search));
+
+  // The original always leads, so the user can swap back to it.
+  const products =
+    "original" in suggestionsFor ? [suggestionsFor.original, ...suggestions] : suggestions;
 
   return (
     <ItemGrid
       products={products.filter((product) => !takenProductIds.has(product.id))}
       currentProductId={currentProductId}
-      emptyTitle="No suggestions yet"
+      emptyTitle={search === undefined ? "No suggestions yet" : `No suggestions match “${search}”`}
       onPickedChange={onPickedChange}
     />
   );
@@ -265,6 +276,7 @@ type ProductListCopy = {
   /** The line under each card's name. */
   detail?: string;
   empty: (plural: string) => string;
+  noMatch: (plural: string, search: string) => string;
   /** When every product the list holds is already in the outfit. */
   allTaken: (plural: string) => string;
 };
@@ -276,6 +288,7 @@ const PRODUCT_LIST_COPY: Record<ProductList, ProductListCopy> = {
     loadMoreError: "Couldn't load more of your pieces.",
     detail: "You own this",
     empty: (plural) => `You don't have any ${plural} in your pieces yet`,
+    noMatch: (plural, search) => `None of your ${plural} match “${search}”`,
     allTaken: (plural) => `All your ${plural} are already in this outfit`,
   },
   catalog: {
@@ -284,13 +297,28 @@ const PRODUCT_LIST_COPY: Record<ProductList, ProductListCopy> = {
     loadMoreError: "Couldn't load more of the catalog.",
     detail: "Birdie & Claire",
     empty: () => "Nothing in the catalog for this slot yet",
+    noMatch: (plural, search) => `No ${plural} in the catalog match “${search}”`,
     allTaken: (plural) => `All the catalog's ${plural} are already in this outfit`,
   },
 };
 
+function emptyListTitle(
+  copy: ProductListCopy,
+  plural: string,
+  loadedCount: number,
+  search: string | undefined,
+): string {
+  if (loadedCount > 0) {
+    return copy.allTaken(search === undefined ? plural : `matching ${plural}`);
+  }
+
+  return search === undefined ? copy.empty(plural) : copy.noMatch(plural, search);
+}
+
 type SlotProductsProps = {
   card: OutfitCard;
   list: ProductList;
+  search: string | undefined;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPickedChange: (product: Product, picked: boolean) => void;
@@ -300,6 +328,7 @@ type SlotProductsProps = {
 function SlotProducts({
   card,
   list,
+  search,
   currentProductId,
   takenProductIds,
   onPickedChange,
@@ -307,12 +336,22 @@ function SlotProducts({
   const copy = PRODUCT_LIST_COPY[list];
   const filter = cardFilter(card);
 
-  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
-    usePagination(
-      listBirdieAndClaireProductsInfiniteOptions({
-        query: { ...filter, slot: [filter.slot], owned_only: list === "owned", limit: PAGE_SIZE },
-      }),
-    );
+  const {
+    data,
+    isPending,
+    isPlaceholderData,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    refetch,
+  } = useSearchedProductPages({
+    ...filter,
+    slot: [filter.slot],
+    owned_only: list === "owned",
+    q: search,
+    limit: PAGE_SIZE,
+  });
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
@@ -326,15 +365,32 @@ function SlotProducts({
 
   const loaded = data.pages.flatMap((page) => page.items);
   const products = loaded.filter((product) => !takenProductIds.has(product.id));
+
+  // An empty placeholder is the last search's answer, not this one's.
+  if (isPlaceholderData && products.length === 0) {
+    return <ItemsLoading label={copy.loading} />;
+  }
+
   const { plural } = outfitCard(card);
+  const exactMatches = products.filter((product) => !product.similar);
+  const similarProducts = products.filter((product) => product.similar);
 
   return (
     <>
       <ItemGrid
-        products={products}
+        products={exactMatches}
+        similar={{
+          // Exact matches already in the outfit still matched, so the heading doesn't say none did.
+          heading: similarProductsHeading(
+            plural,
+            search,
+            loaded.some((product) => !product.similar),
+          ),
+          products: similarProducts,
+        }}
         detail={copy.detail}
         currentProductId={currentProductId}
-        emptyTitle={loaded.length === 0 ? copy.empty(plural) : copy.allTaken(plural)}
+        emptyTitle={emptyListTitle(copy, plural, loaded.length, search)}
         onLoadMore={hasNextPage ? loadMore : undefined}
         onPickedChange={onPickedChange}
       />
@@ -351,6 +407,8 @@ function SlotProducts({
 
 type ItemGridProps = {
   products: Product[];
+  /** Shown after products, under the heading, when there are any. */
+  similar?: { heading: string; products: Product[] };
   detail?: string;
   currentProductId: string | null;
   emptyTitle: string;
@@ -361,34 +419,49 @@ type ItemGridProps = {
 
 function ItemGrid({
   products,
+  similar,
   detail,
   currentProductId,
   emptyTitle,
   onLoadMore,
   onPickedChange,
 }: ItemGridProps) {
+  const similarProducts = similar?.products ?? [];
+
   // A page whose products were all taken can be empty while later pages still have some.
-  if (products.length === 0 && onLoadMore === undefined) {
+  if (products.length === 0 && similarProducts.length === 0 && onLoadMore === undefined) {
     return <EmptyState title={emptyTitle} />;
+  }
+
+  function card(product: Product) {
+    return (
+      <li key={product.id}>
+        <ItemCard
+          name={product.title}
+          detail={detail}
+          src={product.image_url}
+          bcStamp={product.source === "birdie_and_claire"}
+          size="sm"
+          selection={{
+            selected: product.id === currentProductId,
+            onSelectedChange: (selected) => onPickedChange(product, selected),
+          }}
+        />
+      </li>
+    );
   }
 
   return (
     <ul className="flex flex-wrap gap-md p-card-hover">
-      {products.map((product) => (
-        <li key={product.id}>
-          <ItemCard
-            name={product.title}
-            detail={detail}
-            src={product.image_url}
-            bcStamp={product.source === "birdie_and_claire"}
-            size="sm"
-            selection={{
-              selected: product.id === currentProductId,
-              onSelectedChange: (selected) => onPickedChange(product, selected),
-            }}
-          />
+      {products.map((product) => card(product))}
+      {similar !== undefined && similarProducts.length > 0 && (
+        <li className="w-full">
+          <Text variant="caption" className="text-secondary">
+            {similar.heading}
+          </Text>
         </li>
-      ))}
+      )}
+      {similarProducts.map((product) => card(product))}
       {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} />}
     </ul>
   );

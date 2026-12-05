@@ -235,6 +235,15 @@ export default {
           backgroundColor: BorderColor.DEFAULT,
           borderRadius: CornerRadius.full,
         },
+        // Right-to-left puts the ellipsis first; .truncate-start-text keeps the text's own order.
+        ".truncate-start": {
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          direction: "rtl",
+          textAlign: "left",
+        },
+        ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",
