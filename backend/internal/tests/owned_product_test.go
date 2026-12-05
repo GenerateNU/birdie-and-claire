@@ -477,6 +477,7 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	future := time.Now().AddDate(100, 0, 0)
 	sweaters := "Sweaters"
 	tunics := "Tunics"
+	topType := "Tops"
 	birdieAndClaire := models.SourceBirdieAndClaire
 	const active, inactive = true, false
 
@@ -486,6 +487,14 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	top := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &tunics, active, future.Add(9*time.Hour))
 	untypedTop := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, active, future.Add(8*time.Hour))
 	sweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &sweaters, active, future.Add(7*time.Hour))
+	labeledSweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, active, future.Add(8*time.Hour+30*time.Minute))
+	if _, err := db.Exec(`UPDATE products SET secondary_type = 'sweater' WHERE id = $1`, labeledSweater); err != nil {
+		t.Fatalf("label sweater: %v", err)
+	}
+	typedCardigan := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &topType, active, future.Add(9*time.Hour+30*time.Minute))
+	if _, err := db.Exec(`UPDATE products SET secondary_type = 'cardigan' WHERE id = $1`, typedCardigan); err != nil {
+		t.Fatalf("label cardigan: %v", err)
+	}
 	bottom := insertCatalogProduct(t, db, birdieAndClaire, models.SlotBottom, nil, active, future.Add(6*time.Hour))
 	onePiece := insertCatalogProduct(t, db, birdieAndClaire, models.SlotOnePiece, nil, active, future.Add(5*time.Hour))
 	ownedShoe := insertCatalogProduct(t, db, birdieAndClaire, models.SlotShoe, nil, active, future.Add(4*time.Hour))
@@ -501,8 +510,8 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 		filter models.BirdieAndClaireProductFilter
 		want   []uuid.UUID
 	}{
-		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, []uuid.UUID{ownedTop, top, untypedTop}},
-		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, []uuid.UUID{sweater}},
+		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, []uuid.UUID{ownedTop, typedCardigan, top, untypedTop}},
+		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, []uuid.UUID{labeledSweater, sweater}},
 		{"several slots", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotBottom, models.SlotOnePiece}}, []uuid.UUID{bottom, onePiece}},
 		{"owned only", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop, models.SlotBottom}, OwnedOnly: true}, []uuid.UUID{ownedTop}},
 	}

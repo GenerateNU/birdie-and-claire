@@ -2083,19 +2083,19 @@ paths:
               type: string
             minItems: 1
             type: array
-        - description: Only products of this product type
+        - description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
           explode: false
           in: query
           name: product_type
           schema:
-            description: Only products of this product type
+            description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
             type: string
-        - description: Leave out products of this product type. Products with no type stay in.
+        - description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
           explode: false
           in: query
           name: exclude_product_type
           schema:
-            description: Leave out products of this product type. Products with no type stay in.
+            description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
             type: string
         - description: Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422.
           explode: true
@@ -2313,19 +2313,19 @@ paths:
                 - accessory
               type: string
             type: array
-        - description: Only products of this product type
+        - description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
           explode: false
           in: query
           name: product_type
           schema:
-            description: Only products of this product type
+            description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
             type: string
-        - description: Leave out products of this product type. Products with no type stay in.
+        - description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
           explode: false
           in: query
           name: exclude_product_type
           schema:
-            description: Leave out products of this product type. Products with no type stay in.
+            description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
             type: string
       responses:
         "200":
