@@ -49,7 +49,7 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
       {SECTIONS.map((section) => (
         <Box
           key={section.title}
-          className="mx-auto flex w-full max-w-content-2xl items-center gap-xxxl p-xxxl"
+          className="mx-auto flex w-full max-w-content-2xl flex-col gap-xl p-md lg:flex-row lg:items-center lg:gap-xxxl lg:p-xxxl"
         >
           <Box className="flex max-w-content-sm flex-col items-start gap-xxl">
             <Box className="flex flex-col gap-xs">
@@ -62,7 +62,11 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
               </Link>
             )}
           </Box>
-          <img src={section.image} alt={section.imageAlt} className="min-w-0 flex-1 shadow-modal" />
+          <img
+            src={section.image}
+            alt={section.imageAlt}
+            className="w-full min-w-0 shadow-modal lg:flex-1"
+          />
         </Box>
       ))}
     </Box>

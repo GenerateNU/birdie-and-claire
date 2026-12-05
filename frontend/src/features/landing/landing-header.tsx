@@ -1,6 +1,5 @@
 import { Box, ExternalLink, Link, Logo } from "@/design-system";
-import { STORE_URL } from "@/features/navigation/app-sidebar";
-import { shoppingUrl } from "@/lib/shopping-url";
+import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 const navItemClasses = "text-label-m uppercase focus-ring";
 
@@ -10,12 +9,12 @@ type LandingHeaderProps = {
 
 export function LandingHeader({ signedIn }: LandingHeaderProps) {
   return (
-    <header className="flex items-center justify-between border-b bg-card px-xxxl py-xxl">
-      <Box className="flex items-center gap-xxxl">
+    <header className="flex flex-col gap-md border-b bg-card p-md lg:flex-row lg:items-center lg:justify-between lg:px-xxxl lg:py-xxl">
+      <Box className="flex flex-col items-start gap-md lg:flex-row lg:items-center lg:gap-xxxl">
         <Link to="/" className="focus-ring">
           <Logo className="h-logo-header w-logo-header object-cover object-bottom" />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-xxl">
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-lg gap-y-xs lg:gap-xxl">
           <Link to="/" aria-current="page" className="text-label-l-strong uppercase focus-ring">
             Home
           </Link>

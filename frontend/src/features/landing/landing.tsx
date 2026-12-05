@@ -15,7 +15,7 @@ export function Landing({ signedIn }: LandingProps) {
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
         <FeatureSections signedIn={signedIn} />
-        <Box className="flex flex-col items-center gap-xxl border-t bg-surface p-xxxl text-center">
+        <Box className="flex flex-col items-center gap-xxl border-t bg-surface p-md py-xxxl text-center lg:px-xxxl">
           <Box className="flex flex-col gap-xs">
             <Text variant="headline">Ready to get started?</Text>
             <Text variant="body-l">Visualize your next outfit.</Text>
