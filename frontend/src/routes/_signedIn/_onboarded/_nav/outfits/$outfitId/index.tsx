@@ -1,4 +1,9 @@
-import { ArrowLeftIcon, BookmarkSimpleIcon, NotePencilIcon } from "@phosphor-icons/react";
+import {
+  ArrowLeftIcon,
+  BookmarkSimpleIcon,
+  ExportIcon,
+  NotePencilIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
@@ -19,7 +24,7 @@ import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { CANVAS_SIZE } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
-import { ShareOutfit } from "@/features/outfits/share-outfit";
+import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/outfits/$outfitId/")({
   component: OutfitDetailsPage,
@@ -38,6 +43,7 @@ function OutfitDetailsPage() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const [savePickerOpen, setSavePickerOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   // A shared or reloaded link has no in-app page to go back to.
   function goBack() {
@@ -86,6 +92,9 @@ function OutfitDetailsPage() {
     add_all_to_cart_url: addAllToCartUrl,
   } = outfitQuery.data;
 
+  const storePieces = products.filter((product) => product.source !== "basic");
+  const basics = products.filter((product) => product.source === "basic");
+
   return (
     <main className="flex flex-col gap-xl p-md lg:h-screen lg:flex-row lg:gap-xxxl lg:p-xxl">
       <Box
@@ -94,7 +103,9 @@ function OutfitDetailsPage() {
       >
         <OutfitCanvas products={products} variant="panel" />
       </Box>
-      <section className="contents lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto">
+      {/* Content-box sizing keeps the content at content-md, while the padding and matching negative
+          margin give card hover outlines room inside the scroll area. */}
+      <section className="contents lg:-mx-card-hover lg:box-content lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto lg:px-card-hover">
         <header className="order-1 flex shrink-0 flex-col gap-xxs border-b pb-lg">
           <Box className="flex items-start justify-between gap-sm pb-sm">
             <IconButton
@@ -122,7 +133,12 @@ function OutfitDetailsPage() {
                 leadingIcon={BookmarkSimpleIcon}
                 onClick={() => setSavePickerOpen(true)}
               />
-              <ShareOutfit outfitId={outfitId} />
+              <Button
+                label="Share"
+                size="sm"
+                leadingIcon={ExportIcon}
+                onClick={() => setShareDialogOpen(true)}
+              />
             </Box>
           </Box>
           <Text variant="display" className="break-words">
@@ -142,12 +158,15 @@ function OutfitDetailsPage() {
           </ul>
         </header>
         <Box className="order-3 flex flex-col gap-xl">
-          <PiecesSection products={products} addAllToCartUrl={addAllToCartUrl} />
-          <ExternalPiecesSection />
+          <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
+          <ExternalPiecesSection products={basics} />
         </Box>
       </section>
       {savePickerOpen && (
         <SaveToCollections outfitId={outfitId} onClose={() => setSavePickerOpen(false)} />
+      )}
+      {shareDialogOpen && (
+        <ShareOutfitDialog outfit={outfitQuery.data} onClose={() => setShareDialogOpen(false)} />
       )}
     </main>
   );

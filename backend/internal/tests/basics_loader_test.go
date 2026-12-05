@@ -39,6 +39,16 @@ func (s *fakeObjectStore) PublicURL(key string) string {
 	return "https://objects.test/" + key
 }
 
+// publishedObjectStore links keys to a base URL. It has no PutObject, so the embedded nil interface panics if
+// LoadPublished uploads anything.
+type publishedObjectStore struct {
+	storage.ObjectStore
+}
+
+func (publishedObjectStore) PublicURL(key string) string {
+	return "https://published.test/" + key
+}
+
 // basicsEmbedder records each text it embeds, and fails the first time it is asked to embed failOn.
 type basicsEmbedder struct {
 	failOn string
@@ -189,5 +199,112 @@ func TestBasicsLoaderReportsAMissingImage(t *testing.T) {
 	}
 	if len(store.keys) != 0 || len(emb.texts) != 0 {
 		t.Errorf("uploaded %q and embedded %q, want neither", store.keys, emb.texts)
+	}
+}
+
+func TestBasicsLoaderLoadsPublishedImagesWithoutUploading(t *testing.T) {
+	db := openTestDB(t)
+	basic := newLoaderBasic(t, db, "Published Jeans")
+	store := publishedObjectStore{}
+	emb := &basicsEmbedder{}
+	loader := services.NewBasicsLoaderService(repository.New(db), store, emb)
+
+	if err := loader.LoadPublished(context.Background(), []models.Basic{basic}); err != nil {
+		t.Fatalf("LoadPublished: %v", err)
+	}
+	if hash, _ := storedEmbeddingHash(t, db, basic.ID); hash == nil {
+		t.Error("the basic has no embedding hash, want it embedded")
+	}
+	var imageURL string
+	if err := db.QueryRow(`SELECT url FROM product_images WHERE product_id = $1`, basic.ID).Scan(&imageURL); err != nil {
+		t.Fatalf("read image URL: %v", err)
+	}
+	if want := store.PublicURL("basics/" + basic.ID.String() + ".png"); imageURL != want {
+		t.Errorf("image URL = %q, want %q", imageURL, want)
+	}
+
+	emb.texts = nil
+	if err := loader.LoadPublished(context.Background(), []models.Basic{basic}); err != nil {
+		t.Fatalf("rerun LoadPublished: %v", err)
+	}
+	if len(emb.texts) != 0 {
+		t.Errorf("rerun embedded %q, want nothing", emb.texts)
+	}
+}
+
+// newLoaderTop returns newLoaderBasic's basic as a top with the given secondary type, nil for not labeled.
+func newLoaderTop(t *testing.T, db *sql.DB, name string, secondaryType *string) models.Basic {
+	t.Helper()
+
+	basic := newLoaderBasic(t, db, name)
+	basic.Slot = models.SlotTop
+	basic.ProductType = "Jackets"
+	basic.BottomType = nil
+	basic.SecondaryType = secondaryType
+	return basic
+}
+
+// basicSecondaryType reports the basic's secondary_type column, nil for NULL. Basics have no shopify_id, so the sync
+// tests' storedSecondaryType cannot find them.
+func basicSecondaryType(t *testing.T, db *sql.DB, id uuid.UUID) *string {
+	t.Helper()
+
+	var secondaryType *string
+	if err := db.QueryRow(`SELECT secondary_type FROM products WHERE id = $1`, id).Scan(&secondaryType); err != nil {
+		t.Fatalf("read secondary type of %s: %v", id, err)
+	}
+	return secondaryType
+}
+
+func TestBasicsLoaderStoresTheSecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	jacket := newLoaderTop(t, db, "Test Denim Jacket", new("jacket"))
+	plainTop := newLoaderTop(t, db, "Test White Tee", new(""))
+	unlabeled := newLoaderTop(t, db, "Test Unlabeled Top", nil)
+	basics := []models.Basic{jacket, plainTop, unlabeled}
+
+	if err := runBasicsLoader(db, &fakeObjectStore{}, &basicsEmbedder{}, basics, basicImages(t, basics...)); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := basicSecondaryType(t, db, jacket.ID); got == nil || *got != "jacket" {
+		t.Errorf("jacket secondary_type = %v, want jacket", got)
+	}
+	// '' is a labeled plain top, which the Top card keeps; NULL would mean not labeled yet
+	if got := basicSecondaryType(t, db, plainTop.ID); got == nil || *got != "" {
+		t.Errorf("plain top secondary_type = %v, want an empty string", got)
+	}
+	if got := basicSecondaryType(t, db, unlabeled.ID); got != nil {
+		t.Errorf("unlabeled top secondary_type = %q, want NULL", *got)
+	}
+}
+
+func TestBasicsLoaderRerunUpdatesTheSecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	emb := &basicsEmbedder{}
+	// loaded before basics had a secondary type, as every basic in a database seeded earlier was
+	coat := newLoaderTop(t, db, "Test Camel Trench", nil)
+	images := basicImages(t, coat)
+
+	if err := runBasicsLoader(db, &fakeObjectStore{}, emb, []models.Basic{coat}, images); err != nil {
+		t.Fatalf("first Load: %v", err)
+	}
+	if got := basicSecondaryType(t, db, coat.ID); got != nil {
+		t.Fatalf("secondary_type after the first load = %q, want NULL", *got)
+	}
+	updatedAt := productUpdatedAt(t, db, coat.ID)
+
+	coat.SecondaryType = new("coat")
+	if err := runBasicsLoader(db, &fakeObjectStore{}, emb, []models.Basic{coat}, images); err != nil {
+		t.Fatalf("rerun Load: %v", err)
+	}
+	if got := basicSecondaryType(t, db, coat.ID); got == nil || *got != "coat" {
+		t.Fatalf("secondary_type after the rerun = %v, want coat", got)
+	}
+	if !productUpdatedAt(t, db, coat.ID).After(updatedAt) {
+		t.Errorf("updated_at did not move, so the rerun skipped the update")
+	}
+	// the name and image are unchanged, so the embedding stays and the embedder is not called again
+	if len(emb.texts) != 1 {
+		t.Errorf("embedded texts = %v, want only the first load's", emb.texts)
 	}
 }

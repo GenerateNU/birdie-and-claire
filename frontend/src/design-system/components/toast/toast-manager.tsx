@@ -26,7 +26,8 @@ export function useToast() {
     message,
     variant = "neutral",
     action,
-    closable = variant === "error",
+    // Figma's Error toast hides its close button, leaving only the leading X icon.
+    closable = false,
   }: ToastConfig) {
     toastManager.add({
       title: message,

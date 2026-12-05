@@ -23,6 +23,10 @@ const BYTES_PER_PIXEL = 4;
 
 const ALPHA_OFFSET = 3;
 
+// Some basics are cut out already but keep a faint glow around the garment. A pixel this transparent
+// counts as background, so the glow doesn't widen the garment's box. Store photos are opaque.
+const FAINT_ALPHA = 16;
+
 // A row or column needs this many garment pixels to count, so specks of shadow don't stretch the box.
 const MIN_GARMENT_PIXELS = 3;
 
@@ -71,7 +75,7 @@ function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
   const offset = pixelIndex * BYTES_PER_PIXEL;
 
   // Already transparent counts too, so photos that are cut out already pass straight through.
-  if (data[offset + ALPHA_OFFSET] === 0) {
+  if (data[offset + ALPHA_OFFSET] <= FAINT_ALPHA) {
     return true;
   }
 

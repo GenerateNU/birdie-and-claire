@@ -1,4 +1,4 @@
-import type { ProductResponse } from "@/api/generated/types.gen";
+import type { ListBirdieAndClaireProductsData, ProductResponse } from "@/api/generated/types.gen";
 
 export type Product = Pick<
   ProductResponse,
@@ -41,6 +41,19 @@ export const TOP_DEPTHS: Partial<Record<SecondaryType, 1 | 2 | 3>> = {
   coat: 3,
 };
 
+/** A secondary type the API can filter a top slot list on. */
+type TopSecondaryType = NonNullable<
+  ListBirdieAndClaireProductsData["query"]["secondary_type"]
+>[number];
+
+/** Tops worn as outerwear. The Jacket card holds them and the Top card holds every other top. */
+export const JACKET_TYPES = [
+  "blazer",
+  "jacket",
+  "coat",
+  "poncho",
+] as const satisfies readonly TopSecondaryType[];
+
 /** One-pieces worn over a top, so adding one keeps every top. */
 export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new Set([
   "pinafore",
@@ -48,16 +61,113 @@ export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new S
   "overalls",
 ]);
 
-/** The editor's slot cards, in the order they show. */
-export const SLOT_ORDER: ProductSlot[] = ["top", "one_piece", "bottom", "shoe", "accessory"];
+/** Which of a slot's products a card holds: all of them, only these types, or every type but these. */
+type CardSecondaryTypes =
+  | { include: readonly TopSecondaryType[] }
+  | { exclude: readonly TopSecondaryType[] }
+  | null;
 
-export const SLOT_NAMES: Record<ProductSlot, { title: string; plural: string }> = {
-  top: { title: "Top", plural: "tops" },
-  one_piece: { title: "One-piece", plural: "one-pieces" },
-  bottom: { title: "Bottoms", plural: "bottoms" },
-  shoe: { title: "Shoes", plural: "shoes" },
-  accessory: { title: "Accessory", plural: "accessories" },
+type OutfitCardDefinition = {
+  id: string;
+  slot: ProductSlot;
+  title: string;
+  plural: string;
+  secondaryTypes: CardSecondaryTypes;
 };
+
+/**
+ * The editor's cards, in the Figma's two-column order. The database has no jacket slot: the Jacket
+ * card holds tops with a jacket type.
+ */
+export const OUTFIT_CARDS = [
+  {
+    id: "jacket",
+    slot: "top",
+    title: "Jacket",
+    plural: "jackets",
+    secondaryTypes: { include: JACKET_TYPES },
+  },
+  // A null secondary type lands on Top: a plain top, or one not labeled yet.
+  {
+    id: "top",
+    slot: "top",
+    title: "Top",
+    plural: "tops",
+    secondaryTypes: { exclude: JACKET_TYPES },
+  },
+  { id: "bottom", slot: "bottom", title: "Bottoms", plural: "bottoms", secondaryTypes: null },
+  { id: "shoe", slot: "shoe", title: "Shoes", plural: "shoes", secondaryTypes: null },
+  {
+    id: "accessory",
+    slot: "accessory",
+    title: "Accessory",
+    plural: "accessories",
+    secondaryTypes: null,
+  },
+  { id: "one_piece", slot: "one_piece", title: "Dress", plural: "dresses", secondaryTypes: null },
+] as const satisfies readonly OutfitCardDefinition[];
+
+export type OutfitCard = (typeof OUTFIT_CARDS)[number]["id"];
+
+export function outfitCard(card: OutfitCard) {
+  const definition = OUTFIT_CARDS.find((candidate) => candidate.id === card);
+
+  if (definition === undefined) {
+    throw new Error(`outfit card ${card} is not in OUTFIT_CARDS`);
+  }
+
+  return definition;
+}
+
+function cardHolds(card: OutfitCardDefinition, product: Product): boolean {
+  if (card.slot !== product.slot) {
+    return false;
+  }
+
+  const { secondaryTypes } = card;
+
+  if (secondaryTypes === null) {
+    return true;
+  }
+
+  if ("include" in secondaryTypes) {
+    return secondaryTypes.include.some((type) => type === product.secondary_type);
+  }
+
+  return !secondaryTypes.exclude.some((type) => type === product.secondary_type);
+}
+
+export function cardFor(product: Product): OutfitCard {
+  const card = OUTFIT_CARDS.find((candidate) => cardHolds(candidate, product));
+
+  // Unreachable while every slot has a card that holds all its types, which a test pins.
+  if (card === undefined) {
+    throw new Error(`no outfit card holds product ${product.id}`);
+  }
+
+  return card.id;
+}
+
+/** The slot and secondary type filter a card's picker asks the API for. */
+type CardFilter = {
+  slot: ProductSlot;
+  secondary_type?: TopSecondaryType[];
+  exclude_secondary_type?: TopSecondaryType[];
+};
+
+export function cardFilter(card: OutfitCard): CardFilter {
+  const { slot, secondaryTypes } = outfitCard(card);
+
+  if (secondaryTypes === null) {
+    return { slot };
+  }
+
+  if ("include" in secondaryTypes) {
+    return { slot, secondary_type: [...secondaryTypes.include] };
+  }
+
+  return { slot, exclude_secondary_type: [...secondaryTypes.exclude] };
+}
 
 // Measured from silhouette.png as drawn on the canvas: centered on x 466, head y 46-150 and about
 // 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743. Robiya may tune these.

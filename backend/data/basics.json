@@ -448,6 +448,7 @@
     "image_file": "white-tee.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "",
     "neckline_type": "modest",
     "tags": {
       "colors": ["white"],
@@ -468,6 +469,7 @@
     "image_file": "black-tee.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "",
     "neckline_type": "modest",
     "tags": {
       "colors": ["black"],
@@ -488,6 +490,7 @@
     "image_file": "white-button-down.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "",
     "neckline_type": "modest",
     "tags": {
       "colors": ["white"],
@@ -508,6 +511,7 @@
     "image_file": "black-camisole.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "",
     "neckline_type": "low",
     "tags": {
       "colors": ["black"],
@@ -528,6 +532,7 @@
     "image_file": "camel-trench.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "coat",
     "tags": {
       "colors": ["camel"],
       "formality": ["smart_casual", "formal"],
@@ -547,6 +552,7 @@
     "image_file": "black-blazer.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "blazer",
     "tags": {
       "colors": ["black"],
       "formality": ["formal", "smart_casual"],
@@ -566,6 +572,7 @@
     "image_file": "denim-jacket.png",
     "source_url": "generated:openai",
     "product_target": "women",
+    "secondary_type": "jacket",
     "tags": {
       "colors": ["blue"],
       "formality": ["casual"],
