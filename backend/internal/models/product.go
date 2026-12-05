@@ -120,6 +120,14 @@ var (
 		"watch", "sunglasses"}
 )
 
+// TopSecondaryType is one of TopSecondaryTypes, as a query param that filters a top slot's products.
+type TopSecondaryType string
+
+// Schema gives the param the TopSecondaryTypes enum, so an unknown value is a 422 before the handler runs.
+func (TopSecondaryType) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Enum: enumValues(TopSecondaryTypes)}
+}
+
 // ProductSecondaryType is one of the values SecondaryTypesForSlot returns. products.secondary_type holds one of three
 // states: NULL when the product is not labeled yet or its slot changed since the last label, an empty string when it
 // was labeled and has no secondary type, or the type. The API returns both NULL and the empty string as null.
@@ -174,6 +182,9 @@ type Basic struct {
 	ImageFile string `json:"image_file"`
 	// SourceURL is the stock photo page the PNG was cut from, or generated:<tool> for an image a model made.
 	SourceURL string `json:"source_url"`
+	// SecondaryType is one of SecondaryTypesForSlot(Slot), or "" for a basic labeled with none. Left out, it stores
+	// NULL, which the app reads as not labeled yet.
+	SecondaryType *string `json:"secondary_type"`
 	ProductAttributes
 }
 

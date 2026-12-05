@@ -48,9 +48,14 @@ description = "Run Go unit tests"
 dir = "backend"
 run = "go test ./..."
 
+[tasks."test:frontend"]
+description = "Run frontend unit tests"
+dir = "frontend"
+run = "bun run test"
+
 [tasks.test]
 description = "Run all unit tests"
-run = [{ tasks = ["test:backend"] }]
+run = [{ tasks = ["test:backend", "test:frontend"] }]
 
 [tasks."lint:backend"]
 description = "Lint Go code"

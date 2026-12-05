@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { z } from "zod";
 
 import {
@@ -11,6 +12,7 @@ import { EmptyState, ErrorState, Spinner, useToast } from "@/design-system";
 import { EditorFrame, OutfitEditor, type OutfitEditorSave } from "@/features/outfits/outfit-editor";
 import type { Product } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
+import { seedProductSchema } from "@/features/outfits/seed-product";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/create-outfit/build")({
   // `base` is a saved outfit to start from. Without it the canvas starts empty.
@@ -28,11 +30,20 @@ function ignoreSave() {}
 
 function BuildOutfitPage() {
   const { base } = Route.useSearch();
+  const seedState = useRouterState({ select: (state) => state.location.state.seedProduct });
+
+  // Memoized so the draft doesn't reset each render; the state object only changes on navigation
+  const seededProducts = useMemo(() => {
+    // Missing or hand-edited state fails the parse and starts the canvas empty
+    const seed = seedProductSchema.safeParse(seedState);
+
+    return seed.success ? [seed.data] : noProducts;
+  }, [seedState]);
 
   if (base === undefined) {
     return (
       <NewOutfitEditor
-        initialProducts={noProducts}
+        initialProducts={seededProducts}
         details={blankDetails}
         suggestionsOutfitId={null}
       />

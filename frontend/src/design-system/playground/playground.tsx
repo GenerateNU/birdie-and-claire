@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowSquareOutIcon,
@@ -1195,10 +1194,18 @@ function TextAreaExamples() {
         />
         <TextArea label="No count" value="Placeholder" onValueChange={() => {}} />
       </Box>
-      <Box className="max-w-content-sm">
+      <Box className="flex max-w-content-sm flex-col gap-sm">
         <TextArea
           label="Interactive"
           placeholder="Type here"
+          maxLength={250}
+          value={value}
+          onValueChange={setValue}
+        />
+        <TextArea
+          label="Hidden label"
+          hideLabel
+          placeholder="Label is read by screen readers only"
           maxLength={250}
           value={value}
           onValueChange={setValue}
@@ -1806,7 +1813,6 @@ function CollectionCardExamples() {
           type="collection"
           title="Workday"
           count="5 outfits"
-          description="Everything I rotate through for the office"
           images={[samplePhoto, samplePhoto, samplePhoto]}
           menu={sampleMenu}
           onOpen={() => {}}
@@ -1826,7 +1832,7 @@ function CollectionCardExamples() {
           onOpen={() => {}}
         />
       </Box>
-      <Label>with description · no images or menu · one image</Label>
+      <Label>default · no images or menu · one image</Label>
     </Box>
   );
 }
@@ -2027,10 +2033,10 @@ function EmptyStateExamples() {
       <EmptyState title="No outfits yet" action={{ label: "Create outfit", onClick: () => {} }} />
       <EmptyState
         title="No collections yet"
-        description="Make one, or bring in what you bought from the shop."
+        description="Make one, or start from pieces you own."
         icon={CoatHangerIcon}
         action={{ label: "New collection", icon: PlusIcon, onClick: () => {} }}
-        secondaryAction={{ label: "Sync with shop", icon: ArrowClockwiseIcon, onClick: () => {} }}
+        secondaryAction={{ label: "Browse pieces", icon: MagnifyingGlassIcon, onClick: () => {} }}
       />
     </Box>
   );

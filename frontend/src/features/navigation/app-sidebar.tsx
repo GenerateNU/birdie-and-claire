@@ -10,9 +10,7 @@ import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-rout
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
-import { shoppingUrl } from "@/lib/shopping-url";
-
-const STORE_URL = "https://birdieandclaire.com";
+import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 type AppSidebarItem = {
   label: string;

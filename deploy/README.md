@@ -24,8 +24,9 @@ PR opened or pushed                      PR closed
 preview.yml                              preview-cleanup.yml
    image :pr-<n>-<sha>                      remove container
    keyflare prod -> preview.env             DROP DATABASE pr_<n>
-   CREATE DATABASE pr_<n>, migrate, seed
+   CREATE DATABASE pr_<n>, migrate
    run at https://pr-<n>.<PREVIEW_DOMAIN>
+   load basics from the prod bucket's images
    vercel build with /api -> pr-<n>, vercel deploy --prebuilt
 ```
 
@@ -54,7 +55,9 @@ exercise destructive flows on a preview.
 A production login works on a preview, but the preview database starts with
 no users, so you create the app account again there. Its products come from the
 store: the API syncs the Shopify catalog when it starts, the same way production
-does. The database survives re-pushes and
+does. The basics come from `/basics -from-public-url`, which links them to the
+images already in the prod `basics-images` bucket and uploads nothing. Production
+loads basics by hand instead (see `docs/Basics_Research.md`). The database survives re-pushes and
 is dropped when the PR closes. Migrations run against it on every push; if you
 edit a migration that already ran, or main brings in an older-timestamped one,
 close and reopen the PR to start from a fresh database. Uploads from a preview
