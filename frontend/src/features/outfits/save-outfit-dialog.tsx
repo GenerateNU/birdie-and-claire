@@ -20,6 +20,8 @@ type SaveOutfitDialogProps = {
   savedDescription: string;
   savedTags: string[];
   productsChanged: boolean;
+  /** Disables Confirm until something differs from the saved values. */
+  requireChanges: boolean;
   saving: boolean;
   onCancel: () => void;
   /** MUST be called with the trimmed values, once they have passed validation. */
@@ -32,6 +34,7 @@ export function SaveOutfitDialog({
   savedDescription,
   savedTags,
   productsChanged,
+  requireChanges,
   saving,
   onCancel,
   onSave,
@@ -47,7 +50,7 @@ export function SaveOutfitDialog({
       };
 
       // Enter in a field submits the form even while Confirm is disabled.
-      if (!hasChanges(values)) {
+      if (requireChanges && !hasChanges(values)) {
         return;
       }
 
@@ -88,7 +91,7 @@ export function SaveOutfitDialog({
           label: "Confirm",
           variant: "primary",
           onClick: () => void form.handleSubmit(),
-          disabled: nothingChanged,
+          disabled: requireChanges && nothingChanged,
           loading: saving,
         },
       ]}

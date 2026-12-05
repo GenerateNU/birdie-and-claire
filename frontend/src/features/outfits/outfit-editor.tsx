@@ -13,6 +13,14 @@ import { SlotPicker } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
+/**
+ * What saving does when nothing differs from `details` and the initial products. "create" still
+ * saves, since saving is what creates a blank draft's outfit. "block" disables Confirm, so a copy of
+ * a base outfit isn't saved as a duplicate. "skip" sends nothing to a saved outfit, and the caller
+ * reports it saved.
+ */
+export type UnchangedSave = "create" | "block" | "skip";
+
 /** What the editor hands its caller to save. */
 export type OutfitEditorSave = {
   values: SaveOutfitValues;
@@ -25,8 +33,7 @@ type OutfitEditorProps = {
   initialProducts: Product[];
   /** What the save dialog starts with. */
   details: { name: string; description: string; tags: string[] };
-  /** A new outfit can be saved without changes, since saving is what creates it. */
-  isNew: boolean;
+  unchangedSave: UnchangedSave;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
   saving: boolean;
@@ -44,7 +51,7 @@ type EditorFrameProps = {
 export function OutfitEditor({
   initialProducts,
   details,
-  isNew,
+  unchangedSave,
   suggestionsOutfitId,
   saving,
   onSave,
@@ -56,7 +63,7 @@ export function OutfitEditor({
   const selection = useEditorSelection(draft.items);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
-  const productsChanged = isNew || draft.isDirty;
+  const productsChanged = unchangedSave === "create" || draft.isDirty;
 
   function save(values: SaveOutfitValues) {
     onSave(
@@ -159,6 +166,7 @@ export function OutfitEditor({
         savedDescription={details.description}
         savedTags={details.tags}
         productsChanged={productsChanged}
+        requireChanges={unchangedSave === "block"}
         saving={saving}
         onCancel={() => setSaveDialogOpen(false)}
         onSave={save}
@@ -243,7 +251,7 @@ export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
-        logoTo="/profile/outfits"
+        logoTo="/"
         actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
       {children}
