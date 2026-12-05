@@ -2,6 +2,7 @@
 .mise.local.toml
 
 backend/cmd/tasks/tasks
+backend/deleteuser
 backend/tmp/
 **/.venv/
 **/__pycache__/
