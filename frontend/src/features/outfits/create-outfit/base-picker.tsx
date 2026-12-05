@@ -2,22 +2,15 @@ import { BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { Box, EmptyState, ErrorState, PageHeader, Skeleton, Text } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import { OutfitList } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
 
 /** Picks a saved outfit to start a new one from. The saved outfit itself is never changed. */
 export function BasePicker() {
-  const navigate = useNavigate();
-
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader
-        title="Create new outfit"
-        logoTo="/profile/outfits"
-        actions={<ExitFlowButton onExit={() => void navigate({ to: "/profile/outfits" })} />}
-      />
+      <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
       <main className="flex flex-col gap-lg p-xxxl">
         <Box className="flex flex-col gap-xs">
           <Text variant="heading-l">Pick a base</Text>

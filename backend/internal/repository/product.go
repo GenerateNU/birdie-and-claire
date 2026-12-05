@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"birdie-and-claire/internal/errs"
@@ -40,6 +41,10 @@ type ProductRepository interface {
 	ListUnownedProducts(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) (pagination.Page[models.ProductResponse], error)
 	// ListBirdieAndClaireProducts lists the active store products that match filter, marking the ones userID owns.
 	ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error)
+	HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error)
+	// FindSimilarBirdieAndClaireProducts returns up to limit of the products that match filter, closest to embedding
+	// first, marking the ones userID owns. Products without an embedding, and excludeIDs, are left out.
+	FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, excludeIDs []uuid.UUID, limit int) ([]models.BirdieAndClaireProductResponse, error)
 	// FindPurchaseInfo maps each of productIDs that exists to what decides whether userID can buy it.
 	FindPurchaseInfo(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID]models.ProductPurchaseInfo, error)
 }
@@ -389,10 +394,107 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 }
 
 func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, params pagination.CursorParams) (models.BirdieAndClaireProductPage, error) {
-	rowSource := func(sourceParams []string) string {
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
+
+	page, err := listProductPage(ctx, r.db, matchingRows, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
+		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
+	}, matchingArgs...)
+	if err != nil {
+		return models.BirdieAndClaireProductPage{}, err
+	}
+
+	// $1 is the user ID, so the filter's placeholders start at $2.
+	placeholders := numberedPlaceholders(2, len(matchingArgs))
+	query := `SELECT count(*) FROM (` + matchingRows(placeholders) + `) source`
+	args := append([]any{userID}, matchingArgs...)
+
+	var total int
+	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&total); err != nil {
+		return models.BirdieAndClaireProductPage{}, fmt.Errorf("count birdie and claire products for user %s: %w", userID, err)
+	}
+	return models.BirdieAndClaireProductPage{Page: page, Total: total}, nil
+}
+
+func (r *productRepository) HasBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter) (bool, error) {
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
+
+	// $1 is the user ID, so the filter's placeholders start at $2.
+	placeholders := numberedPlaceholders(2, len(matchingArgs))
+	query := `SELECT EXISTS (` + matchingRows(placeholders) + `)`
+	args := append([]any{userID}, matchingArgs...)
+
+	var exists bool
+	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check birdie and claire products exist for user %s: %w", userID, err)
+	}
+	return exists, nil
+}
+
+func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, excludeIDs []uuid.UUID, limit int) ([]models.BirdieAndClaireProductResponse, error) {
+	matchingRows, matchingArgs := birdieAndClaireMatchingRows(filter)
+
+	// $1 to $4 are the user ID, embedding, limit and excluded IDs, so the filter's placeholders start at $5.
+	placeholders := numberedPlaceholders(5, len(matchingArgs))
+	query := `
+		-- Ranked and limited before the image join, so only the returned products look up an image.
+		WITH ranked AS (
+			SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags,
+				NULLIF(p.secondary_type, '') AS secondary_type, p.created_at, p.updated_at,
+				-- <=> is pgvector's cosine distance, so smaller means more similar.
+				p.embedding <=> $2 AS distance
+			FROM (` + matchingRows(placeholders) + `) source
+			JOIN products p ON p.id = source.id
+			WHERE p.embedding IS NOT NULL
+				-- <> ALL over a NULL array is NULL, so no excluded IDs becomes an empty list
+				AND p.id <> ALL(COALESCE($4::uuid[], '{}'))
+			ORDER BY distance, p.id
+			LIMIT $3
+		)
+		SELECT r.id, r.shopify_id, r.handle, r.title, r.product_type, r.slot, r.source, r.tags, r.secondary_type, r.created_at,
+			r.updated_at, first_image.url,
+			EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = r.id)
+		FROM ranked r
+		LEFT JOIN LATERAL (
+			SELECT pi.url
+			FROM product_images pi
+			WHERE pi.product_id = r.id
+			ORDER BY pi.position, pi.id
+			LIMIT 1
+		) first_image ON true
+		ORDER BY r.distance, r.id
+	`
+	args := append([]any{userID, pgvector.NewVector(embedding), limit, excludeIDs}, matchingArgs...)
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("find similar birdie and claire products for user %s: %w", userID, err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	// Non-nil so an empty list encodes as [] rather than null.
+	products := make([]models.BirdieAndClaireProductResponse, 0, limit)
+	for rows.Next() {
+		product := models.BirdieAndClaireProductResponse{Similar: true}
+		if err := rows.Scan(append(productScanTargets(&product.ProductResponse), &product.Owned)...); err != nil {
+			return nil, fmt.Errorf("find similar birdie and claire products for user %s: scan: %w", userID, err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("find similar birdie and claire products for user %s: iterate: %w", userID, err)
+	}
+	return products, nil
+}
+
+// birdieAndClaireMatchingRows is the row source of the catalog products that match filter, and the args for its
+// placeholders.
+func birdieAndClaireMatchingRows(filter models.BirdieAndClaireProductFilter) (productRowSource, []any) {
+	searching := len(filter.SearchWords) > 0
+
+	matchingRows := func(sourceParams []string) string {
 		slots, productType, excludeProductType := sourceParams[0], sourceParams[1], sourceParams[2]
 		secondaryTypes, excludeSecondaryTypes, ownedOnly := sourceParams[3], sourceParams[4], sourceParams[5]
-		return `
+		source := `
 			SELECT p.id, p.created_at AS sorted_at
 			FROM products p
 			WHERE p.source = 'birdie_and_claire'
@@ -403,25 +505,35 @@ func (r *productRepository) ListBirdieAndClaireProducts(ctx context.Context, use
 				AND (NOT ` + ownedOnly + `::bool
 					OR EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id))
 		`
+		if searching {
+			wordPatterns := sourceParams[6]
+			// The leading space lets the first word match, and '_-' are models.SplitSearchWords' breaks.
+			source += `
+				AND translate(' ' || concat_ws(' ', p.title, p.product_type, p.secondary_type, array_to_string(p.tags, ' ')), '_-', '  ')
+					ILIKE ALL(` + wordPatterns + `::text[])
+			`
+		}
+		return source
 	}
-	sourceArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
+
+	matchingArgs := []any{filter.Slots, filter.ProductType, filter.ExcludeProductType, filter.SecondaryTypes,
 		filter.ExcludeSecondaryTypes, filter.OwnedOnly}
-
-	page, err := listProductPage(ctx, r.db, rowSource, userID, params, func(product models.ProductResponse, _ time.Time, owned bool) models.BirdieAndClaireProductResponse {
-		return models.BirdieAndClaireProductResponse{ProductResponse: product, Owned: owned}
-	}, sourceArgs...)
-	if err != nil {
-		return models.BirdieAndClaireProductPage{}, err
+	if searching {
+		matchingArgs = append(matchingArgs, wordPatterns(filter.SearchWords))
 	}
+	return matchingRows, matchingArgs
+}
 
-	var total int
-	err = r.db.QueryRowContext(ctx, `
-		SELECT count(*) FROM (`+rowSource(numberedPlaceholders(2, len(sourceArgs)))+`) source
-	`, append([]any{userID}, sourceArgs...)...).Scan(&total)
-	if err != nil {
-		return models.BirdieAndClaireProductPage{}, fmt.Errorf("count birdie and claire products for user %s: %w", userID, err)
+// likeEscaper escapes ILIKE's wildcards, so a word only matches itself.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// wordPatterns turns each word into an ILIKE pattern for a word starting with it.
+func wordPatterns(words []string) []string {
+	patterns := make([]string, 0, len(words))
+	for _, word := range words {
+		patterns = append(patterns, "% "+likeEscaper.Replace(word)+"%")
 	}
-	return models.BirdieAndClaireProductPage{Page: page, Total: total}, nil
+	return patterns
 }
 
 // productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders, so the
@@ -482,11 +594,13 @@ func listProductPage[T any](
 		return pagination.Page[T]{}, fmt.Errorf("list products for user %s: after cursor id: %w", userID, err)
 	}
 
-	rows, err := db.QueryContext(ctx, `
+	// $1 to $4 are the user ID, cursor and page size, so the row source's placeholders start at $5.
+	placeholders := numberedPlaceholders(5, len(sourceArgs))
+	query := `
 		-- Paged before the product and image joins, so only the returned rows look them up.
 		WITH page AS (
 			SELECT id, sorted_at
-			FROM (`+rowSource(numberedPlaceholders(5, len(sourceArgs)))+`) source
+			FROM (` + rowSource(placeholders) + `) source
 			WHERE ($2::timestamptz IS NULL OR (sorted_at, id) < ($2::timestamptz, $3::uuid))
 			ORDER BY sorted_at DESC, id DESC
 			LIMIT $4
@@ -504,7 +618,10 @@ func listProductPage[T any](
 			LIMIT 1
 		) first_image ON true
 		ORDER BY page.sorted_at DESC, page.id DESC
-	`, append([]any{userID, afterSortedAt, afterID, params.Limit + 1}, sourceArgs...)...)
+	`
+	args := append([]any{userID, afterSortedAt, afterID, params.Limit + 1}, sourceArgs...)
+
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return pagination.Page[T]{}, fmt.Errorf("list products for user %s: %w", userID, err)
 	}

@@ -134,6 +134,13 @@ project and migrations have to apply locally too. Nothing at the database level
 enforces that a row matches a real Supabase account, or removes it when one is
 deleted, so the application is the only thing keeping the table honest.
 
+To delete someone's account, remove the auth account and their app data
+together, in one transaction, after a confirmation prompt:
+
+```sh
+mise run db:prod:user:delete -- someone@example.com
+```
+
 `POST /api/v1/users/me` creates the row, and `repository.User.Create` writes it.
 The id it takes must come from a token that has already been verified, never
 from a request body or a path parameter.

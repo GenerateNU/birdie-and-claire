@@ -35,8 +35,8 @@ export type Step =
 export const barSteps = [
   { step: "weather", label: "Weather" },
   { step: "vibe", label: "Vibe" },
-  { step: "specifics", label: "Specific items" },
-  { step: "custom", label: "Additional info" },
+  { step: "specifics", label: "Specific\nitems" },
+  { step: "custom", label: "Additional\ninformation" },
 ] as const;
 
 export type BarStep = (typeof barSteps)[number]["step"];

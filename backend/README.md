@@ -52,17 +52,17 @@ or CLI can call the same service. Controllers end with `errs.ToHuma(ctx, err)`.
 is how the request ID reaches the record; Go has no ambient per-request state.
 
 ```go
-log.Info(ctx, "presigned profile picture upload", "user", id)
+log.Info(ctx, "created user", "user", id)
 log.Warn(ctx, "retrying payment", "attempt", attempt)
-log.Error(ctx, "confirm profile picture failed", "error", err)
+log.Error(ctx, "create user failed", "error", err)
 ```
 
 The middleware puts the request ID on the context, so an application line and
 the request line that produced it share an `id` and can be grouped:
 
 ```
-INF presigned profile picture upload user=3f0c9a1e-5b7d-4e2a-9c61-8d2b7f4a1c05 id=127ed3f6
-INF 200 GET /api/v1/users/me/profile-picture/upload id=127ed3f6
+INF created user user=3f0c9a1e-5b7d-4e2a-9c61-8d2b7f4a1c05 id=127ed3f6
+INF 201 POST /api/v1/users/me id=127ed3f6
 ```
 
 `LOG_FORMAT=text` (the default) renders coloured lines with a shortened ID.

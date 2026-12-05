@@ -1,11 +1,11 @@
-import type { LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { Box, TextLink } from "@/design-system";
+import { Box } from "@/design-system";
 
 type HomeSectionProps = {
-  title: string;
-  link: { label: string; to: LinkProps["to"] };
+  title: ReactNode;
+  /** The "See all" link at the end of the rule, a `TextLink` or an `ExternalLink`. */
+  link: ReactNode;
   children: ReactNode;
 };
 
@@ -15,7 +15,7 @@ export function HomeSection({ title, link, children }: HomeSectionProps) {
     <Box className="flex flex-col gap-xxxl">
       <Box className="flex items-end justify-between border-b border-primary pb-sm">
         <h2 className="font-serif text-heading-m">{title}</h2>
-        <TextLink to={link.to}>{link.label}</TextLink>
+        {link}
       </Box>
       {children}
     </Box>

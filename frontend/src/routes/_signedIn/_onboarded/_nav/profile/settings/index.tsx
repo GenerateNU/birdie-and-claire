@@ -1,5 +1,6 @@
 import { ArrowRightIcon, TShirtIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { Box, Divider, Link, Modal, Text } from "@/design-system";
 import { signOut } from "@/features/account/account";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/setting
 function SettingsPage() {
   const { email } = Route.useRouteContext();
   const navigate = useNavigate();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   return (
     <>
@@ -22,7 +24,7 @@ function SettingsPage() {
         title="Your Info"
         size="md"
         actions={[
-          { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
+          { label: "Sign out", variant: "destructive", onClick: () => setConfirmingSignOut(true) },
           {
             label: "Done",
             variant: "primary",
@@ -47,6 +49,18 @@ function SettingsPage() {
             <ArrowRightIcon size={16} aria-hidden="true" />
           </Link>
         </Box>
+        {/* Inside the settings modal so it opens as a nested dialog, not one the first one blocks. */}
+        <Modal
+          open={confirmingSignOut}
+          onClose={() => setConfirmingSignOut(false)}
+          title="Are you sure you want to sign out?"
+          message="You will need to sign back in after signing out."
+          dismissible
+          actions={[
+            { label: "Cancel", variant: "ghost", onClick: () => setConfirmingSignOut(false) },
+            { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
+          ]}
+        />
       </Modal>
     </>
   );

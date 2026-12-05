@@ -10,13 +10,16 @@ import { VerifiedScreen } from "@/features/auth/verified-screen";
 import { VerifyScreen } from "@/features/auth/verify-screen";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ redirect: z.string().optional() }),
+  validateSearch: z.object({
+    redirect: z.string().optional(),
+    mode: z.literal("signup").optional(),
+  }),
   component: Login,
 });
 
 function Login() {
-  const { redirect } = Route.useSearch();
-  const flow = useAuthFlow();
+  const { redirect, mode } = Route.useSearch();
+  const flow = useAuthFlow(mode ?? "login");
 
   useEffect(() => {
     if (redirect === undefined) {
@@ -28,7 +31,7 @@ function Login() {
   }, [redirect]);
 
   if (flow.step === "verified") {
-    return <VerifiedScreen />;
+    return <VerifiedScreen onContinue={flow.leaveVerified} />;
   }
 
   if (flow.step === "verify") {

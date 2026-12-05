@@ -2,8 +2,7 @@ import { QuestionIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
-import { Box, Button, Modal, PageHeader, useToast } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
+import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
@@ -12,6 +11,7 @@ import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
+import { useCanvasHint } from "@/features/outfits/use-canvas-hint";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
 /** What the editor hands its caller to save. */
@@ -38,7 +38,6 @@ type OutfitEditorProps = {
 type EditorFrameProps = {
   onSave: () => void;
   saveDisabled: boolean;
-  onExit: () => void;
   children: ReactNode;
 };
 
@@ -60,6 +59,11 @@ export function OutfitEditor({
   const leave = useLeaveGuard(draft.isDirty);
   const productsChanged = isNew || draft.isDirty;
 
+  const showCanvasHint = useCanvasHint({
+    hasPieces: draft.items.length > 0,
+    pieceSelected: selection.selectedOriginId !== null,
+  });
+
   function save(values: SaveOutfitValues) {
     onSave(
       { values, productIds: draft.items.map((item) => item.product.id), productsChanged },
@@ -72,11 +76,6 @@ export function OutfitEditor({
         void navigate({ to: "/outfits/$outfitId", params: { outfitId }, replace: true });
       },
     );
-  }
-
-  function exit() {
-    leave.allowLeaving();
-    void navigate({ to: "/profile/outfits" });
   }
 
   function pick(product: Product) {
@@ -95,6 +94,18 @@ export function OutfitEditor({
 
     draft.swap(panel.originId, product);
     selection.afterSwap();
+  }
+
+  // The picker stays open on the emptied card, so the user can pick something else for it.
+  function unpick(originId: string) {
+    const removed = draft.items.find((item) => item.original.id === originId);
+
+    if (removed === undefined) {
+      return;
+    }
+
+    draft.remove(originId);
+    selection.openCard(cardFor(removed.original));
   }
 
   // Disabled while saving, so a navigation held mid-save can't leave or open a second save.
@@ -116,7 +127,6 @@ export function OutfitEditor({
       onSave={() => setSaveDialogOpen(true)}
       // The API needs at least one product in an outfit.
       saveDisabled={draft.items.length === 0}
-      onExit={exit}
     >
       {/* Side by side from lg up. Narrower than that, the panel would squeeze the canvas to
           nothing, so the panels stack. */}
@@ -142,6 +152,14 @@ export function OutfitEditor({
               disabled
               className="absolute left-md top-md z-10"
             />
+            {showCanvasHint && (
+              <Text
+                variant="caption"
+                className="pointer-events-none absolute bottom-lg left-1/2 z-10 -translate-x-1/2 text-secondary"
+              >
+                Click a piece to swap or remove it
+              </Text>
+            )}
             <Box className="absolute right-md top-md z-10">
               <UndoRedoControls
                 canUndo={draft.canUndo}
@@ -158,6 +176,7 @@ export function OutfitEditor({
             selection={selection}
             suggestionsOutfitId={suggestionsOutfitId}
             onPick={pick}
+            onRemove={unpick}
           />
         </Box>
       </main>
@@ -187,19 +206,27 @@ type EditorPanelProps = {
   selection: ReturnType<typeof useEditorSelection>;
   suggestionsOutfitId: string | null;
   onPick: (product: Product) => void;
+  onRemove: (originId: string) => void;
 };
 
 /** The slot cards, or the picker for the slot or spot being edited. */
-function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPanelProps) {
+function EditorPanel({
+  draft,
+  selection,
+  suggestionsOutfitId,
+  onPick,
+  onRemove,
+}: EditorPanelProps) {
   const { panel } = selection;
 
   if (panel === null) {
     return (
       <OutfitSlotsPanel
         items={draft.items}
-        panel={panel}
+        selectedOriginId={selection.selectedOriginId}
         onAdd={selection.openCard}
         onSwap={selection.select}
+        onHighlight={selection.highlight}
       />
     );
   }
@@ -207,6 +234,7 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
   const pickerProps = {
     suggestionsOutfitId,
     onPick,
+    onRemove,
     onBack: () => selection.select(null),
   };
 
@@ -246,18 +274,13 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
 }
 
 /** Fills the window, so the panels under the header take the height that's left. */
-export function EditorFrame({ onSave, saveDisabled, onExit, children }: EditorFrameProps) {
+export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
   return (
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
         logoTo="/profile/outfits"
-        actions={
-          <>
-            <Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />
-            <ExitFlowButton onExit={onExit} />
-          </>
-        }
+        actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
       {children}
     </Box>

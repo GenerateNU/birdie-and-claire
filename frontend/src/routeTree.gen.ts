@@ -19,7 +19,6 @@ import { Route as SignedInOnboardingRouteImport } from './routes/_signedIn/onboa
 import { Route as OOutfitIdRouteImport } from './routes/o/$outfitId'
 import { Route as SignedInOnboardedNavRouteRouteImport } from './routes/_signedIn/_onboarded/_nav/route'
 import { Route as SignedInOnboardeddevDevRouteImport } from './routes/_signedIn/_onboarded/(dev)/dev'
-import { Route as SignedInOnboardeddevProfilePictureTestRouteImport } from './routes/_signedIn/_onboarded/(dev)/profile-picture-test'
 import { Route as SignedInOnboardedNavProfileRouteRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/route'
 import { Route as SignedInOnboardedCreateOutfitIndexRouteImport } from './routes/_signedIn/_onboarded/create-outfit/index'
 import { Route as SignedInOnboardedCreateOutfitBaseRouteImport } from './routes/_signedIn/_onboarded/create-outfit/base'
@@ -84,12 +83,6 @@ const SignedInOnboardeddevDevRoute = SignedInOnboardeddevDevRouteImport.update({
   path: '/dev',
   getParentRoute: () => SignedInOnboardedRouteRoute,
 } as any)
-const SignedInOnboardeddevProfilePictureTestRoute =
-  SignedInOnboardeddevProfilePictureTestRouteImport.update({
-    id: '/(dev)/profile-picture-test',
-    path: '/profile-picture-test',
-    getParentRoute: () => SignedInOnboardedRouteRoute,
-  } as any)
 const SignedInOnboardedNavProfileRouteRoute =
   SignedInOnboardedNavProfileRouteRouteImport.update({
     id: '/profile',
@@ -190,7 +183,6 @@ export interface FileRoutesByFullPath {
   '/o/$outfitId': typeof OOutfitIdRoute
   '/profile': typeof SignedInOnboardedNavProfileRouteRouteWithChildren
   '/dev': typeof SignedInOnboardeddevDevRoute
-  '/profile-picture-test': typeof SignedInOnboardeddevProfilePictureTestRoute
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -214,7 +206,6 @@ export interface FileRoutesByTo {
   '/onboarding': typeof SignedInOnboardingRoute
   '/o/$outfitId': typeof OOutfitIdRoute
   '/dev': typeof SignedInOnboardeddevDevRoute
-  '/profile-picture-test': typeof SignedInOnboardeddevProfilePictureTestRoute
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -243,7 +234,6 @@ export interface FileRoutesById {
   '/_signedIn/_onboarded/_nav': typeof SignedInOnboardedNavRouteRouteWithChildren
   '/_signedIn/_onboarded/_nav/profile': typeof SignedInOnboardedNavProfileRouteRouteWithChildren
   '/_signedIn/_onboarded/(dev)/dev': typeof SignedInOnboardeddevDevRoute
-  '/_signedIn/_onboarded/(dev)/profile-picture-test': typeof SignedInOnboardeddevProfilePictureTestRoute
   '/_signedIn/_onboarded/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/_signedIn/_onboarded/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/_signedIn/_onboarded/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -270,7 +260,6 @@ export interface FileRouteTypes {
     | '/o/$outfitId'
     | '/profile'
     | '/dev'
-    | '/profile-picture-test'
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
@@ -294,7 +283,6 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/o/$outfitId'
     | '/dev'
-    | '/profile-picture-test'
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
@@ -322,7 +310,6 @@ export interface FileRouteTypes {
     | '/_signedIn/_onboarded/_nav'
     | '/_signedIn/_onboarded/_nav/profile'
     | '/_signedIn/_onboarded/(dev)/dev'
-    | '/_signedIn/_onboarded/(dev)/profile-picture-test'
     | '/_signedIn/_onboarded/create-outfit/base'
     | '/_signedIn/_onboarded/create-outfit/build'
     | '/_signedIn/_onboarded/create-outfit/occasion'
@@ -417,13 +404,6 @@ declare module '@tanstack/react-router' {
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof SignedInOnboardeddevDevRouteImport
-      parentRoute: typeof SignedInOnboardedRouteRoute
-    }
-    '/_signedIn/_onboarded/(dev)/profile-picture-test': {
-      id: '/_signedIn/_onboarded/(dev)/profile-picture-test'
-      path: '/profile-picture-test'
-      fullPath: '/profile-picture-test'
-      preLoaderRoute: typeof SignedInOnboardeddevProfilePictureTestRouteImport
       parentRoute: typeof SignedInOnboardedRouteRoute
     }
     '/_signedIn/_onboarded/_nav/profile': {
@@ -588,7 +568,6 @@ const SignedInOnboardedNavRouteRouteWithChildren =
 interface SignedInOnboardedRouteRouteChildren {
   SignedInOnboardedNavRouteRoute: typeof SignedInOnboardedNavRouteRouteWithChildren
   SignedInOnboardeddevDevRoute: typeof SignedInOnboardeddevDevRoute
-  SignedInOnboardeddevProfilePictureTestRoute: typeof SignedInOnboardeddevProfilePictureTestRoute
   SignedInOnboardedCreateOutfitBaseRoute: typeof SignedInOnboardedCreateOutfitBaseRoute
   SignedInOnboardedCreateOutfitBuildRoute: typeof SignedInOnboardedCreateOutfitBuildRoute
   SignedInOnboardedCreateOutfitOccasionRoute: typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -601,8 +580,6 @@ const SignedInOnboardedRouteRouteChildren: SignedInOnboardedRouteRouteChildren =
   {
     SignedInOnboardedNavRouteRoute: SignedInOnboardedNavRouteRouteWithChildren,
     SignedInOnboardeddevDevRoute: SignedInOnboardeddevDevRoute,
-    SignedInOnboardeddevProfilePictureTestRoute:
-      SignedInOnboardeddevProfilePictureTestRoute,
     SignedInOnboardedCreateOutfitBaseRoute:
       SignedInOnboardedCreateOutfitBaseRoute,
     SignedInOnboardedCreateOutfitBuildRoute:

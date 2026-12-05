@@ -6,16 +6,15 @@ import (
 )
 
 type storageCase struct {
-	name               string
-	envVars            map[string]string
-	wantErr            bool
-	wantErrMsg         string
-	wantMaxUploadBytes int64
+	name       string
+	envVars    map[string]string
+	wantErr    bool
+	wantErrMsg string
 }
 
 var storageEnvKeys = []string{
-	"S3_BUCKET", "S3_REGION", "S3_ENDPOINT", "S3_PUBLIC_ENDPOINT", "S3_PUBLIC_URL",
-	"S3_MAX_UPLOAD_BYTES", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+	"S3_BUCKET", "S3_REGION", "S3_ENDPOINT", "S3_PUBLIC_URL",
+	"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
 }
 
 func TestLoadStorage(t *testing.T) {
@@ -23,27 +22,24 @@ func TestLoadStorage(t *testing.T) {
 		{
 			name: "valid config with endpoint set (floci/local)",
 			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":             "birdie-and-claire-test",
 				"S3_REGION":             "us-east-1",
 				"S3_ENDPOINT":           "http://floci:4566",
-				"S3_PUBLIC_ENDPOINT":    "http://localhost:4566",
 				"AWS_ACCESS_KEY_ID":     "test",
 				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
+				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-test",
 			},
-			wantMaxUploadBytes: defaultMaxUploadBytes,
 		},
 		{
 			name: "valid config with endpoint empty (real AWS)",
 			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":             "birdie-and-claire-test",
 				"S3_REGION":             "us-east-1",
 				"S3_ENDPOINT":           "",
 				"AWS_ACCESS_KEY_ID":     "real-key",
 				"AWS_SECRET_ACCESS_KEY": "real-secret",
-				"S3_PUBLIC_URL":         "https://birdie-and-claire-profile-pictures.s3.us-east-1.amazonaws.com",
+				"S3_PUBLIC_URL":         "https://birdie-and-claire-test.s3.us-east-1.amazonaws.com",
 			},
-			wantMaxUploadBytes: defaultMaxUploadBytes,
 		},
 		{
 			name: "missing bucket fails",
@@ -51,7 +47,7 @@ func TestLoadStorage(t *testing.T) {
 				"S3_REGION":             "us-east-1",
 				"AWS_ACCESS_KEY_ID":     "test",
 				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
+				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-test",
 			},
 			wantErr:    true,
 			wantErrMsg: "S3_BUCKET is required",
@@ -59,10 +55,10 @@ func TestLoadStorage(t *testing.T) {
 		{
 			name: "missing region fails",
 			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":             "birdie-and-claire-test",
 				"AWS_ACCESS_KEY_ID":     "test",
 				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
+				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-test",
 			},
 			wantErr:    true,
 			wantErrMsg: "S3_REGION is required",
@@ -70,7 +66,7 @@ func TestLoadStorage(t *testing.T) {
 		{
 			name: "missing access key fails",
 			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":             "birdie-and-claire-test",
 				"S3_REGION":             "us-east-1",
 				"AWS_SECRET_ACCESS_KEY": "test",
 			},
@@ -80,7 +76,7 @@ func TestLoadStorage(t *testing.T) {
 		{
 			name: "missing secret key fails",
 			envVars: map[string]string{
-				"S3_BUCKET":         "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":         "birdie-and-claire-test",
 				"S3_REGION":         "us-east-1",
 				"AWS_ACCESS_KEY_ID": "test",
 			},
@@ -90,64 +86,13 @@ func TestLoadStorage(t *testing.T) {
 		{
 			name: "missing public URL fails",
 			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
+				"S3_BUCKET":             "birdie-and-claire-test",
 				"S3_REGION":             "us-east-1",
 				"AWS_ACCESS_KEY_ID":     "test",
 				"AWS_SECRET_ACCESS_KEY": "test",
 			},
 			wantErr:    true,
 			wantErrMsg: "S3_PUBLIC_URL is required",
-		},
-		{
-			name: "explicit max upload bytes is parsed",
-			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
-				"S3_REGION":             "us-east-1",
-				"S3_MAX_UPLOAD_BYTES":   "1048576",
-				"AWS_ACCESS_KEY_ID":     "test",
-				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
-			},
-			wantMaxUploadBytes: 1048576,
-		},
-		{
-			name: "malformed max upload bytes fails",
-			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
-				"S3_REGION":             "us-east-1",
-				"S3_MAX_UPLOAD_BYTES":   "five megs",
-				"AWS_ACCESS_KEY_ID":     "test",
-				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
-			},
-			wantErr:    true,
-			wantErrMsg: "S3_MAX_UPLOAD_BYTES must be a positive number",
-		},
-		{
-			name: "endpoint without public endpoint fails",
-			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
-				"S3_REGION":             "us-east-1",
-				"S3_ENDPOINT":           "http://floci:4566",
-				"AWS_ACCESS_KEY_ID":     "test",
-				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
-			},
-			wantErr:    true,
-			wantErrMsg: "must be set together",
-		},
-		{
-			name: "public endpoint without endpoint fails",
-			envVars: map[string]string{
-				"S3_BUCKET":             "birdie-and-claire-profile-pictures",
-				"S3_REGION":             "us-east-1",
-				"S3_PUBLIC_ENDPOINT":    "http://localhost:4566",
-				"AWS_ACCESS_KEY_ID":     "test",
-				"AWS_SECRET_ACCESS_KEY": "test",
-				"S3_PUBLIC_URL":         "http://localhost:4566/birdie-and-claire-profile-pictures",
-			},
-			wantErr:    true,
-			wantErrMsg: "must be set together",
 		},
 		{
 			name:       "everything missing fails on bucket first",
@@ -198,13 +143,7 @@ func assertStorageConfig(t *testing.T, cfg StorageConfig, tt storageCase) {
 	if cfg.Endpoint != tt.envVars["S3_ENDPOINT"] {
 		t.Errorf("Endpoint = %q, want %q", cfg.Endpoint, tt.envVars["S3_ENDPOINT"])
 	}
-	if cfg.PublicEndpoint != tt.envVars["S3_PUBLIC_ENDPOINT"] {
-		t.Errorf("PublicEndpoint = %q, want %q", cfg.PublicEndpoint, tt.envVars["S3_PUBLIC_ENDPOINT"])
-	}
 	if cfg.PublicURL != tt.envVars["S3_PUBLIC_URL"] {
 		t.Errorf("PublicURL = %q, want %q", cfg.PublicURL, tt.envVars["S3_PUBLIC_URL"])
-	}
-	if cfg.MaxUploadBytes != tt.wantMaxUploadBytes {
-		t.Errorf("MaxUploadBytes = %d, want %d", cfg.MaxUploadBytes, tt.wantMaxUploadBytes)
 	}
 }

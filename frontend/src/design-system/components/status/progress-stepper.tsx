@@ -48,17 +48,20 @@ function Step({ label, state, showLine }: StepProps) {
           />
         )}
       </Box>
-      <span
-        className={`whitespace-nowrap text-overline uppercase ${state === "upcoming" ? "text-secondary" : "text-primary"}`}
-      >
-        {label}
-      </span>
+      {/* Centered on the marker, so a label wider than it reaches past both sides, as in Figma. */}
+      <Box className="flex w-control justify-center">
+        <span
+          className={`whitespace-pre text-center text-overline uppercase ${state === "upcoming" ? "text-secondary" : "text-primary"}`}
+        >
+          {label}
+        </span>
+      </Box>
     </li>
   );
 }
 
 type ProgressStepperProps = {
-  /** One label per step. Figma shows 3, 4, or 5. */
+  /** One label per step. Figma shows 3, 4, or 5. A newline in a label starts a new line. */
   steps: string[];
   /** The position of the step in progress. Steps before it are done. */
   currentStep: number;
@@ -66,7 +69,7 @@ type ProgressStepperProps = {
 
 export function ProgressStepper({ steps, currentStep }: ProgressStepperProps) {
   return (
-    <ol className="flex max-w-full overflow-x-auto">
+    <ol className="flex">
       {steps.map((label, index) => (
         <Step
           key={label}

@@ -132,12 +132,6 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
     });
   }
 
-  function close() {
-    if (!saveMutation.isPending) {
-      onClose();
-    }
-  }
-
   function renderCollections() {
     if (collectionsQuery.isPending) {
       return <Spinner />;
@@ -161,11 +155,15 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
       <>
         <CheckboxList
           label="Collections"
-          items={collections.map((collection) => ({
-            value: collection.id,
-            label: `${collection.name} (${collection.outfit_count})`,
-            checked: userChecks[collection.id]?.checked ?? collection.contains_outfit === true,
-          }))}
+          items={collections.map((collection) => {
+            // From this row's contains_outfit, not the touched box's `saved`: outfit_count comes
+            // in the same response, while `saved` can be from before a refetch.
+            const containsOutfit = collection.contains_outfit === true;
+            const checked = userChecks[collection.id]?.checked ?? containsOutfit;
+            const count = outfitCountWithCheck(collection.outfit_count, containsOutfit, checked);
+
+            return { value: collection.id, label: `${collection.name} (${count})`, checked };
+          })}
           onCheckedChange={(collectionId, checked) => {
             const saved = collections.some(
               (collection) => collection.id === collectionId && collection.contains_outfit === true,
@@ -191,10 +189,11 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
   return (
     <Modal
       open
-      onClose={close}
+      onClose={onClose}
       title="Save outfit to"
       subtitle="Add this look to a collection, or start a new one"
       dismissible
+      busy={saveMutation.isPending}
       leadingAction={{
         label: "Create New",
         variant: "secondary",
@@ -219,6 +218,15 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
   );
 }
 
+/** The count a row shows: the saved count, moved by one when its box differs from what's saved. */
+function outfitCountWithCheck(savedCount: number, containsOutfit: boolean, checked: boolean) {
+  if (checked === containsOutfit) {
+    return savedCount;
+  }
+
+  return checked ? savedCount + 1 : savedCount - 1;
+}
+
 // The body's description is optional, and this dialog only asks for the name.
 const createCollectionSchema = z.object({ name: collectionNameSchema });
 
@@ -228,8 +236,9 @@ type CreateCollectionDialogProps = {
 };
 
 /**
- * The picker's own create box, title only as Figma draws it. The Collections page creates with
- * CollectionFormDialog, which also asks for a description; both share the name rule and the request.
+ * The picker's own create box, name only and titled "Create New Collection" as Figma draws it. The
+ * Collections page creates with CollectionFormDialog, which also asks for a description; both share
+ * the name rule and the request.
  */
 function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogProps) {
   const createMutation = useCreateCollection();
@@ -244,19 +253,14 @@ function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogPro
       ),
   });
 
-  function back() {
-    if (!createMutation.isPending) {
-      onBack();
-    }
-  }
-
   return (
     <Modal
       open
-      onClose={back}
+      onClose={onBack}
       title="Create New Collection"
       subtitle="Give your collection a name"
       dismissible
+      busy={createMutation.isPending}
       actions={[
         {
           label: "Done",
@@ -270,7 +274,7 @@ function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogPro
         <form.Field name="name">
           {(field) => (
             <TextField
-              label="Title"
+              label="Name"
               placeholder="Casual weekend"
               // Also stops Enter from submitting a second create.
               disabled={createMutation.isPending}

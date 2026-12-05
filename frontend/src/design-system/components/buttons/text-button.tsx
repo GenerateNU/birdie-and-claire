@@ -8,6 +8,7 @@ type TextButtonProps = {
   accessibleLabel?: string;
   leadingIcon?: Icon;
   onClick: () => void;
+  disabled?: boolean;
 };
 
 export function TextButton({
@@ -15,13 +16,15 @@ export function TextButton({
   accessibleLabel,
   leadingIcon: LeadingIcon,
   onClick,
+  disabled,
 }: TextButtonProps) {
   return (
     <BaseButton
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={accessibleLabel}
-      className={`inline-flex items-center gap-xs ${textLinkClasses}`}
+      className={`inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkClasses}`}
     >
       {LeadingIcon && <LeadingIcon size="1em" aria-hidden="true" />}
       {label}

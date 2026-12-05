@@ -13,8 +13,6 @@ as a review finding, not a preference.
 - Call the backend only through the generated client in `src/api/generated`,
   with TanStack Query: the generated `*Options` for reads, `*Mutation` for
   writes, `*InfiniteOptions` for paginated lists. No `fetch` to `/api`.
-- The one raw `fetch` allowed is an upload to a presigned storage URL, because
-  the Supabase token must not go to the storage provider.
 - Loading, error, and saving state come from the query or mutation. Don't
   mirror them in `useState`.
 - Use the generated types and query keys. Don't hand-write a response type or

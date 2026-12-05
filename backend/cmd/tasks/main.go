@@ -216,8 +216,11 @@ func migrate(root string, args []string) error {
 // host rather than inside the api container, which is wired to the Compose
 // database.
 func productionDatabase(root string, args []string) error {
+	if len(args) == 3 && args[0] == "user" && args[1] == "delete" {
+		return deleteProductionUser(root, args[2])
+	}
 	if len(args) != 2 || args[0] != "migrate" {
-		return errors.New("usage: db prod migrate <up|down|status>")
+		return errors.New("usage: db prod <migrate <up|down|status>|user delete <email>>")
 	}
 
 	action := args[1]
@@ -231,6 +234,19 @@ func productionDatabase(root string, args []string) error {
 	}
 
 	cmd := command(filepath.Join(root, "backend"), "go", "run", "./cmd/migrate", action)
+	cmd.Env = append(os.Environ(), "DATABASE_URL="+databaseURL)
+	return cmd.Run()
+}
+
+// deleteProductionUser deletes the Supabase accounts for an email and the app
+// data they own, after asking for confirmation.
+func deleteProductionUser(root, email string) error {
+	databaseURL, err := productionDatabaseURL()
+	if err != nil {
+		return err
+	}
+
+	cmd := command(filepath.Join(root, "backend"), "go", "run", "./cmd/deleteuser", email)
 	cmd.Env = append(os.Environ(), "DATABASE_URL="+databaseURL)
 	return cmd.Run()
 }

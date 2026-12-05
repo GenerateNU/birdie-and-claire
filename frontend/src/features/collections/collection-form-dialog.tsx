@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import type { ComponentProps } from "react";
 import { z } from "zod";
 
 import { zCreateCollectionInputBody } from "@/api/generated/zod.gen";
@@ -22,26 +23,35 @@ export type CollectionFormValues = z.infer<typeof collectionSchema>;
 const DESCRIPTION_MAX_LENGTH = 250;
 
 type CollectionFormDialogProps = {
+  /** Cased as each Figma frame draws it, so New and Edit differ: "New collection", "Edit Collection". */
   title: string;
+  submitLabel: string;
   savedName?: string;
   savedDescription?: string;
   saving: boolean;
-  onCancel: () => void;
+  onClose: () => void;
   /** MUST be called with the trimmed values, once they have passed validation. */
   onSave: (values: CollectionFormValues) => void;
-  /** Adds a Delete Collection button at the bottom left. */
+  /** Adds a Delete collection button just before the submit button. */
   onDelete?: () => void;
+  /** Whether the delete `onDelete` started is running, which keeps the form from closing. */
+  deleting?: boolean;
 };
 
-/** Mount it only while it is showing, so each opening starts from the saved values. */
+/**
+ * Mount it only while it is showing, so each opening starts from the saved values. There is no
+ * Cancel button, as Figma draws it: the close button, Esc, and a click outside close it.
+ */
 export function CollectionFormDialog({
   title,
+  submitLabel,
   savedName = "",
   savedDescription = "",
   saving,
-  onCancel,
+  onClose,
   onSave,
   onDelete,
+  deleting = false,
 }: CollectionFormDialogProps) {
   const form = useForm({
     defaultValues: { name: savedName, description: savedDescription },
@@ -50,41 +60,38 @@ export function CollectionFormDialog({
       onSave({ name: value.name.trim(), description: value.description.trim() }),
   });
 
-  function cancel() {
-    if (!saving) {
-      onCancel();
-    }
+  const actions: ComponentProps<typeof Modal>["actions"] = [];
+
+  if (onDelete) {
+    actions.push({
+      label: "Delete collection",
+      variant: "destructive",
+      onClick: onDelete,
+      disabled: saving,
+    });
   }
+
+  actions.push({
+    label: submitLabel,
+    variant: "primary",
+    onClick: () => void form.handleSubmit(),
+    loading: saving,
+  });
 
   return (
     <Modal
       open
-      onClose={cancel}
+      onClose={onClose}
       title={title}
       dismissible
-      leadingAction={
-        onDelete && {
-          label: "Delete Collection",
-          variant: "destructive",
-          onClick: onDelete,
-          disabled: saving,
-        }
-      }
-      actions={[
-        { label: "Cancel", variant: "secondary", onClick: cancel, disabled: saving },
-        {
-          label: "Done",
-          variant: "primary",
-          onClick: () => void form.handleSubmit(),
-          loading: saving,
-        },
-      ]}
+      busy={saving || deleting}
+      actions={actions}
     >
       <Form form={form} className="flex flex-col gap-lg">
         <form.Field name="name">
           {(field) => (
             <TextField
-              label="Title"
+              label="Name"
               // Also stops Enter from submitting a second save.
               disabled={saving}
               value={field.state.value}
@@ -97,7 +104,8 @@ export function CollectionFormDialog({
         <form.Field name="description">
           {(field) => (
             <TextArea
-              label="Description"
+              label="Description (optional)"
+              placeholder="What makes this collection yours?"
               maxLength={DESCRIPTION_MAX_LENGTH}
               disabled={saving}
               value={field.state.value}
