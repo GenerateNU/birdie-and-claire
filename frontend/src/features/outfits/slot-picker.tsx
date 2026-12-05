@@ -25,15 +25,20 @@ import {
   Tabs,
   Text,
 } from "@/design-system";
-import { SLOT_NAMES, type Product, type ProductSlot } from "@/features/outfits/outfit-items";
+import {
+  cardFilter,
+  outfitCard,
+  type OutfitCard,
+  type Product,
+} from "@/features/outfits/outfit-items";
 import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
-/** The spot being swapped, or null when the picker fills an empty slot. */
+/** The spot being swapped, or null when the picker fills an empty card. */
 type PickerSpot = { original: Product; currentProductId: string };
 
 type SlotPickerProps = {
-  slot: ProductSlot;
+  card: OutfitCard;
   spot: PickerSpot | null;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
@@ -51,12 +56,12 @@ const TAB_ICONS: Record<PickerTab, Icon> = {
   catalog: ArrowSquareOutIcon,
 };
 
-function tabLabel(tab: PickerTab, slot: ProductSlot): string {
+function tabLabel(tab: PickerTab, card: OutfitCard): string {
   switch (tab) {
     case "suggested":
       return "Suggested";
     case "owned": {
-      const { plural } = SLOT_NAMES[slot];
+      const { plural } = outfitCard(card);
 
       return `${plural.charAt(0).toUpperCase()}${plural.slice(1)} you own`;
     }
@@ -75,9 +80,9 @@ const PAGE_SIZE = 24;
 
 function ignoreSearch() {}
 
-/** Picks a product for one slot of the outfit: a swap for a filled spot, or an add for an empty slot. */
+/** Picks a product for one card of the outfit: a swap for a filled spot, or an add for an empty card. */
 export function SlotPicker({
-  slot,
+  card,
   spot,
   suggestionsOutfitId,
   takenProductIds,
@@ -87,13 +92,13 @@ export function SlotPicker({
   const tabs: PickerTab[] =
     suggestionsOutfitId === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
 
-  // Adding to an empty slot makes the product its spot's original, and the picker stays open on
-  // that spot. Suggestions stay on the slot's list until the user opens a different spot, so the
+  // Adding to an empty card makes the product its spot's original, and the picker stays open on
+  // that spot. Suggestions stay on the card's list until the user opens a different spot, so the
   // list they picked from doesn't change.
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
   const suggestionsFor: SuggestionsFor =
-    spot === null || spot.original.id === addedProductId ? { slot } : { original: spot.original };
+    spot === null || spot.original.id === addedProductId ? { card } : { original: spot.original };
 
   function pick(product: Product) {
     if (spot === null) {
@@ -104,7 +109,7 @@ export function SlotPicker({
   }
 
   const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
-  const { title, plural } = SLOT_NAMES[slot];
+  const { title, plural } = outfitCard(card);
   const currentProductId = spot?.currentProductId ?? null;
 
   return (
@@ -137,7 +142,7 @@ export function SlotPicker({
       <Tabs
         tabs={tabs.map((value) => ({
           value,
-          label: tabLabel(value, slot),
+          label: tabLabel(value, card),
           icon: TAB_ICONS[value],
         }))}
         value={tab}
@@ -155,7 +160,7 @@ export function SlotPicker({
         )}
         {tab === "owned" && (
           <SlotProducts
-            slot={slot}
+            card={card}
             list="owned"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
@@ -164,7 +169,7 @@ export function SlotPicker({
         )}
         {tab === "catalog" && (
           <SlotProducts
-            slot={slot}
+            card={card}
             list="catalog"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
@@ -176,8 +181,8 @@ export function SlotPicker({
   );
 }
 
-/** Products like a spot's original item, or products for a slot that go with the saved outfit. */
-type SuggestionsFor = { original: Product } | { slot: ProductSlot };
+/** Products like a spot's original item, or products for a card that go with the saved outfit. */
+type SuggestionsFor = { original: Product } | { card: OutfitCard };
 
 type SuggestedItemsProps = {
   outfitId: string;
@@ -194,13 +199,13 @@ function SuggestedItems({
   takenProductIds,
   onPick,
 }: SuggestedItemsProps) {
-  // Asked about the original item or the slot, not the current pick, so the list doesn't change as the user swaps.
+  // Asked about the original item or the card, not the current pick, so the list doesn't change as the user swaps.
   const suggestionsQuery = useQuery({
     ...suggestOutfitItemsOptions({
       path: { id: outfitId },
       query:
-        "slot" in suggestionsFor
-          ? { slot: suggestionsFor.slot, limit: SUGGESTION_LIMIT }
+        "card" in suggestionsFor
+          ? { ...cardFilter(suggestionsFor.card), limit: SUGGESTION_LIMIT }
           : { product_id: [suggestionsFor.original.id], limit: SUGGESTION_LIMIT },
     }),
     staleTime: SUGGESTIONS_STALE_MS,
@@ -222,7 +227,7 @@ function SuggestedItems({
   }
 
   const products =
-    "slot" in suggestionsFor
+    "card" in suggestionsFor
       ? suggestionsQuery.data.slot_suggestions
       : // The original leads, so the user can swap back to it.
         [
@@ -272,27 +277,28 @@ const PRODUCT_LIST_COPY: Record<ProductList, ProductListCopy> = {
 };
 
 type SlotProductsProps = {
-  slot: ProductSlot;
+  card: OutfitCard;
   list: ProductList;
   currentProductId: string | null;
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
 };
 
-/** A slot's Birdie & Claire products, a page at a time: the whole catalog, or only the shopper's own. */
+/** A card's Birdie & Claire products, a page at a time: the whole catalog, or only the shopper's own. */
 function SlotProducts({
-  slot,
+  card,
   list,
   currentProductId,
   takenProductIds,
   onPick,
 }: SlotProductsProps) {
   const copy = PRODUCT_LIST_COPY[list];
+  const filter = cardFilter(card);
 
   const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
     usePagination(
       listBirdieAndClaireProductsInfiniteOptions({
-        query: { slot: [slot], owned_only: list === "owned", limit: PAGE_SIZE },
+        query: { ...filter, slot: [filter.slot], owned_only: list === "owned", limit: PAGE_SIZE },
       }),
     );
 
@@ -308,7 +314,7 @@ function SlotProducts({
 
   const loaded = data.pages.flatMap((page) => page.items);
   const products = loaded.filter((product) => !takenProductIds.has(product.id));
-  const { plural } = SLOT_NAMES[slot];
+  const { plural } = outfitCard(card);
 
   return (
     <>

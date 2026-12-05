@@ -7,16 +7,18 @@ import { Box, ErrorState, ExternalLink, Skeleton, textLinkClasses } from "@/desi
 import { HomeSection } from "@/features/home/home-section";
 import { NewProductCard, newProductCardSize } from "@/features/home/new-product-card";
 import { RETRY_ONCE } from "@/features/home/retry-once";
-import { STORE_URL } from "@/features/navigation/app-sidebar";
-import { SLOT_ORDER } from "@/features/outfits/outfit-items";
-import { shoppingUrl } from "@/lib/shopping-url";
+import { OUTFIT_CARDS } from "@/features/outfits/outfit-items";
+import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 const PRODUCT_COUNT = 4;
 
+// The endpoint requires `slot`. Several cards share the top slot, so each slot is listed once.
+const ALL_SLOTS = [...new Set(OUTFIT_CARDS.map((card) => card.slot))];
+
 export function NewFromBirdieAndClaire() {
-  // Requires `slot`, so every slot is passed; results come newest first with no demo filler
+  // Results come newest first with no demo filler
   const { data, isError, isFetching, refetch } = useQuery({
-    ...listBirdieAndClaireProductsOptions({ query: { slot: SLOT_ORDER, limit: PRODUCT_COUNT } }),
+    ...listBirdieAndClaireProductsOptions({ query: { slot: ALL_SLOTS, limit: PRODUCT_COUNT } }),
     ...RETRY_ONCE,
   });
 

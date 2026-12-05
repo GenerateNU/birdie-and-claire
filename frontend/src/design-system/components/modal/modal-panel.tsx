@@ -51,12 +51,14 @@ type ModalPanelProps = {
   /** Content between the message and the actions, for a modal that shows more than text. */
   children?: ReactNode;
   actions: ModalAction[];
-  /** Sits at the left of the action row, apart from `actions`, like a destructive Delete. */
+  /** Sits at the left of the action row, apart from `actions`. */
   leadingAction?: ModalAction;
   size?: ModalSize;
   centered?: boolean;
   /** Shows the close button. */
   onClose?: () => void;
+  /** Disables the close button. */
+  busy?: boolean;
   /** Makes it a split modal: a photo beside the content, or the surface color for `null`. A split
    * modal is always the large width. */
   image?: string | null;
@@ -75,6 +77,7 @@ export function ModalPanel({
   size = "sm",
   centered = false,
   onClose,
+  busy = false,
   image,
   titleId,
   messageId,
@@ -98,7 +101,14 @@ export function ModalPanel({
             {subtitle && <p className="text-body-m text-secondary">{subtitle}</p>}
           </Box>
           {onClose && (
-            <IconButton icon={XIcon} label="Close" variant="ghost" size="sm" onClick={onClose} />
+            <IconButton
+              icon={XIcon}
+              label="Close"
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              disabled={busy}
+            />
           )}
         </Box>
         <Box className="flex flex-col gap-lg px-xl py-lg">

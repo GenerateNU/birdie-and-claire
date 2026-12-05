@@ -3,6 +3,8 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 
 const variants = {
   display: { tag: "h1", className: "font-serif text-display" },
+  // The display size for a title that sits under the page's h1, such as a landing page section.
+  "display-section": { tag: "h2", className: "font-serif text-display" },
   headline: { tag: "h2", className: "font-serif text-heading-l" },
   heading: { tag: "h1", className: "font-serif text-heading-m" },
   subheading: { tag: "h2", className: "text-heading-s" },

@@ -15,6 +15,7 @@ import { FocusRing } from "./src/design-system/tokens/focus-ring";
 import {
   AddTileSize,
   AspectRatio,
+  AuthCardWidth,
   CanvasPanelPadding,
   CardHoverOutlineWidth,
   CardOverlayInset,
@@ -121,6 +122,7 @@ export default {
       margin: { "onboarding-photo": OnboardingWidth.photo, "card-hover": CardHoverOutlineWidth },
       gap: { "outfit-row": OutfitGridRowGap },
       maxWidth: {
+        "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),

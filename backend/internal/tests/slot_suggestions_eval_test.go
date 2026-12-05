@@ -132,7 +132,7 @@ func rankFittingProducts(t *testing.T, db *sql.DB, service services.OutfitServic
 	}
 	outfitID, ownerID := insertSuggestionOutfit(t, db, pieces...)
 
-	ranked, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, heldOut, wholeSlot)
+	ranked, err := service.SuggestForSlot(auth.WithUserID(context.Background(), ownerID), outfitID, models.SuggestForSlotParams{Slot: heldOut, Limit: wholeSlot})
 	if err != nil {
 		t.Fatalf("%s, %s: SuggestForSlot: %v", request.Name, heldOut, err)
 	}
