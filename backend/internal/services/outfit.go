@@ -31,8 +31,9 @@ type OutfitService interface {
 	// with errs.ErrNotFound.
 	Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (map[uuid.UUID][]models.ProductResponse, error)
 	// SuggestForSlot returns the slot's products closest to the average embedding of every product in the saved outfit,
-	// leaving those products out. An outfit whose products have no embeddings gets an empty list.
-	SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error)
+	// leaving those products out and keeping only what params' secondary type filter allows. An outfit whose products
+	// have no embeddings gets an empty list.
+	SuggestForSlot(ctx context.Context, id uuid.UUID, params models.SuggestForSlotParams) ([]models.ProductResponse, error)
 }
 
 type outfitService struct {
@@ -253,7 +254,7 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 	return suggestions, nil
 }
 
-func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error) {
+func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, params models.SuggestForSlotParams) ([]models.ProductResponse, error) {
 	_, products, err := s.repo.Outfit.GetByID(ctx, id, auth.UserID(ctx))
 	if err != nil {
 		return nil, err
@@ -268,15 +269,16 @@ func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, slot m
 		return nil, err
 	}
 	if embedding == nil {
-		log.Warn(ctx, "no product in the outfit has an embedding, so the slot gets no suggestions", "outfit", id, "slot", slot)
+		log.Warn(ctx, "no product in the outfit has an embedding, so the slot gets no suggestions", "outfit", id, "slot", params.Slot)
 		return []models.ProductResponse{}, nil
 	}
 
 	similar, err := s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
-		Embedding:         embedding,
-		Slot:              slot,
-		ExcludeProductIDs: productIDs,
-		Limit:             limit,
+		Embedding:           embedding,
+		Slot:                params.Slot,
+		ExcludeProductIDs:   productIDs,
+		SecondaryTypeFilter: params.SecondaryTypeFilter,
+		Limit:               params.Limit,
 	})
 	if err != nil {
 		return nil, err

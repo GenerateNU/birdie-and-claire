@@ -74,6 +74,14 @@ type OutfitSuggestionsResponse struct {
 	SlotSuggestions []ProductResponse               `json:"slot_suggestions" nullable:"false" doc:"For slot: the slot's products closest to the saved outfit's products"`
 }
 
+// SuggestForSlotParams is what a slot suggestion request asks for: the slot to fill, an optional filter on secondary
+// type (for example only jackets, or tops without jackets), and the most suggestions to return.
+type SuggestForSlotParams struct {
+	Slot ProductSlot
+	SecondaryTypeFilter
+	Limit int
+}
+
 type CreateOutfitParams struct {
 	Name        string
 	Description string

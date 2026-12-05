@@ -1,31 +1,36 @@
 import { Box, ItemCard, SectionHeader } from "@/design-system";
+import type { ProductResponse } from "@/api/generated/types.gen";
 
-// Mock pieces copied from the Figma until basics and partner brands are decided.
-const MOCK_EXTERNAL_PIECES = [
-  { name: "Sneakers", brand: "Adidas" },
-  { name: "Mini Shoulder Bag", brand: "Saint Laurent" },
-  { name: "Leather Belt", brand: "Unknown" },
-  { name: "Wool Beret", brand: "Unknown" },
-];
+type ExternalPiecesSectionProps = {
+  products: ProductResponse[];
+};
 
-/** Pieces from outside Birdie & Claire. Mock cards for now. */
-export function ExternalPiecesSection() {
+/** The outfit's basics: staples from outside Birdie & Claire that aren't for sale. */
+export function ExternalPiecesSection({ products }: ExternalPiecesSectionProps) {
   return (
     <section className="flex shrink-0 flex-col gap-lg">
       <Box className="px-sm">
         <SectionHeader
           title="External pieces"
-          count={`${MOCK_EXTERNAL_PIECES.length} pieces`}
+          count={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
           size="sm"
         />
       </Box>
-      <ul className="flex justify-between">
-        {MOCK_EXTERNAL_PIECES.map(({ name, brand }) => (
-          <li key={name}>
-            <ItemCard size="xs" name={name} detail={brand} src={null} />
-          </li>
-        ))}
-      </ul>
+      {products.length > 0 && (
+        <ul className="grid grid-cols-[repeat(auto-fill,theme(width.item-sm))] justify-between gap-y-md">
+          {products.map((product) => (
+            <li key={product.id}>
+              <ItemCard
+                size="sm"
+                name={product.title}
+                // Basics have no brand, so the card names the kind of piece. Some have no type.
+                detail={product.product_type ?? undefined}
+                src={product.image_url}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

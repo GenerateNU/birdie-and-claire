@@ -28,7 +28,7 @@ function Login() {
   }, [redirect]);
 
   if (flow.step === "verified") {
-    return <VerifiedScreen />;
+    return <VerifiedScreen onContinue={flow.leaveVerified} />;
   }
 
   if (flow.step === "verify") {

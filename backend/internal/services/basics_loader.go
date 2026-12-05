@@ -34,6 +34,10 @@ type BasicsLoaderService interface {
 	// since its last load is left alone, so a rerun makes no embedder calls. It stops at the first error, and a rerun
 	// picks up from there.
 	Load(ctx context.Context, basics []models.Basic, images fs.FS) error
+	// LoadPublished adds or updates every basic from the images an earlier Load put in the object store, linking each
+	// row to the image's public URL. It reads and uploads nothing, so a preview can fill its own database without
+	// touching the shared bucket. It skips and stops like Load.
+	LoadPublished(ctx context.Context, basics []models.Basic) error
 }
 
 type basicsLoaderService struct {
@@ -53,6 +57,16 @@ func (s *basicsLoaderService) Load(ctx context.Context, basics []models.Basic, i
 		}
 	}
 	log.Debug(ctx, "basics loader: done", "basics", len(basics))
+	return nil
+}
+
+func (s *basicsLoaderService) LoadPublished(ctx context.Context, basics []models.Basic) error {
+	for _, basic := range basics {
+		if err := s.loadPublishedBasic(ctx, basic); err != nil {
+			return fmt.Errorf("load basic %q: %w", basic.Name, err)
+		}
+	}
+	log.Debug(ctx, "basics loader: done from published images", "basics", len(basics))
 	return nil
 }
 
@@ -83,36 +97,62 @@ func (s *basicsLoaderService) loadBasic(ctx context.Context, basic models.Basic,
 	// The product keeps the transparent PNG, since the canvas removes white backgrounds and would erase a white tee.
 	// The embedder drops transparency, and the pixels under it are black, so it reads a copy flattened onto white, the
 	// backdrop of the store's own photos.
-	imageKey := basicsKeyPrefix + basic.ID.String() + ".png"
-	embedKey := basicsKeyPrefix + basic.ID.String() + "-embed.jpg"
-	if err := s.store.PutObject(ctx, imageKey, "image/png", original); err != nil {
+	if err := s.store.PutObject(ctx, basicImageKey(basic), "image/png", original); err != nil {
 		return err
 	}
-	if err := s.store.PutObject(ctx, embedKey, "image/jpeg", embedSource); err != nil {
-		return err
-	}
-
-	embedding, err := embedder.EmbedProduct(ctx, s.embedder, basic.Name, s.store.PublicURL(embedKey))
-	if err != nil {
+	if err := s.store.PutObject(ctx, basicEmbedKey(basic), "image/jpeg", embedSource); err != nil {
 		return err
 	}
 
 	bounds := decoded.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
+	return s.embedBasic(ctx, basic, &width, &height, hash)
+}
+
+// loadPublishedBasic hashes the image URL, not its bytes, since it never reads the image. It leaves the size unset,
+// which nothing reads for a basic.
+func (s *basicsLoaderService) loadPublishedBasic(ctx context.Context, basic models.Basic) error {
+	hash := hashInputs(basic.Name, s.store.PublicURL(basicImageKey(basic)))
+
+	synced, err := s.repo.Product.UpsertBasic(ctx, basic)
+	if err != nil {
+		return err
+	}
+	if synced.EmbeddingHash != nil && *synced.EmbeddingHash == hash {
+		return nil
+	}
+	return s.embedBasic(ctx, basic, nil, nil, hash)
+}
+
+// embedBasic embeds the basic from its flattened copy in the store and saves its image row and embedding.
+func (s *basicsLoaderService) embedBasic(ctx context.Context, basic models.Basic, width, height *int, hash string) error {
+	embedding, err := embedder.EmbedProduct(ctx, s.embedder, basic.Name, s.store.PublicURL(basicEmbedKey(basic)))
+	if err != nil {
+		return err
+	}
+
 	err = s.repo.ProductImage.UpsertBasicImage(ctx, models.ProductImage{
 		// derived from the basic's ID, so a rerun updates the row instead of adding a second image
 		ID:        uuid.NewSHA1(basic.ID, []byte("image")),
 		ProductID: basic.ID,
-		URL:       s.store.PublicURL(imageKey),
+		URL:       s.store.PublicURL(basicImageKey(basic)),
 		AltText:   &basic.Name,
-		Width:     &width,
-		Height:    &height,
+		Width:     width,
+		Height:    height,
 	})
 	if err != nil {
 		return err
 	}
 	// last, because the hash it stores is what a rerun reads as "this basic is done"
-	return s.repo.Product.SaveEmbedding(ctx, synced.ID, embedding, hash)
+	return s.repo.Product.SaveEmbedding(ctx, basic.ID, embedding, hash)
+}
+
+func basicImageKey(basic models.Basic) string {
+	return basicsKeyPrefix + basic.ID.String() + ".png"
+}
+
+func basicEmbedKey(basic models.Basic) string {
+	return basicsKeyPrefix + basic.ID.String() + "-embed.jpg"
 }
 
 func flattenOnWhite(img image.Image) ([]byte, error) {
@@ -207,6 +247,21 @@ func validateTypes(basic models.Basic) error {
 		if !slices.Contains(field.allowed, *field.value) {
 			return fmt.Errorf("%s %q is not on its list", field.name, *field.value)
 		}
+	}
+	return validateSecondaryType(basic)
+}
+
+// validateSecondaryType allows "" on any slot, since it records a basic labeled with no type, as LabelProduct stores it.
+func validateSecondaryType(basic models.Basic) error {
+	if basic.SecondaryType == nil || *basic.SecondaryType == "" {
+		return nil
+	}
+	allowed := models.SecondaryTypesForSlot(basic.Slot)
+	if len(allowed) == 0 {
+		return fmt.Errorf("secondary_type is set on a %s", basic.Slot)
+	}
+	if !slices.Contains(allowed, *basic.SecondaryType) {
+		return fmt.Errorf("secondary_type %q is not on its list", *basic.SecondaryType)
 	}
 	return nil
 }
