@@ -98,13 +98,12 @@ The prod environment must hold `DB_HOST`, `DB_PORT`, `DB_USER`,
 variables listed in `backend/cmd/tasks/deploy.go`, and `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY` for the frontend build.
 
-Storage is Supabase Storage through its S3-compatible API. Set `S3_ENDPOINT`
-and `S3_PUBLIC_ENDPOINT` to
+Storage is Supabase Storage through its S3-compatible API. Set `S3_ENDPOINT` to
 `https://<project-ref>.storage.supabase.co/storage/v1/s3`, `S3_PUBLIC_URL` to
 `https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>`, and
 `S3_REGION` to the project's region. The access keys come from Supabase,
-Project Settings, Storage, S3 Access Keys. The bucket must be public so profile
-pictures load without a signed URL. `.env.example` explains each variable.
+Project Settings, Storage, S3 Access Keys. The bucket must be public so images
+load without a signed URL. `.env.example` explains each variable.
 
 ### 4. Vercel
 
@@ -120,15 +119,7 @@ reviewers without a Vercel account need to open previews.
 The production `/api` proxy target is written into `vercel.json`. If
 `API_DOMAIN` changes, change it there too. `preview.yml` rewrites it per PR.
 
-### 5. Storage CORS
-
-Browsers upload straight to the bucket with presigned URLs, so storage must
-accept a cross-origin `PUT` from the production site and from
-`https://<project>-*-<team>.vercel.app`, which covers Vercel's preview URLs.
-Supabase Storage already allows this: its S3 endpoint answers preflights with
-`Access-Control-Allow-Origin: *` and allows `PUT`, so there is nothing to set.
-
-### 6. GitHub
+### 5. GitHub
 
 Secrets:
 
