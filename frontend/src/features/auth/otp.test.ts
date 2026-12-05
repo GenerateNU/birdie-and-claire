@@ -1,7 +1,11 @@
 import { AuthApiError } from "@supabase/supabase-js";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
-import { isNoAccount, rateLimitMessage } from "@/features/auth/otp";
+// otp.ts imports the Supabase client, which throws without VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+// These tests only read error codes, so the client is replaced before otp.ts loads.
+mock.module("@/lib/supabase", () => ({ supabase: {} }));
+
+const { isNoAccount, rateLimitMessage } = await import("@/features/auth/otp");
 
 describe("rateLimitMessage", () => {
   test("says how long Supabase asks to wait", () => {
