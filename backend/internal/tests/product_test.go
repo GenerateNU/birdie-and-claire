@@ -240,10 +240,10 @@ func labeledTop(neckline string, tags models.ProductTags) *models.ProductAttribu
 	return &models.ProductAttributes{ProductTarget: "women", NecklineType: &neckline, Tags: tags}
 }
 
-func TestFindSimilarRewardsAPickedType(t *testing.T) {
+func TestFindSimilarIgnoresTypePicksAtTheMeasuredWeight(t *testing.T) {
 	db := openTestDB(t)
 
-	// cosine distances of about 0.005 and 0.03, a gap smaller than the type pick bonus
+	// cosine distances of about 0.005 and 0.03, so any positive weight above that gap would put the modest top first
 	near := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, attributes: labeledTop("low", models.ProductTags{}), embedding: productEmbedding(0.1)})
 	far := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, attributes: labeledTop("modest", models.ProductTags{}), embedding: productEmbedding(0.25)})
 	unlabeled := insertSlotProduct(t, db, testProduct{slot: models.SlotTop, embedding: productEmbedding(0.2)})
@@ -252,8 +252,9 @@ func TestFindSimilarRewardsAPickedType(t *testing.T) {
 	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, nil); !slices.Equal(got, []uuid.UUID{near, unlabeled, far}) {
 		t.Errorf("without type picks: got %v, want nearest first", got)
 	}
-	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, []string{"modest"}); !slices.Equal(got, []uuid.UUID{far, near, unlabeled}) {
-		t.Errorf("picking modest: got %v, want the modest top first and the unlabeled one kept", got)
+	// a positive typePickBonus needs re-measuring first; see docs/Style_Preferences_Design.md
+	if got := findSimilarIDsWithTypePicks(t, db, ownIDs, nil, nil, []string{"modest"}); !slices.Equal(got, []uuid.UUID{near, unlabeled, far}) {
+		t.Errorf("picking modest: got %v, want the same order as without picks, with the unlabeled one kept", got)
 	}
 }
 

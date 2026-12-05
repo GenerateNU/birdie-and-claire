@@ -48,8 +48,8 @@ const (
 	// measured on the style preferences eval pairs against the Birdie & Claire catalog; see
 	// docs/Style_Preferences_Design.md
 	bonusPerTag = 0.05
-	// untuned: docs/Style_Preferences_Design.md's starting point for a product whose type the shopper picked
-	typePickBonus = 0.05
+	// no positive weight passed the occasion-fit rule on the eval pairs' shoes and bottoms; see docs/Style_Preferences_Design.md
+	typePickBonus = 0
 )
 
 // FindSimilarParams says which products FindSimilar ranks and how. Tags match both the store's tags and the labeled
