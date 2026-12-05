@@ -1557,6 +1557,7 @@ function CheckboxListExamples() {
 
 function OutfitSlotExamples() {
   const [hidden, setHidden] = useState(false);
+  const [slotSelected, setSlotSelected] = useState(false);
   const noop = () => {};
 
   return (
@@ -1590,7 +1591,16 @@ function OutfitSlotExamples() {
           piece={{ src: null, bcStamp: false }}
           visibility={{ hidden: false, onHiddenChange: noop }}
           onSwap={noop}
-          selected
+          selection={{ selected: true }}
+        />
+      </Box>
+      <Box className="flex flex-col gap-xs">
+        <Label>selectable · photo toggles selected</Label>
+        <OutfitSlot
+          title="Scarf"
+          piece={{ src: samplePhoto, bcStamp: false }}
+          onSwap={noop}
+          selection={{ selected: slotSelected, onSelectedChange: setSlotSelected }}
         />
       </Box>
       <Box className="flex flex-col gap-xs">

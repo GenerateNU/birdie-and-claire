@@ -45,6 +45,7 @@ type SlotPickerProps = {
   /** Products held by the draft's other spots, which can't be picked again. */
   takenProductIds: Set<string>;
   onPick: (product: Product) => void;
+  onRemove: (originId: string) => void;
   onBack: () => void;
 };
 
@@ -87,6 +88,7 @@ export function SlotPicker({
   suggestionsOutfitId,
   takenProductIds,
   onPick,
+  onRemove,
   onBack,
 }: SlotPickerProps) {
   const tabs: PickerTab[] =
@@ -106,6 +108,15 @@ export function SlotPicker({
     }
 
     onPick(product);
+  }
+
+  // Only the spot's current product shows as picked, so unpicking means taking it out of the outfit.
+  function changePicked(product: Product, picked: boolean) {
+    if (picked) {
+      pick(product);
+    } else if (spot !== null) {
+      onRemove(spot.original.id);
+    }
   }
 
   const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
@@ -155,7 +166,7 @@ export function SlotPicker({
             suggestionsFor={suggestionsFor}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={pick}
+            onPickedChange={changePicked}
           />
         )}
         {tab === "owned" && (
@@ -164,7 +175,7 @@ export function SlotPicker({
             list="owned"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={pick}
+            onPickedChange={changePicked}
           />
         )}
         {tab === "catalog" && (
@@ -173,7 +184,7 @@ export function SlotPicker({
             list="catalog"
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
-            onPick={pick}
+            onPickedChange={changePicked}
           />
         )}
       </Tabs>
@@ -189,7 +200,7 @@ type SuggestedItemsProps = {
   suggestionsFor: SuggestionsFor;
   currentProductId: string | null;
   takenProductIds: Set<string>;
-  onPick: (product: Product) => void;
+  onPickedChange: (product: Product, picked: boolean) => void;
 };
 
 function SuggestedItems({
@@ -197,7 +208,7 @@ function SuggestedItems({
   suggestionsFor,
   currentProductId,
   takenProductIds,
-  onPick,
+  onPickedChange,
 }: SuggestedItemsProps) {
   // Asked about the original item or the card, not the current pick, so the list doesn't change as the user swaps.
   const suggestionsQuery = useQuery({
@@ -240,7 +251,7 @@ function SuggestedItems({
       products={products.filter((product) => !takenProductIds.has(product.id))}
       currentProductId={currentProductId}
       emptyTitle="No suggestions yet"
-      onPick={onPick}
+      onPickedChange={onPickedChange}
     />
   );
 }
@@ -282,7 +293,7 @@ type SlotProductsProps = {
   list: ProductList;
   currentProductId: string | null;
   takenProductIds: Set<string>;
-  onPick: (product: Product) => void;
+  onPickedChange: (product: Product, picked: boolean) => void;
 };
 
 /** A card's Birdie & Claire products, a page at a time: the whole catalog, or only the shopper's own. */
@@ -291,7 +302,7 @@ function SlotProducts({
   list,
   currentProductId,
   takenProductIds,
-  onPick,
+  onPickedChange,
 }: SlotProductsProps) {
   const copy = PRODUCT_LIST_COPY[list];
   const filter = cardFilter(card);
@@ -325,7 +336,7 @@ function SlotProducts({
         currentProductId={currentProductId}
         emptyTitle={loaded.length === 0 ? copy.empty(plural) : copy.allTaken(plural)}
         onLoadMore={hasNextPage ? loadMore : undefined}
-        onPick={onPick}
+        onPickedChange={onPickedChange}
       />
       {isFetchNextPageError && (
         <ErrorState
@@ -345,7 +356,7 @@ type ItemGridProps = {
   emptyTitle: string;
   /** Set while more pages remain; called when the end of the grid scrolls into view. */
   onLoadMore?: () => void;
-  onPick: (product: Product) => void;
+  onPickedChange: (product: Product, picked: boolean) => void;
 };
 
 function ItemGrid({
@@ -354,7 +365,7 @@ function ItemGrid({
   currentProductId,
   emptyTitle,
   onLoadMore,
-  onPick,
+  onPickedChange,
 }: ItemGridProps) {
   // A page whose products were all taken can be empty while later pages still have some.
   if (products.length === 0 && onLoadMore === undefined) {
@@ -373,11 +384,7 @@ function ItemGrid({
             size="sm"
             selection={{
               selected: product.id === currentProductId,
-              onSelectedChange: (selected) => {
-                if (selected) {
-                  onPick(product);
-                }
-              },
+              onSelectedChange: (selected) => onPickedChange(product, selected),
             }}
           />
         </li>
