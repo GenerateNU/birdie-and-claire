@@ -23,17 +23,17 @@ type FilledSlotProps = {
 
 type OutfitSlotProps = EmptySlotProps | FilledSlotProps;
 
-/** One piece slot in the outfit editor's panel. */
+/** One piece slot in the outfit editor's panel. Its photo grows or shrinks to fill a taller or shorter cell. */
 export function OutfitSlot(props: OutfitSlotProps) {
   if (props.piece === null) {
     return (
-      <Box className="flex w-outfit-slot flex-col gap-xs border bg-card p-xs text-primary">
-        <Box className="truncate text-label-l-strong">{props.title}</Box>
+      <Box className="flex h-full w-outfit-slot flex-col gap-xs border bg-card p-xs text-primary">
+        <Box className="shrink-0 truncate text-label-l-strong">{props.title}</Box>
         <BaseButton
           type="button"
           aria-label={`Add ${props.title}`}
           onClick={props.onAdd}
-          className="flex h-outfit-slot-empty w-full items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring"
+          className="flex h-outfit-slot-empty min-h-0 w-full flex-auto items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring"
         >
           <PlusIcon size={28} aria-hidden="true" />
         </BaseButton>
@@ -46,11 +46,13 @@ export function OutfitSlot(props: OutfitSlotProps) {
   const outline = selected ? "border-thick border-primary" : "border";
 
   return (
-    <Box className={`flex w-outfit-slot flex-col gap-xs bg-card p-xs ${outline}`}>
-      <Box className={`truncate text-label-l-strong ${hidden ? "text-secondary" : "text-primary"}`}>
+    <Box className={`flex h-full w-outfit-slot flex-col gap-xs bg-card p-xs ${outline}`}>
+      <Box
+        className={`shrink-0 truncate text-label-l-strong ${hidden ? "text-secondary" : "text-primary"}`}
+      >
         {title}
       </Box>
-      <Box className="relative h-outfit-slot-photo w-full bg-card">
+      <Box className="relative h-outfit-slot-photo min-h-0 w-full flex-auto bg-card">
         <CardImage
           src={piece.src}
           fit="contain"
@@ -65,7 +67,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
         )}
       </Box>
       {(onSwap || visibility) && (
-        <Box className="flex gap-xs">
+        <Box className="flex shrink-0 gap-xs">
           {onSwap && (
             <Button
               label="Swap"

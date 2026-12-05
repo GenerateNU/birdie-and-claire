@@ -15,11 +15,11 @@ export function OutfitSlotsPanel({ items, panel, onAdd, onSwap }: OutfitSlotsPan
   const selectedOriginId = panel !== null && "originId" in panel ? panel.originId : null;
 
   return (
-    <Box className="flex flex-col gap-md">
+    <Box className="flex flex-col gap-md lg:h-full">
       <Text variant="subheading" className="uppercase">
         Add items
       </Text>
-      <ul className="grid grid-cols-2 gap-md">
+      <ul className="grid grid-cols-2 gap-md lg:min-h-0 lg:flex-1 lg:auto-rows-fr">
         {OUTFIT_CARDS.flatMap(({ id: card, title }) => {
           // A jacket fills only the Jacket card, so a draft whose one top is a jacket still offers a Top
           const filled = items.filter((item) => cardFor(item.product) === card);
