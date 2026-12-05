@@ -24,5 +24,6 @@ func RecommendationRoutes(api huma.API, params types.RouteParams) {
 		Path:        "/api/v1/recommend",
 		Summary:     "Recommend up to three outfits for an occasion and the shopper's answers",
 		Tags:        []string{"recommendations"},
+		Errors:      []int{http.StatusTooManyRequests},
 	}, controller.RecommendProducts)
 }

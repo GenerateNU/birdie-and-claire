@@ -1,11 +1,17 @@
 import { recommendProducts } from "@/api/generated/sdk.gen";
 import type {
+  ErrorModel,
   RecommendationDetail,
   RecommendationResponse,
   RecommendationSetting,
   RecommendationVibe,
   RecommendationWeather,
 } from "@/api/generated/types.gen";
+
+/** Whether a failed recommend call means the shopper hit the per-minute limit on outfit requests. */
+export function isRateLimited(error: ErrorModel | null | undefined): boolean {
+  return error?.status === 429;
+}
 
 /** Recommends up to three outfits for the answers, best first. Empty when no slot had a match. */
 export async function recommendOutfits(
