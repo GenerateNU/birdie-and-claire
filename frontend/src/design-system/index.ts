@@ -56,6 +56,8 @@ export { ExternalLink, Link } from "@/design-system/components/links/link";
 
 export { TextLink } from "@/design-system/components/links/text-link";
 
+export { textLinkClasses } from "@/design-system/components/links/text-link-classes";
+
 export { Logo } from "@/design-system/components/logo/logo";
 
 export { Tabs } from "@/design-system/components/tabs/tabs";
