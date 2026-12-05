@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"birdie-and-claire/internal/config"
 	"birdie-and-claire/internal/database"
@@ -74,6 +75,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	loader := services.NewBasicsLoaderService(repository.New(db), store, embedder.New(cfg.Embedder))
+	loader := services.NewBasicsLoaderService(repository.New(db), store, embedder.NewWarmingEmbedder(embedder.New(cfg.Embedder), 5*time.Second))
 	return loader.Load(ctx, basics, os.DirFS(*imagesDir))
 }
