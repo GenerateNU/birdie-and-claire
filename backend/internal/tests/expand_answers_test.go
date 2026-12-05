@@ -22,8 +22,8 @@ func TestExpandAnswersDecodesTheAnswer(t *testing.T) {
 	if got.Slots != want {
 		t.Errorf("Slots = %+v, want %+v", got.Slots, want)
 	}
-	if !slices.Equal(got.ExcludeTags, []string{"White"}) || !slices.Equal(got.NiceTags, []string{"Pastel", "linen"}) {
-		t.Errorf("tags = %q / %q, want them as the model wrote them", got.ExcludeTags, got.NiceTags)
+	if !slices.Equal(got.ExcludeTags, []string{"white"}) || !slices.Equal(got.NiceTags, []string{"pastel", "linen"}) {
+		t.Errorf("tags = %q / %q, want them lowercased", got.ExcludeTags, got.NiceTags)
 	}
 }
 

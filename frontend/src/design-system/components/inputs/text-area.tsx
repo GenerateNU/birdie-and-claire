@@ -12,6 +12,8 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 
 type SharedProps = {
   label: string;
+  // Keeps the label for screen readers only, for fields whose heading already says what they hold.
+  hideLabel?: boolean;
   value: string;
   onValueChange?: (value: string) => void;
   /** Shown under the field in place of `helper`, which is then marked invalid. */
@@ -25,6 +27,7 @@ type TextAreaProps = SharedProps & Omit<ComponentProps<"textarea">, keyof Shared
 /** A multi-line field in a fixed box. With `maxLength`, a count like 12/250 shows under it. */
 export function TextArea({
   label,
+  hideLabel,
   value,
   onValueChange,
   error,
@@ -47,7 +50,7 @@ export function TextArea({
 
   return (
     <Field.Root disabled={disabled} className={joinClasses("flex flex-col gap-xs", className)}>
-      <Field.Label className={fieldLabelClasses}>{label}</Field.Label>
+      <Field.Label className={hideLabel ? "sr-only" : fieldLabelClasses}>{label}</Field.Label>
       {/* Base UI's Input types its props for an <input>, so the textarea's own attributes go on
           the rendered element. Its props win over Input's when both set one, which is why
           aria-describedby, the combined one, is set there. */}

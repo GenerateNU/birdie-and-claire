@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { useToast } from "@/design-system";
-import { sendCode } from "@/features/auth/otp";
+import { isNoAccount, rateLimitMessage, sendCode } from "@/features/auth/otp";
 import { takeReturnPath } from "@/features/auth/return-path";
 
 type Step = "login-email" | "signup" | "verify" | "verified";
@@ -22,19 +22,67 @@ export function useAuthFlow(initialPath: AuthPath) {
   const [path, setPath] = useState<AuthPath>(initialPath);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  // Taken once on reaching the verified step, since takeReturnPath clears what it returns.
+  const verifiedDestination = useRef<string | null>(null);
 
-  const sendCodeMutation = useMutation({
-    mutationFn: sendCode,
+  function showSendError(error: Error) {
+    toast.show({
+      message: rateLimitMessage(error) ?? "Couldn't send the code. Try again.",
+      variant: "error",
+    });
+  }
+
+  const loginCodeMutation = useMutation({
+    mutationFn: (nextEmail: string) => sendCode(nextEmail, { createUser: false }),
     onSuccess: () => setStep("verify"),
-    onError: () => toast.show({ message: "Couldn't send the code. Try again.", variant: "error" }),
+    onError: (error) => {
+      if (!isNoAccount(error)) {
+        showSendError(error);
+
+        return;
+      }
+
+      choosePath("signup");
+    },
   });
 
+  // Asks without creating a user first, so an email that already has one hears so before the code
+  // screen instead of after it.
+  const signupCodeMutation = useMutation({
+    mutationFn: async (nextEmail: string) => {
+      try {
+        await sendCode(nextEmail, { createUser: false });
+
+        return { existingAccount: true };
+      } catch (error) {
+        if (!(error instanceof Error) || !isNoAccount(error)) {
+          throw error;
+        }
+      }
+
+      await sendCode(nextEmail, { createUser: true });
+
+      return { existingAccount: false };
+    },
+    onSuccess: ({ existingAccount }) => {
+      if (existingAccount) {
+        toast.show({
+          message: "We sent you a code. If you already have an account, it logs you in.",
+        });
+      }
+
+      setStep("verify");
+    },
+    onError: showSendError,
+  });
+
+  // Also runs when sign-up found an existing auth user, since that user may never have finished
+  // sign-up. A 409 means they did, and the toast before the code already told them.
   const createAccountMutation = useMutation({
     ...createCurrentUserMutation(),
     onSuccess: () => setStep("verified"),
     onError: async (error) => {
       if (error.status === 409) {
-        toast.show({ message: "You already have an account, so we signed you in." });
         setStep("verified");
 
         return;
@@ -54,12 +102,18 @@ export function useAuthFlow(initialPath: AuthPath) {
       return;
     }
 
-    const timer = setTimeout(() => {
-      window.location.assign(path === "signup" ? "/onboarding" : (takeReturnPath() ?? "/"));
-    }, VERIFIED_REDIRECT_MS);
+    // /onboarding's guard sends a user who already finished it on to /.
+    verifiedDestination.current =
+      path === "signup" ? "/onboarding" : (takeReturnPath() ?? "/onboarding");
+
+    const timer = setTimeout(leaveVerified, VERIFIED_REDIRECT_MS);
 
     return () => clearTimeout(timer);
   }, [path, step]);
+
+  function leaveVerified() {
+    window.location.assign(verifiedDestination.current ?? "/onboarding");
+  }
 
   function choosePath(nextPath: AuthPath) {
     setPath(nextPath);
@@ -68,13 +122,13 @@ export function useAuthFlow(initialPath: AuthPath) {
 
   function sendLoginCode(nextEmail: string) {
     setEmail(nextEmail);
-    sendCodeMutation.mutate(nextEmail);
+    loginCodeMutation.mutate(nextEmail);
   }
 
   function sendSignupCode(nextName: string, nextEmail: string) {
     setName(nextName);
     setEmail(nextEmail);
-    sendCodeMutation.mutate(nextEmail);
+    signupCodeMutation.mutate(nextEmail);
   }
 
   function changeEmail() {
@@ -96,11 +150,12 @@ export function useAuthFlow(initialPath: AuthPath) {
     step,
     name,
     email,
-    sendingCode: sendCodeMutation.isPending,
+    sendingCode: loginCodeMutation.isPending || signupCodeMutation.isPending,
     choosePath,
     sendLoginCode,
     sendSignupCode,
     changeEmail,
     finishVerification,
+    leaveVerified,
   };
 }

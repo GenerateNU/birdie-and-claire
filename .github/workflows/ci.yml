@@ -117,6 +117,16 @@ jobs:
       - uses: ./.github/actions/setup-frontend
       - run: mise run lint:frontend
 
+  frontend_test:
+    name: frontend / test
+    needs: frontend_changes
+    if: needs.frontend_changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-frontend
+      - run: mise run test:frontend
+
   frontend_build:
     name: frontend / build
     needs: frontend_changes

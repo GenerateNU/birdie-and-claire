@@ -11,7 +11,19 @@ import { ModalOverlayContext } from "@/design-system/components/modal/modal-over
 import { Scrim } from "@/design-system/components/modal/scrim";
 import { Box } from "@/design-system/primitives/box";
 
-type ModalProps = {
+type DismissProps =
+  | {
+      /** Lets a click outside, Esc, and a close button dismiss it. Without it, only an action closes. */
+      dismissible: true;
+      /**
+       * While true, a click outside, Esc, and the close button don't dismiss it, because a request
+       * on its way can't be called back. The caller still disables its own actions.
+       */
+      busy?: boolean;
+    }
+  | { dismissible?: false; busy?: never };
+
+type ModalProps = DismissProps & {
   open: boolean;
   onClose: () => void;
   title: string;
@@ -19,8 +31,6 @@ type ModalProps = {
   message?: string;
   actions: ModalAction[];
   leadingAction?: ModalAction;
-  /** Lets a click outside, Esc, and a close button dismiss it. Without it, only an action closes. */
-  dismissible?: boolean;
   size?: ModalSize;
   centered?: boolean;
   /** Makes it a split modal. See ModalPanel. */
@@ -37,6 +47,7 @@ export function Modal({
   actions,
   leadingAction,
   dismissible = false,
+  busy = false,
   size,
   centered,
   image,
@@ -52,7 +63,9 @@ export function Modal({
     <ModalParts.Root
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
+        // Busy is checked here rather than by swapping to AlertDialog, which would remount the
+        // content and drop whatever the running request does when it finishes.
+        if (!nextOpen && !busy) {
           onClose();
         }
       }}
@@ -79,6 +92,7 @@ export function Modal({
             centered={centered}
             image={image}
             onClose={dismissible ? onClose : undefined}
+            busy={busy}
             titleId={titleId}
             messageId={messageId}
           >

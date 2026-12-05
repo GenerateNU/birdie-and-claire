@@ -15,7 +15,7 @@ func TestLinkPreviewEscapesOutfitAndOwner(t *testing.T) {
 		ID:        uuid.New(),
 		Name:      `"><script>alert(1)</script>`,
 		OwnerName: "<b>Birdie</b>",
-		Products:  []models.ProductResponse{{}},
+		Products:  []models.SharedOutfitProductResponse{{}},
 	}
 
 	output, err := renderLinkPreview(http.StatusOK, newLinkPreview(&outfit, "app.example.com"))
