@@ -39,6 +39,16 @@ func (s *fakeObjectStore) PublicURL(key string) string {
 	return "https://objects.test/" + key
 }
 
+// publishedObjectStore links keys to a base URL. It has no PutObject, so the embedded nil interface panics if
+// LoadPublished uploads anything.
+type publishedObjectStore struct {
+	storage.ObjectStore
+}
+
+func (publishedObjectStore) PublicURL(key string) string {
+	return "https://published.test/" + key
+}
+
 // basicsEmbedder records each text it embeds, and fails the first time it is asked to embed failOn.
 type basicsEmbedder struct {
 	failOn string
@@ -189,6 +199,36 @@ func TestBasicsLoaderReportsAMissingImage(t *testing.T) {
 	}
 	if len(store.keys) != 0 || len(emb.texts) != 0 {
 		t.Errorf("uploaded %q and embedded %q, want neither", store.keys, emb.texts)
+	}
+}
+
+func TestBasicsLoaderLoadsPublishedImagesWithoutUploading(t *testing.T) {
+	db := openTestDB(t)
+	basic := newLoaderBasic(t, db, "Published Jeans")
+	store := publishedObjectStore{}
+	emb := &basicsEmbedder{}
+	loader := services.NewBasicsLoaderService(repository.New(db), store, emb)
+
+	if err := loader.LoadPublished(context.Background(), []models.Basic{basic}); err != nil {
+		t.Fatalf("LoadPublished: %v", err)
+	}
+	if hash, _ := storedEmbeddingHash(t, db, basic.ID); hash == nil {
+		t.Error("the basic has no embedding hash, want it embedded")
+	}
+	var imageURL string
+	if err := db.QueryRow(`SELECT url FROM product_images WHERE product_id = $1`, basic.ID).Scan(&imageURL); err != nil {
+		t.Fatalf("read image URL: %v", err)
+	}
+	if want := store.PublicURL("basics/" + basic.ID.String() + ".png"); imageURL != want {
+		t.Errorf("image URL = %q, want %q", imageURL, want)
+	}
+
+	emb.texts = nil
+	if err := loader.LoadPublished(context.Background(), []models.Basic{basic}); err != nil {
+		t.Fatalf("rerun LoadPublished: %v", err)
+	}
+	if len(emb.texts) != 0 {
+		t.Errorf("rerun embedded %q, want nothing", emb.texts)
 	}
 }
 

@@ -20,6 +20,8 @@ DB_NAME="pr_${PR_NUMBER}"
 CONTAINER="${PROJECT}-pr-${PR_NUMBER}"
 HOST="pr-${PR_NUMBER}.${PREVIEW_DOMAIN}"
 PR_ENV_FILE="${PROJECT_DIR}/previews/pr-${PR_NUMBER}.env"
+# The prod bucket the basics' images were uploaded to, from docs/Basics_Research.md.
+BASICS_PUBLIC_URL=https://zrjwxlrjnnohojbassya.supabase.co/storage/v1/object/public/basics-images
 
 [ -r "${PROJECT_DIR}/preview.env" ] || { echo "missing ${PROJECT_DIR}/preview.env" >&2; exit 1; }
 [ -r "$SHARED_ENV" ] || { echo "missing $SHARED_ENV" >&2; exit 1; }
@@ -115,6 +117,16 @@ for _ in $(seq 1 15); do
   docker logs --tail 30 "$CONTAINER" >&2 2>&1 || true
   exit 1
 done
+
+# Basics aren't in the Shopify catalog the server syncs, so their rows link to
+# the images already in the prod bucket, uploading nothing. Basics loaded by an
+# earlier push are skipped without an embedder call. A failure, such as a cold
+# embedder (#292), leaves the preview up, and the next push picks up from there.
+echo "    loading basics"
+if ! docker run --rm --network edge --env-file "$PR_ENV_FILE" --workdir / --entrypoint /basics "$IMAGE" \
+     -from-public-url "$BASICS_PUBLIC_URL"; then
+  echo "    basics did not finish loading; the next push retries"
+fi
 
 # The old container is gone now, so its image can go too.
 remove_unused_pr_images
