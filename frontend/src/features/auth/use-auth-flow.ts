@@ -15,11 +15,11 @@ const VERIFIED_REDIRECT_MS = 2000;
 
 /** The login and sign-up flow: which step is showing, the name and email it was given, and what
  * happens after each step. */
-export function useAuthFlow() {
+export function useAuthFlow(initialPath: AuthPath) {
   const toast = useToast();
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("login-email");
-  const [path, setPath] = useState<AuthPath>("login");
+  const [step, setStep] = useState<Step>(initialPath === "login" ? "login-email" : "signup");
+  const [path, setPath] = useState<AuthPath>(initialPath);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   // Taken once on reaching the verified step, since takeReturnPath clears what it returns.
