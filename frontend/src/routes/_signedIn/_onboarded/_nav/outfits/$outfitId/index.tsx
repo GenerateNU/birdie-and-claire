@@ -126,7 +126,7 @@ function OutfitDetailsPage() {
                 Customize
               </Link>
               <Button
-                label="Save outfit"
+                label="Add to Collection"
                 accessibleLabel="Save the outfit to a collection"
                 variant="secondary"
                 size="sm"

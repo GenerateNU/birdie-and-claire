@@ -168,17 +168,12 @@ function OnboardingSteps() {
         )}
         <Modal
           open={step === "pick-pieces"}
-          // Ignored mid-save rather than passing dismissible={!savingPieces}: Modal swaps Dialog for
-          // AlertDialog on that prop, which remounts the picker and drops the save's onSaved.
-          onClose={() => {
-            if (!savingPieces) {
-              setStep("add-method");
-            }
-          }}
+          onClose={() => setStep("add-method")}
           title="Add Items"
           subtitle="You can always add more items in settings later!"
           actions={[]}
           dismissible
+          busy={savingPieces}
           size="lg"
         >
           <PiecePicker onSaved={() => setStep("explore-style")} />
