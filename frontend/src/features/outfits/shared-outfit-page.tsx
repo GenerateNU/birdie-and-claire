@@ -22,6 +22,7 @@ import {
 } from "@/design-system";
 import { accountStatusQuery } from "@/features/account/account";
 import { rememberReturnPath } from "@/features/auth/return-path";
+import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { isOutfitNotFound, retryUnlessOutfitNotFound } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
@@ -95,6 +96,9 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
     return <Navigate to="/outfits/$outfitId" params={{ outfitId: outfit.id }} replace />;
   }
 
+  const storePieces = outfit.products.filter((product) => product.source !== "basic");
+  const basics = outfit.products.filter((product) => product.source === "basic");
+
   return (
     <SharedOutfitFrame title={outfit.name}>
       <main className="flex min-h-0 flex-1 flex-col gap-xl p-md lg:flex-row lg:gap-xxl lg:px-xxl">
@@ -113,7 +117,10 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
             </Text>
             <SaveAction outfit={outfit} viewer={viewer} />
           </header>
-          <PiecesSection products={outfit.products} />
+          <Box className="flex flex-col gap-xl">
+            <PiecesSection products={storePieces} />
+            <ExternalPiecesSection products={basics} />
+          </Box>
         </section>
       </main>
     </SharedOutfitFrame>

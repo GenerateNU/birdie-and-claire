@@ -24,9 +24,9 @@ export function TextButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={accessibleLabel}
-      className={`inline-flex items-center gap-xxs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkClasses}`}
+      className={`inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkClasses}`}
     >
-      {LeadingIcon && <LeadingIcon size={18} aria-hidden="true" />}
+      {LeadingIcon && <LeadingIcon size="1em" aria-hidden="true" />}
       {label}
     </BaseButton>
   );

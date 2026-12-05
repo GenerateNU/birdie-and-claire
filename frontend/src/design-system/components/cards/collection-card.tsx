@@ -28,7 +28,6 @@ type CollectionCardProps =
       type: "collection";
       title: string;
       count: string;
-      description?: string;
       /** Up to three outfit images: the first fills the large slot, the next two the small ones. */
       images: string[];
       onOpen: () => void;
@@ -57,7 +56,6 @@ export function CollectionCard(props: CollectionCardProps) {
       <CardFooter menu={props.menu} className="gap-xs">
         <Box className="text-label-l-strong">{props.title}</Box>
         <Box className="text-body-s text-secondary">{props.count}</Box>
-        {props.description && <Box className="text-body-s text-secondary">{props.description}</Box>}
       </CardFooter>
       <CardHoverOutline />
     </Box>

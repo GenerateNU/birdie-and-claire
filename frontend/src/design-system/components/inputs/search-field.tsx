@@ -7,7 +7,7 @@ import { fieldBoxClasses, fieldTextClasses } from "@/design-system/components/in
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
-const iconSizes = { md: 16, sm: 12 } as const;
+const iconSize = 16;
 
 type SearchFieldProps = {
   label: string;
@@ -16,11 +16,9 @@ type SearchFieldProps = {
   onValueChange: (value: string) => void;
   onSubmit: () => void;
   onClick?: () => void;
-  maxLength?: number;
   inactive?: boolean;
   disabled?: boolean;
   leadingIcon?: Icon;
-  size?: keyof typeof iconSizes;
   /** Bare drops the box, for a search field that sits in a row such as a tab bar. */
   variant?: "boxed" | "bare";
   className?: string;
@@ -33,11 +31,9 @@ export function SearchField({
   onValueChange,
   onSubmit,
   onClick,
-  maxLength,
   inactive = false,
   disabled = false,
   leadingIcon: LeadingIcon,
-  size = "md",
   variant = "boxed",
   className,
 }: SearchFieldProps) {
@@ -51,17 +47,12 @@ export function SearchField({
   }
 
   const boxClasses = variant === "bare" ? "" : fieldBoxClasses({ disabled, invalid: false });
-  const sizedTextClasses = size === "sm" ? `${fieldTextClasses} text-body-s` : fieldTextClasses;
-  const textClasses = inactive ? `${sizedTextClasses} text-secondary` : sizedTextClasses;
+  const textClasses = inactive ? `${fieldTextClasses} text-secondary` : fieldTextClasses;
 
   return (
     <Box className={joinClasses(`flex h-xxl items-center gap-xs px-sm ${boxClasses}`, className)}>
       {LeadingIcon && (
-        <LeadingIcon
-          size={iconSizes[size]}
-          aria-hidden="true"
-          className="shrink-0 text-secondary"
-        />
+        <LeadingIcon size={iconSize} aria-hidden="true" className="shrink-0 text-secondary" />
       )}
       <BaseInput
         aria-label={label}
@@ -70,7 +61,6 @@ export function SearchField({
         onValueChange={onValueChange}
         onKeyDown={handleKeyDown}
         onClick={onClick}
-        maxLength={maxLength}
         disabled={disabled}
         enterKeyHint="go"
         className={`min-w-0 flex-1 bg-transparent ${textClasses}`}
