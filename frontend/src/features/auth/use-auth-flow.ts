@@ -66,7 +66,9 @@ export function useAuthFlow() {
     },
     onSuccess: ({ existingAccount }) => {
       if (existingAccount) {
-        toast.show({ message: "You already have an account, so we sent you a login code." });
+        toast.show({
+          message: "We sent you a code. If you already have an account, it logs you in.",
+        });
       }
 
       setStep("verify");
