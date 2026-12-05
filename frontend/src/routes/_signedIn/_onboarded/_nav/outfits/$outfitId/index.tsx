@@ -86,6 +86,9 @@ function OutfitDetailsPage() {
     add_all_to_cart_url: addAllToCartUrl,
   } = outfitQuery.data;
 
+  const storePieces = products.filter((product) => product.source !== "basic");
+  const basics = products.filter((product) => product.source === "basic");
+
   return (
     <main className="flex flex-col gap-xl p-md lg:h-screen lg:flex-row lg:gap-xxxl lg:p-xxl">
       <Box
@@ -94,7 +97,9 @@ function OutfitDetailsPage() {
       >
         <OutfitCanvas products={products} variant="panel" />
       </Box>
-      <section className="contents lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto">
+      {/* Content-box sizing keeps the content at content-md, while the padding and matching negative
+          margin give card hover outlines room inside the scroll area. */}
+      <section className="contents lg:-mx-card-hover lg:box-content lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto lg:px-card-hover">
         <header className="order-1 flex shrink-0 flex-col gap-xxs border-b pb-lg">
           <Box className="flex items-start justify-between gap-sm pb-sm">
             <IconButton
@@ -142,8 +147,8 @@ function OutfitDetailsPage() {
           </ul>
         </header>
         <Box className="order-3 flex flex-col gap-xl">
-          <PiecesSection products={products} addAllToCartUrl={addAllToCartUrl} />
-          <ExternalPiecesSection />
+          <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
+          <ExternalPiecesSection products={basics} />
         </Box>
       </section>
       {savePickerOpen && (
