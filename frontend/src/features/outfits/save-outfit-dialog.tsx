@@ -20,7 +20,6 @@ type SaveOutfitDialogProps = {
   savedDescription: string;
   savedTags: string[];
   productsChanged: boolean;
-  /** Disables Confirm until something differs from the starting values. */
   requireChanges: boolean;
   saving: boolean;
   onCancel: () => void;
