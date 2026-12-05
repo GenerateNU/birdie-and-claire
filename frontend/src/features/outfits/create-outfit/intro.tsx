@@ -1,8 +1,8 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Box, Button, ErrorState, Page, Spinner, Text } from "@/design-system";
+import { currentUserQuery } from "@/features/account/account";
 import { firstName } from "@/features/account/first-name";
 
 type IntroProps = {
@@ -11,7 +11,7 @@ type IntroProps = {
 };
 
 export function Intro({ onStart, onBack }: IntroProps) {
-  const firstNameQuery = useQuery({ ...getCurrentUserOptions(), select: firstName });
+  const firstNameQuery = useQuery({ ...currentUserQuery(), select: firstName });
 
   const backButton = (
     <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />

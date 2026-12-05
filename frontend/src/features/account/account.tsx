@@ -1,8 +1,8 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { redirect, useRouter, useRouterState } from "@tanstack/react-router";
 
-import { getCurrentUser } from "@/api/generated/sdk.gen";
-import type { CurrentUserResponse } from "@/api/generated/types.gen";
+import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
+import type { CurrentUserResponse, GetCurrentUserError } from "@/api/generated/types.gen";
 import { Box, Button, Page, Text } from "@/design-system";
 import { supabase } from "@/lib/supabase";
 
@@ -17,37 +17,38 @@ export const NAME_ERROR = "Enter your name.";
  */
 export type AccountStatus = "none" | "needs-preferences" | "onboarded";
 
-/** The caller's user, or null when they haven't created an account yet. */
-async function fetchCurrentUser(): Promise<CurrentUserResponse | null> {
-  const { data, error } = await getCurrentUser();
+/** The signed-in user. The account status check and every page that shows the user read this one
+ * cache entry, so a page load asks the API once. */
+export function currentUserQuery() {
+  return queryOptions({
+    ...getCurrentUserOptions(),
+    // Fetched once per page load. Login, account creation, finishing onboarding, and sign-out all
+    // reload the page, and the style preferences page writes the saved user back into the cache.
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
 
-  if (error === undefined) {
-    return data;
-  }
-
-  if (error.status === 404) {
-    return null;
-  }
-
-  throw error;
+function statusOf(user: CurrentUserResponse): AccountStatus {
+  return user.style_preferences === undefined ? "needs-preferences" : "onboarded";
 }
 
 export function accountStatusQuery(userId: string) {
   return queryOptions({
     queryKey: ["account-status", userId],
-    // Checked once per page load. Login, account creation, finishing onboarding, and sign-out
-    // all reload the page, which is the only time the answer can change.
     staleTime: Infinity,
     gcTime: Infinity,
-    queryFn: async (): Promise<AccountStatus> => {
-      const user = await fetchCurrentUser();
+    queryFn: ({ client }) =>
+      client
+        .query(currentUserQuery())
+        .then(statusOf, (error: GetCurrentUserError): AccountStatus => {
+          // No row in our users table yet.
+          if (error.status === 404) {
+            return "none";
+          }
 
-      if (user === null) {
-        return "none";
-      }
-
-      return user.style_preferences === undefined ? "needs-preferences" : "onboarded";
-    },
+          throw error;
+        }),
   });
 }
 
