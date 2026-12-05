@@ -33,6 +33,7 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
     <li className="flex flex-col gap-xs">
       <ItemCard
         name={piece.title}
+        detail="Owned"
         src={piece.image_url}
         bcStamp
         disabled={removeMutation.isPending}

@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
@@ -31,6 +32,7 @@ type ReviewProps = {
   custom: string;
   onEdit: (step: Step) => void;
   onResults: (outfits: RecommendationResponse["outfits"]) => void;
+  onBack: () => void;
 };
 
 export function Review({
@@ -43,6 +45,7 @@ export function Review({
   custom,
   onEdit,
   onResults,
+  onBack,
 }: ReviewProps) {
   const toast = useToast();
   const abortController = useRef(new AbortController());
@@ -126,6 +129,14 @@ export function Review({
         loading={recommending}
         loadingLabel="Styling your outfit…"
         onClick={() => recommendMutation.mutate()}
+      />
+      <Button
+        label="Back"
+        variant="ghost"
+        size="sm"
+        leadingIcon={ArrowLeftIcon}
+        // Leaving aborts a pending request, so Back is never disabled.
+        onClick={onBack}
       />
     </Page>
   );

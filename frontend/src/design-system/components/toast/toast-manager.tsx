@@ -6,7 +6,6 @@ import { Toast, type ToastAction, type ToastVariant } from "@/design-system/comp
 type ToastData = {
   variant?: ToastVariant;
   action?: ToastAction;
-  closable?: boolean;
 };
 
 // Figma: a toast hides itself after about 4 seconds.
@@ -22,17 +21,11 @@ type ToastConfig = ToastData & {
 export function useToast() {
   const toastManager = BaseToast.useToastManager<ToastData>();
 
-  function show({
-    message,
-    variant = "neutral",
-    action,
-    // Figma's Error toast hides its close button, leaving only the leading X icon.
-    closable = false,
-  }: ToastConfig) {
+  function show({ message, variant = "neutral", action }: ToastConfig) {
     toastManager.add({
       title: message,
       timeout: action ? ACTION_DURATION_MS : DEFAULT_DURATION_MS,
-      data: { variant, action, closable },
+      data: { variant, action },
     });
   }
 
@@ -60,7 +53,7 @@ function ToastList() {
   const toastManager = BaseToast.useToastManager<ToastData>();
 
   return toastManager.toasts.map((toast) => {
-    const { variant = "neutral", action, closable } = toast.data ?? {};
+    const { variant = "neutral", action } = toast.data ?? {};
 
     return (
       <BaseToast.Root
@@ -80,7 +73,8 @@ function ToastList() {
               },
             }
           }
-          onClose={closable ? () => toastManager.close(toast.id) : undefined}
+          // Figma's error toast has no close button, only its leading X icon.
+          onClose={variant === "error" ? undefined : () => toastManager.close(toast.id)}
         />
       </BaseToast.Root>
     );

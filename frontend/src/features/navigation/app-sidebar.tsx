@@ -10,6 +10,7 @@ import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-rout
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
+import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 type AppSidebarItem = {
@@ -42,6 +43,7 @@ export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
+  const sidebar = useSidebarCollapsed();
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
     return {
@@ -54,9 +56,12 @@ export function AppSidebar() {
 
   return (
     <Sidebar
-      collapse={null}
+      collapse={{ collapsed: sidebar.collapsed, onToggle: sidebar.toggle }}
       logoTo="/"
-      action={{ label: "New outfit", onClick: () => void navigate({ to: "/create-outfit" }) }}
+      action={{
+        label: "Create New Outfit",
+        onClick: () => void navigate({ to: "/create-outfit" }),
+      }}
       items={mainItems.map(toSidebarItem)}
       secondaryItems={[
         toSidebarItem(myPiecesItem),

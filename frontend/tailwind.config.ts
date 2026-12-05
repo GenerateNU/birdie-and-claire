@@ -106,6 +106,7 @@ export default {
         thumbnail: ThumbnailSize.width,
         tile: TileSize.width,
         step: StepWidth,
+        control: ControlSize,
         "editor-panel": EditorPanelWidth,
         sidebar: SidebarWidth.expanded,
         "sidebar-collapsed": SidebarWidth.collapsed,
