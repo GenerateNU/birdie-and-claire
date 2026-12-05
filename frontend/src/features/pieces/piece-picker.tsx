@@ -54,7 +54,7 @@ type PiecePickerProps = {
 };
 
 /** Picks the catalog pieces the shopper owns and saves the change. Pieces they already own start
- * selected, and unselecting one removes it. Onboarding and /pieces/add both use it. */
+ * selected, and unselecting one removes it. Onboarding and My Pieces both open it in the Add Items modal. */
 export function PiecePicker({ onSaved }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
