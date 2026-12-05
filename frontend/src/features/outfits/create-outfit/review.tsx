@@ -135,7 +135,7 @@ export function Review({
         variant="ghost"
         size="sm"
         leadingIcon={ArrowLeftIcon}
-        disabled={recommending}
+        // Leaving aborts a pending request, so Back is never disabled.
         onClick={onBack}
       />
     </Page>

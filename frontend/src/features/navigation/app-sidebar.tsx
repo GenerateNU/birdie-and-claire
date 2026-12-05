@@ -7,13 +7,11 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
-import { shoppingUrl } from "@/lib/shopping-url";
-
-const STORE_URL = "https://birdieandclaire.com";
+import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
+import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 type AppSidebarItem = {
   label: string;
@@ -45,7 +43,7 @@ export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
   const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
-  const [collapsed, setCollapsed] = useState(false);
+  const sidebar = useSidebarCollapsed();
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
     return {
@@ -58,7 +56,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar
-      collapse={{ collapsed, onToggle: () => setCollapsed(!collapsed) }}
+      collapse={{ collapsed: sidebar.collapsed, onToggle: sidebar.toggle }}
       logoTo="/"
       action={{
         label: "Create New Outfit",

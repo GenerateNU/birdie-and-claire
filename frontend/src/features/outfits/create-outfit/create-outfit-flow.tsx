@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -18,7 +18,6 @@ import {
   Modal,
   OptionTileGroup,
   Page,
-  SearchField,
   SegmentedControl,
   Text,
   TextArea,
@@ -112,14 +111,6 @@ export function CreateOutfitFlow() {
   function showResults(found: RecommendationResponse["outfits"]) {
     setOutfits(found);
     setStep("results");
-  }
-
-  function skipCustom() {
-    if (!returnToReview) {
-      setCustom("");
-    }
-
-    advanceTo("review");
   }
 
   function goBackTo(previous: Step) {
@@ -257,33 +248,21 @@ export function CreateOutfitFlow() {
         step="custom"
         title="Anything else you’d like to tell us?"
         description={
-          "Fine tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to get your taste."
+          "Fine tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to know more."
         }
-        next={null}
+        next={{ onClick: () => advanceTo("review"), disabled: false }}
         onBack={() => goBackTo("specifics")}
       >
-        <Box className="flex flex-col items-center gap-xxl pt-md">
-          <SearchField
-            label="Anything else you’d like to tell us"
-            placeholder="Describe anything here (i.e. add gold ring, make vibe playful...)"
-            leadingIcon={MagnifyingGlassIcon}
-            size="sm"
-            // The endpoint caps custom at 200 characters.
-            maxLength={200}
-            value={custom}
-            onValueChange={setCustom}
-            onSubmit={() => advanceTo("review")}
-            className="w-full max-w-content-md"
-          />
-          <Box className="flex flex-col items-center gap-md">
-            <Button
-              label="Let’s go"
-              trailingIcon={ArrowRightIcon}
-              onClick={() => advanceTo("review")}
-            />
-            <Button label="Skip" variant="ghost" size="sm" onClick={skipCustom} />
-          </Box>
-        </Box>
+        <TextArea
+          label="Anything else you’d like to tell us"
+          hideLabel
+          placeholder="Make it cute…"
+          // The endpoint caps custom at 200 characters. Figma's counter shows 250.
+          maxLength={200}
+          value={custom}
+          onValueChange={setCustom}
+          className="mx-auto w-full max-w-content-sm"
+        />
       </StepScreen>
     );
   }

@@ -28,6 +28,7 @@ function CollectionsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const createMutation = useCreateCollection();
+  const hasNoCollections = collectionsQuery.data?.items.length === 0;
 
   function renderCollections() {
     if (collectionsQuery.isPending) {
@@ -64,7 +65,6 @@ function CollectionsPage() {
               type="collection"
               title={collection.name}
               count={`${collection.outfit_count} ${collection.outfit_count === 1 ? "outfit" : "outfits"}`}
-              description={collection.description}
               images={collection.thumbnail_urls.slice(0, CARD_IMAGE_COUNT)}
               onOpen={() =>
                 void navigate({
@@ -75,9 +75,12 @@ function CollectionsPage() {
               menu={{
                 label: `Actions for ${collection.name}`,
                 actions: [
-                  { label: "Edit", onSelect: () => setEditing({ collection, startWith: "edit" }) },
                   {
-                    label: "Delete",
+                    label: "Edit collection",
+                    onSelect: () => setEditing({ collection, startWith: "edit" }),
+                  },
+                  {
+                    label: "Delete collection",
                     onSelect: () => setEditing({ collection, startWith: "delete" }),
                     destructive: true,
                   },
@@ -86,6 +89,9 @@ function CollectionsPage() {
             />
           </li>
         ))}
+        <li>
+          <CollectionCard type="new" onClick={() => setCreating(true)} />
+        </li>
       </ul>
     );
   }
@@ -94,20 +100,23 @@ function CollectionsPage() {
     <SavedOutfitsLayout
       active="collections"
       actions={
-        <Button
-          label="New Collection"
-          leadingIcon={PlusIcon}
-          size="sm"
-          onClick={() => setCreating(true)}
-        />
+        !hasNoCollections && (
+          <Button
+            label="New Collection"
+            leadingIcon={PlusIcon}
+            size="sm"
+            onClick={() => setCreating(true)}
+          />
+        )
       }
     >
       {renderCollections()}
       {creating && (
         <CollectionFormDialog
           title="New collection"
+          submitLabel="Create collection"
           saving={createMutation.isPending}
-          onCancel={() => setCreating(false)}
+          onClose={() => setCreating(false)}
           onSave={(values) =>
             createMutation.mutate(
               { body: values },

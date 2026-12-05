@@ -19,7 +19,6 @@ const uniqueViolation = "23505"
 type UserRepository interface {
 	CreateUser(ctx context.Context, id uuid.UUID, name string) (models.User, error)
 	GetByID(ctx context.Context, id uuid.UUID) (models.User, error)
-	SetProfilePictureKey(ctx context.Context, id uuid.UUID, key string) error
 	ReplaceStylePreferences(ctx context.Context, id uuid.UUID, preferences models.StylePreferences) (models.User, error)
 }
 
@@ -36,8 +35,8 @@ func (r *userRepository) CreateUser(ctx context.Context, id uuid.UUID, name stri
 	err := r.db.QueryRowContext(ctx, `
 		INSERT INTO users (id, name)
 		VALUES ($1, $2)
-		RETURNING id, name, profile_picture_key
-	`, id, name).Scan(&user.ID, &user.Name, &user.ProfilePictureKey)
+		RETURNING id, name
+	`, id, name).Scan(&user.ID, &user.Name)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
 		return models.User{}, fmt.Errorf("create user %s: %w", id, errs.ErrDuplicate)
@@ -51,10 +50,10 @@ func (r *userRepository) CreateUser(ctx context.Context, id uuid.UUID, name stri
 func (r *userRepository) GetByID(ctx context.Context, id uuid.UUID) (models.User, error) {
 	var user models.User
 	err := r.db.QueryRowContext(ctx, `
-		SELECT id, COALESCE(name, ''), profile_picture_key, style_preferences
+		SELECT id, COALESCE(name, ''), style_preferences
 		FROM users
 		WHERE id = $1
-	`, id).Scan(&user.ID, &user.Name, &user.ProfilePictureKey, &user.StylePreferences)
+	`, id).Scan(&user.ID, &user.Name, &user.StylePreferences)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.User{}, errs.ErrNotFound
 	}
@@ -64,31 +63,14 @@ func (r *userRepository) GetByID(ctx context.Context, id uuid.UUID) (models.User
 	return user, nil
 }
 
-func (r *userRepository) SetProfilePictureKey(ctx context.Context, id uuid.UUID, key string) error {
-	var updated uuid.UUID
-	err := r.db.QueryRowContext(ctx, `
-		UPDATE users
-		SET profile_picture_key = $1, updated_at = now()
-		WHERE id = $2
-		RETURNING id
-	`, key, id).Scan(&updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return errs.ErrNotFound
-	}
-	if err != nil {
-		return fmt.Errorf("set profile picture key for user %s: %w", id, err)
-	}
-	return nil
-}
-
 func (r *userRepository) ReplaceStylePreferences(ctx context.Context, id uuid.UUID, preferences models.StylePreferences) (models.User, error) {
 	var user models.User
 	err := r.db.QueryRowContext(ctx, `
 		UPDATE users
 		SET style_preferences = $1::jsonb, updated_at = now()
 		WHERE id = $2
-		RETURNING id, COALESCE(name, ''), profile_picture_key, style_preferences
-	`, preferences, id).Scan(&user.ID, &user.Name, &user.ProfilePictureKey, &user.StylePreferences)
+		RETURNING id, COALESCE(name, ''), style_preferences
+	`, preferences, id).Scan(&user.ID, &user.Name, &user.StylePreferences)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.User{}, errs.ErrNotFound
 	}

@@ -36,7 +36,6 @@ const introSteps = [
   "welcome",
   "owns-pieces",
   "add-method",
-  "shop-login",
   "pick-pieces",
   "explore-style",
 ] as const;
@@ -67,7 +66,6 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
       return null;
     case "add-method":
       return "owns-pieces";
-    case "shop-login":
     case "pick-pieces":
       return "add-method";
   }
@@ -149,28 +147,18 @@ function Onboarding() {
                 label: "Add owned items manually",
                 subtitle: "Bring me to the Birdie & Claire catalog",
               },
-              {
-                value: "shop-login",
-                label: "Connect with Shop",
-                subtitle: "Sync owned items from your Shop account",
-              },
             ]}
             onSelect={setStep}
           />
         )}
-        {step === "shop-login" && <Text variant="display">Log in with Shop</Text>}
         <Modal
           open={step === "pick-pieces"}
-          // Ignored mid-save rather than passing dismissible={!savingPieces}: Modal swaps Dialog for
-          // AlertDialog on that prop, which remounts the picker and drops the save's onSaved.
-          onClose={() => {
-            if (!savingPieces) {
-              setStep("add-method");
-            }
-          }}
+          onClose={() => setStep("add-method")}
           title="Add Items"
+          subtitle="You can always add more items in settings later!"
           actions={[]}
           dismissible
+          busy={savingPieces}
           size="lg"
         >
           <PiecePicker onSaved={() => setStep("explore-style")} />
@@ -194,7 +182,12 @@ function Onboarding() {
       <OnboardingStepper stage={step === "style" ? "style" : "fit"} />
 
       <Box className="flex flex-1 flex-col items-center justify-center gap-xxl">
-        <Text variant="display">{questions[step].prompt}</Text>
+        <Box className="flex flex-col items-center gap-sm">
+          <Text variant="display">{questions[step].prompt}</Text>
+          {questions[step].subtitle !== undefined && (
+            <Text variant="heading-m-italic">{questions[step].subtitle}</Text>
+          )}
+        </Box>
         <Box className="flex flex-col items-center gap-lg">
           <Text variant="body-l">{preferences[step].length} selected</Text>
           <Cards field={step} preferences={preferences} onToggle={toggle} disabled={saving} />

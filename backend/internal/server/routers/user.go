@@ -11,11 +11,7 @@ import (
 )
 
 func UserRoutes(api huma.API, params types.RouteParams) {
-	service := services.NewUserService(
-		params.ServiceParams.Repository,
-		params.ServiceParams.Storage,
-		params.ServiceParams.Config.Storage.MaxUploadBytes,
-	)
+	service := services.NewUserService(params.ServiceParams.Repository)
 	controller := controllers.NewUserController(service)
 
 	// Registered before /users/{id}: Fiber matches in registration order, so {id} would capture "me".
@@ -51,20 +47,4 @@ func UserRoutes(api huma.API, params types.RouteParams) {
 		Summary:     "Get a user",
 		Tags:        []string{"users"},
 	}, controller.GetUserByID)
-
-	huma.Register(api, huma.Operation{
-		OperationID: "create-user-profile-picture-upload-url",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/users/me/profile-picture/upload",
-		Summary:     "Get a presigned URL to upload the caller's profile picture",
-		Tags:        []string{"users"},
-	}, controller.CreateProfilePictureUploadURL)
-
-	huma.Register(api, huma.Operation{
-		OperationID: "confirm-user-profile-picture",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/users/me/profile-picture/confirm",
-		Summary:     "Confirm the caller's profile picture upload",
-		Tags:        []string{"users"},
-	}, controller.ConfirmProfilePicture)
 }

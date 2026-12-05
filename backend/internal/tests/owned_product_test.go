@@ -477,6 +477,7 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	future := time.Now().AddDate(100, 0, 0)
 	sweaters := "Sweaters"
 	tunics := "Tunics"
+	topType := "Tops"
 	birdieAndClaire := models.SourceBirdieAndClaire
 	const active, inactive = true, false
 
@@ -486,6 +487,14 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	top := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &tunics, active, future.Add(9*time.Hour))
 	untypedTop := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, active, future.Add(8*time.Hour))
 	sweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &sweaters, active, future.Add(7*time.Hour))
+	labeledSweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, active, future.Add(8*time.Hour+30*time.Minute))
+	if _, err := db.Exec(`UPDATE products SET secondary_type = 'sweater' WHERE id = $1`, labeledSweater); err != nil {
+		t.Fatalf("label sweater: %v", err)
+	}
+	typedCardigan := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &topType, active, future.Add(9*time.Hour+30*time.Minute))
+	if _, err := db.Exec(`UPDATE products SET secondary_type = 'cardigan' WHERE id = $1`, typedCardigan); err != nil {
+		t.Fatalf("label cardigan: %v", err)
+	}
 	bottom := insertCatalogProduct(t, db, birdieAndClaire, models.SlotBottom, nil, active, future.Add(6*time.Hour))
 	onePiece := insertCatalogProduct(t, db, birdieAndClaire, models.SlotOnePiece, nil, active, future.Add(5*time.Hour))
 	ownedShoe := insertCatalogProduct(t, db, birdieAndClaire, models.SlotShoe, nil, active, future.Add(4*time.Hour))
@@ -501,8 +510,8 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 		filter models.BirdieAndClaireProductFilter
 		want   []uuid.UUID
 	}{
-		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, []uuid.UUID{ownedTop, top, untypedTop}},
-		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, []uuid.UUID{sweater}},
+		{"excluded type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, []uuid.UUID{ownedTop, typedCardigan, top, untypedTop}},
+		{"one type", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop}, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, []uuid.UUID{labeledSweater, sweater}},
 		{"several slots", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotBottom, models.SlotOnePiece}}, []uuid.UUID{bottom, onePiece}},
 		{"owned only", models.BirdieAndClaireProductFilter{Slots: []models.ProductSlot{models.SlotTop, models.SlotBottom}, OwnedOnly: true}, []uuid.UUID{ownedTop}},
 	}
@@ -533,6 +542,100 @@ func TestBirdieAndClaireProductsListByFilter(t *testing.T) {
 	}
 	if page.Total != 1 {
 		t.Errorf("owned only total = %d, want 1 (shoe %v not in the slots)", page.Total, ownedShoe)
+	}
+}
+
+func insertTypedCatalogTop(t *testing.T, db *sql.DB, secondaryType *string, createdAt time.Time) uuid.UUID {
+	t.Helper()
+
+	var id uuid.UUID
+	err := db.QueryRowContext(context.Background(), `
+		INSERT INTO products (shopify_id, handle, title, slot, source, secondary_type, created_at)
+		VALUES ($1, 'test-product', 'Test product', 'top', 'birdie_and_claire', $2, $3)
+		RETURNING id
+	`, rand.Int64(), secondaryType, createdAt).Scan(&id)
+	if err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+	t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM products WHERE id = $1`, id) })
+	return id
+}
+
+// The test products sit far in the future, so each filter's first page starts with them.
+func TestBirdieAndClaireProductsListBySecondaryType(t *testing.T) {
+	db := openTestDB(t)
+	userID := insertTestUser(t, db)
+	ctx := auth.WithUserID(context.Background(), userID)
+	future := time.Now().AddDate(100, 0, 0)
+
+	jacket := insertTypedCatalogTop(t, db, new("jacket"), future.Add(5*time.Hour))
+	coat := insertTypedCatalogTop(t, db, new("coat"), future.Add(4*time.Hour))
+	sweater := insertTypedCatalogTop(t, db, new("sweater"), future.Add(3*time.Hour))
+	plainTop := insertTypedCatalogTop(t, db, new(""), future.Add(2*time.Hour))
+	unlabeled := insertTypedCatalogTop(t, db, nil, future.Add(time.Hour))
+	service := services.NewProductService(repository.New(db))
+	tops := []models.ProductSlot{models.SlotTop}
+	jacketTypes := []models.TopSecondaryType{"blazer", "jacket", "coat", "poncho"}
+
+	tests := []struct {
+		name   string
+		filter models.SecondaryTypeFilter
+		want   []uuid.UUID
+	}{
+		{name: "jacket card", filter: models.SecondaryTypeFilter{SecondaryTypes: jacketTypes}, want: []uuid.UUID{jacket, coat}},
+		// a plain top ('') and one not labeled yet (NULL) both stay on the Top card
+		{name: "top card", filter: models.SecondaryTypeFilter{ExcludeSecondaryTypes: jacketTypes}, want: []uuid.UUID{sweater, plainTop, unlabeled}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			filter := models.BirdieAndClaireProductFilter{Slots: tops, SecondaryTypeFilter: test.filter}
+			page, err := service.ListBirdieAndClaireProducts(ctx, filter, cursorParams(t, len(test.want), ""))
+			if err != nil {
+				t.Fatalf("list: %v", err)
+			}
+			got := make([]uuid.UUID, 0, len(page.Items))
+			for _, item := range page.Items {
+				got = append(got, item.ID)
+			}
+			if !slices.Equal(got, test.want) {
+				t.Fatalf("tops = %v, want %v", got, test.want)
+			}
+		})
+	}
+}
+
+func TestListBirdieAndClaireProductsValidatesSecondaryTypes(t *testing.T) {
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-catalog-probe",
+		Method:      http.MethodGet,
+		Path:        "/probe",
+	}, func(_ context.Context, _ *controllers.ListBirdieAndClaireProductsInput) (*struct{}, error) {
+		return nil, nil
+	})
+
+	tests := []struct {
+		name       string
+		query      string
+		wantStatus int
+	}{
+		{name: "every top type", query: "?slot=top&secondary_type=cardigan&secondary_type=sweater&secondary_type=vest&secondary_type=blazer&secondary_type=jacket&secondary_type=coat&secondary_type=poncho", wantStatus: http.StatusNoContent},
+		{name: "excluded types", query: "?slot=top&exclude_secondary_type=jacket&exclude_secondary_type=coat", wantStatus: http.StatusNoContent},
+		{name: "unknown type", query: "?slot=top&secondary_type=hoodie", wantStatus: http.StatusUnprocessableEntity},
+		{name: "another slot's type", query: "?slot=top&exclude_secondary_type=hat", wantStatus: http.StatusUnprocessableEntity},
+		{name: "shoe slot with a type", query: "?slot=shoe&secondary_type=jacket", wantStatus: http.StatusUnprocessableEntity},
+		{name: "top and shoe slots with an excluded type", query: "?slot=top&slot=shoe&exclude_secondary_type=jacket", wantStatus: http.StatusUnprocessableEntity},
+		{name: "shoe slot without a type", query: "?slot=shoe", wantStatus: http.StatusNoContent},
+		// the input's own Resolve has to decode the cursor, since huma then skips the embedded CursorParams
+		{name: "bad cursor", query: "?slot=top&cursor=not-a-cursor", wantStatus: http.StatusBadRequest},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response := api.Get("/probe" + test.query)
+			if response.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d: %s", response.Code, test.wantStatus, response.Body)
+			}
+		})
 	}
 }
 

@@ -53,7 +53,7 @@ function SettingsPage() {
         <Modal
           open={confirmingSignOut}
           onClose={() => setConfirmingSignOut(false)}
-          title="Are you sure to sign out?"
+          title="Are you sure you want to sign out?"
           message="You will need to sign back in after signing out."
           dismissible
           actions={[

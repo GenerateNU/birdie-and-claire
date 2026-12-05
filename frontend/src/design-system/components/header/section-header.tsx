@@ -10,23 +10,21 @@ const sizeClasses = {
 
 type SectionHeaderProps = {
   title: string;
-  /** A count beside the title, such as "6 pieces". */
+  /** A count at the right edge, such as "6 pieces". */
   count?: string;
   /** The "See all" link at the right edge. */
   link?: { label: string; to: LinkProps["to"] };
   size?: keyof typeof sizeClasses;
 };
 
-/** A section's title with an optional count or link, stretched to the width of its content. */
+/** A section's title with an optional count or link at the right edge, stretched to the width of its content. */
 export function SectionHeader({ title, count, link, size = "md" }: SectionHeaderProps) {
   const { row, title: titleClasses } = sizeClasses[size];
 
   return (
     <Box className={`flex w-full items-center gap-sm ${row}`}>
-      <Box className="flex min-w-0 flex-1 items-baseline gap-sm">
-        <h2 className={`truncate text-primary ${titleClasses}`}>{title}</h2>
-        {count && <Box className={`shrink-0 text-primary ${titleClasses}`}>{count}</Box>}
-      </Box>
+      <h2 className={`min-w-0 flex-1 truncate text-primary ${titleClasses}`}>{title}</h2>
+      {count && <Box className={`shrink-0 text-primary ${titleClasses}`}>{count}</Box>}
       {link && (
         <TextLink to={link.to} className="shrink-0">
           {link.label}

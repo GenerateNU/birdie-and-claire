@@ -13,7 +13,7 @@ import { CollectionFormDialog } from "@/features/collections/collection-form-dia
 
 type EditCollectionProps = {
   collection: Pick<Collection, "id" | "name" | "description">;
-  /** `delete` goes straight to the confirmation, and No then closes instead of showing the form. */
+  /** `delete` goes straight to the confirmation, and Cancel then closes instead of showing the form. */
   startWith: "edit" | "delete";
   onClose: () => void;
   onDeleted: () => void;
@@ -66,13 +66,15 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
     <>
       {startWith === "edit" && (
         <CollectionFormDialog
-          title="Edit collection"
+          title="Edit Collection"
+          submitLabel="Save"
           savedName={collection.name}
           savedDescription={collection.description}
           saving={updateMutation.isPending}
-          onCancel={onClose}
+          onClose={onClose}
           onSave={(values) => updateMutation.mutate({ path: { id: collection.id }, body: values })}
           onDelete={() => setConfirmingDelete(true)}
+          deleting={deleteMutation.isPending}
         />
       )}
       <Modal
@@ -81,6 +83,7 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
         title="Delete this collection?"
         message="The outfits stay in Saved outfits. This can't be undone."
         dismissible
+        busy={deleteMutation.isPending}
         actions={[
           {
             label: "Cancel",

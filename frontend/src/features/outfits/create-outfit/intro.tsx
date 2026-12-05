@@ -13,16 +13,24 @@ type IntroProps = {
 export function Intro({ onStart, onBack }: IntroProps) {
   const firstNameQuery = useQuery({ ...getCurrentUserOptions(), select: firstName });
 
+  const backButton = (
+    <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
+  );
+
   if (firstNameQuery.isPending) {
     return <Spinner />;
   }
 
   if (firstNameQuery.data === undefined) {
+    // Back stays here, so a failed account load doesn't trap the user on this step.
     return (
-      <ErrorState
-        message="Couldn't load your account."
-        onRetry={() => void firstNameQuery.refetch()}
-      />
+      <Box className="flex flex-col items-center gap-md">
+        <ErrorState
+          message="Couldn't load your account."
+          onRetry={() => void firstNameQuery.refetch()}
+        />
+        {backButton}
+      </Box>
     );
   }
 
@@ -35,13 +43,7 @@ export function Intro({ onStart, onBack }: IntroProps) {
         </Box>
         <Box className="flex flex-col items-center gap-xs">
           <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
-          <Button
-            label="Back"
-            variant="ghost"
-            size="sm"
-            leadingIcon={ArrowLeftIcon}
-            onClick={onBack}
-          />
+          {backButton}
         </Box>
       </Box>
     </Page>

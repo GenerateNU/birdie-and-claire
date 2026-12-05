@@ -6,7 +6,7 @@ import { Box, Button, Modal, PageHeader, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
-import type { Product } from "@/features/outfits/outfit-items";
+import { cardFor, type Product } from "@/features/outfits/outfit-items";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -79,7 +79,7 @@ export function OutfitEditor({
       return;
     }
 
-    if ("slot" in panel) {
+    if ("card" in panel) {
       draft.add(product);
       selection.afterAdd(product.id);
 
@@ -190,7 +190,7 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
       <OutfitSlotsPanel
         items={draft.items}
         panel={panel}
-        onAdd={selection.openSlot}
+        onAdd={selection.openCard}
         onSwap={selection.select}
       />
     );
@@ -202,13 +202,13 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
     onBack: () => selection.select(null),
   };
 
-  if ("slot" in panel) {
+  if ("card" in panel) {
     return (
       <SlotPicker
-        // Keyed by slot, so a new slot starts on its default tab, and filling an empty slot moves
+        // Keyed by card, so a new card starts on its default tab, and filling an empty card moves
         // the picker onto the new spot without jumping tabs.
-        key={panel.slot}
-        slot={panel.slot}
+        key={panel.card}
+        card={panel.card}
         spot={null}
         takenProductIds={new Set(draft.items.map((item) => item.product.id))}
         {...pickerProps}
@@ -225,8 +225,9 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
 
   return (
     <SlotPicker
-      key={current.product.slot}
-      slot={current.product.slot}
+      // The original's card, so the picker holds still if a swap lands on another card's type.
+      key={cardFor(current.original)}
+      card={cardFor(current.original)}
       spot={{ original: current.original, currentProductId: current.product.id }}
       takenProductIds={
         new Set(draft.items.filter((item) => item !== current).map((item) => item.product.id))

@@ -31,8 +31,9 @@ type OutfitService interface {
 	// with errs.ErrNotFound.
 	Suggest(ctx context.Context, id uuid.UUID, productIDs []uuid.UUID, limit int) (map[uuid.UUID][]models.ProductResponse, error)
 	// SuggestForSlot returns the slot's products closest to the average embedding of every product in the saved outfit,
-	// leaving those products out. An outfit whose products have no embeddings gets an empty list.
-	SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error)
+	// leaving those products out and keeping only what params' secondary type filter allows. An outfit whose products
+	// have no embeddings gets an empty list.
+	SuggestForSlot(ctx context.Context, id uuid.UUID, params models.SuggestForSlotParams) ([]models.ProductResponse, error)
 }
 
 type outfitService struct {
@@ -71,14 +72,9 @@ func (s *outfitService) Update(ctx context.Context, id uuid.UUID, params models.
 	return s.buildDetailResponse(ctx, userID, outfit, products)
 }
 
-// buildDetailResponse adds ownership and cart links to an outfit's products. A product gets a cart link when it is a
-// Birdie & Claire product that is active, not owned by userID, and has an available variant.
+// buildDetailResponse adds ownership and cart links to an outfit's products.
 func (s *outfitService) buildDetailResponse(ctx context.Context, userID uuid.UUID, outfit models.Outfit, products []models.ProductResponse) (models.OutfitDetailResponse, error) {
-	productIDs := make([]uuid.UUID, 0, len(products))
-	for _, product := range products {
-		productIDs = append(productIDs, product.ID)
-	}
-	infos, err := s.repo.Product.FindPurchaseInfo(ctx, userID, productIDs)
+	infos, err := s.findPurchaseInfo(ctx, userID, products)
 	if err != nil {
 		return models.OutfitDetailResponse{}, err
 	}
@@ -88,8 +84,7 @@ func (s *outfitService) buildDetailResponse(ctx context.Context, userID uuid.UUI
 	for _, product := range products {
 		info := infos[product.ID]
 		detail := models.OutfitDetailProductResponse{ProductResponse: product, Owned: info.Owned}
-		if product.Source == models.SourceBirdieAndClaire && info.Active && !info.Owned && info.VariantShopifyID != nil {
-			item := fmt.Sprintf("%d:1", *info.VariantShopifyID)
+		if item := cartItem(product, info); item != "" {
 			detail.CartURL = s.cartURL(item)
 			cartItems = append(cartItems, item)
 		}
@@ -101,6 +96,23 @@ func (s *outfitService) buildDetailResponse(ctx context.Context, userID uuid.UUI
 		response.AddAllToCartURL = s.cartURL(cartItems...)
 	}
 	return response, nil
+}
+
+func (s *outfitService) findPurchaseInfo(ctx context.Context, userID uuid.UUID, products []models.ProductResponse) (map[uuid.UUID]models.ProductPurchaseInfo, error) {
+	productIDs := make([]uuid.UUID, 0, len(products))
+	for _, product := range products {
+		productIDs = append(productIDs, product.ID)
+	}
+	return s.repo.Product.FindPurchaseInfo(ctx, userID, productIDs)
+}
+
+// cartItem returns a product's cart line, or "" when it can't be bought. It can be bought when it is a Birdie & Claire
+// product that is active, not owned, and has an available variant.
+func cartItem(product models.ProductResponse, info models.ProductPurchaseInfo) string {
+	if product.Source != models.SourceBirdieAndClaire || !info.Active || info.Owned || info.VariantShopifyID == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d:1", *info.VariantShopifyID)
 }
 
 // cartURL builds a Shopify cart link from lines of variant:quantity.
@@ -154,15 +166,37 @@ func (s *outfitService) GetShared(ctx context.Context, id uuid.UUID) (models.Sha
 	if err != nil {
 		return models.SharedOutfitResponse{}, err
 	}
-	return models.SharedOutfitResponse{
+	// The viewer may not be signed in, and a cart link works for anyone, so no piece counts as owned. uuid.Nil is no
+	// user's id.
+	infos, err := s.findPurchaseInfo(ctx, uuid.Nil, products)
+	if err != nil {
+		return models.SharedOutfitResponse{}, err
+	}
+
+	sharedProducts := make([]models.SharedOutfitProductResponse, 0, len(products))
+	var cartItems []string
+	for _, product := range products {
+		shared := models.SharedOutfitProductResponse{ProductResponse: product}
+		if item := cartItem(product, infos[product.ID]); item != "" {
+			shared.CartURL = s.cartURL(item)
+			cartItems = append(cartItems, item)
+		}
+		sharedProducts = append(sharedProducts, shared)
+	}
+
+	response := models.SharedOutfitResponse{
 		ID:          outfit.ID,
 		Name:        outfit.Name,
 		Description: outfit.Description,
 		Tags:        outfit.Tags,
 		OwnerID:     outfit.UserID,
 		OwnerName:   ownerName,
-		Products:    products,
-	}, nil
+		Products:    sharedProducts,
+	}
+	if len(cartItems) > 0 {
+		response.AddAllToCartURL = s.cartURL(cartItems...)
+	}
+	return response, nil
 }
 
 // DescribeSharedOutfit returns generic preview text without exposing the owner's name.
@@ -220,7 +254,7 @@ func (s *outfitService) Suggest(ctx context.Context, id uuid.UUID, productIDs []
 	return suggestions, nil
 }
 
-func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, slot models.ProductSlot, limit int) ([]models.ProductResponse, error) {
+func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, params models.SuggestForSlotParams) ([]models.ProductResponse, error) {
 	_, products, err := s.repo.Outfit.GetByID(ctx, id, auth.UserID(ctx))
 	if err != nil {
 		return nil, err
@@ -235,15 +269,16 @@ func (s *outfitService) SuggestForSlot(ctx context.Context, id uuid.UUID, slot m
 		return nil, err
 	}
 	if embedding == nil {
-		log.Warn(ctx, "no product in the outfit has an embedding, so the slot gets no suggestions", "outfit", id, "slot", slot)
+		log.Warn(ctx, "no product in the outfit has an embedding, so the slot gets no suggestions", "outfit", id, "slot", params.Slot)
 		return []models.ProductResponse{}, nil
 	}
 
 	similar, err := s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
-		Embedding:         embedding,
-		Slot:              slot,
-		ExcludeProductIDs: productIDs,
-		Limit:             limit,
+		Embedding:           embedding,
+		Slot:                params.Slot,
+		ExcludeProductIDs:   productIDs,
+		SecondaryTypeFilter: params.SecondaryTypeFilter,
+		Limit:               params.Limit,
 	})
 	if err != nil {
 		return nil, err
