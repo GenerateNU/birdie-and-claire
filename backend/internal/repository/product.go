@@ -53,8 +53,10 @@ const (
 	// measured on the style preferences eval pairs against the Birdie & Claire catalog; see
 	// docs/Style_Preferences_Design.md
 	bonusPerTag = 0.05
-	// untuned: docs/Style_Preferences_Design.md's starting point for a product whose type the shopper picked
-	typePickBonus = 0.05
+	// no positive weight passed the occasion-fit rule on the eval pairs' shoes and bottoms; see docs/Style_Preferences_Design.md
+	typePickBonus = 0
+	// untuned: never swept on the Birdie & Claire catalog; see docs/Style_Preferences_Design.md
+	necklinePickBonus = 0.05
 )
 
 // FindSimilarParams says which products FindSimilar ranks and how. Tags match both the store's tags and the labeled
@@ -179,6 +181,10 @@ func (r *productRepository) FindPurchaseInfo(ctx context.Context, userID uuid.UU
 }
 
 func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarParams) ([]ScoredProduct, error) {
+	pickBonus := float64(typePickBonus)
+	if params.Slot == models.SlotTop {
+		pickBonus = necklinePickBonus
+	}
 	rows, err := r.db.QueryContext(ctx, `
 		-- Ranked and limited before the image join, so only the returned products look up an image.
 		WITH ranked AS (
@@ -229,7 +235,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 		) first_image ON true
 		ORDER BY r.score, r.id
 	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
-		params.ExcludeProductIDs, typePickBonus, params.TypePicks, params.SameSecondaryTypeAs, params.SecondaryTypes,
+		params.ExcludeProductIDs, pickBonus, params.TypePicks, params.SameSecondaryTypeAs, params.SecondaryTypes,
 		params.ExcludeSecondaryTypes)
 	if err != nil {
 		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
