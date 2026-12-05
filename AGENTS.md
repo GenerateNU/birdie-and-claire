@@ -79,8 +79,8 @@ work.
   rerun them. Say how many items you checked. A small sample shows a
   direction, not proof.
 - A guess is fine as a starting point when it is marked as one, like the
-  "untuned" bonus weights in `repository/product.go`. Replace it once someone
-  measures.
+  "untuned" one-piece score in `services/recommendation.go`. Replace it once
+  someone measures.
 
 ## Before changing behavior, grill
 
