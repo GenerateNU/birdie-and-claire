@@ -105,6 +105,7 @@ function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
       body.product_ids = productIds;
     }
 
+    // Confirm stays enabled with nothing changed, and saving then just leaves.
     if (Object.keys(body).length === 0) {
       onSaved(outfitId);
 
@@ -118,7 +119,7 @@ function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
     <OutfitEditor
       initialProducts={outfit.products}
       details={outfit}
-      unchangedSave="skip"
+      requireChanges={false}
       suggestionsOutfitId={outfitId}
       saving={saveMutation.isPending}
       onSave={save}

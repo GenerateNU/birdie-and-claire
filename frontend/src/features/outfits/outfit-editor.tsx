@@ -1,6 +1,6 @@
 import { QuestionIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
@@ -14,14 +14,6 @@ import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useCanvasHint } from "@/features/outfits/use-canvas-hint";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
-/**
- * What saving does when nothing differs from `details` and the initial products. "create" still
- * saves, since saving is what creates a blank draft's outfit. "block" disables Confirm, so a copy of
- * a base outfit isn't saved as a duplicate. "skip" sends nothing to a saved outfit, and the caller
- * reports it saved.
- */
-export type UnchangedSave = "create" | "block" | "skip";
-
 /** What the editor hands its caller to save. */
 export type OutfitEditorSave = {
   values: SaveOutfitValues;
@@ -34,7 +26,9 @@ type OutfitEditorProps = {
   initialProducts: Product[];
   /** What the save dialog starts with. */
   details: { name: string; description: string; tags: string[] };
-  unchangedSave: UnchangedSave;
+  /** Disables Confirm until the pieces or details differ from where they started, so a copy of a
+   * base outfit isn't saved unchanged. */
+  requireChanges: boolean;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
   saving: boolean;
@@ -52,7 +46,7 @@ type EditorFrameProps = {
 export function OutfitEditor({
   initialProducts,
   details,
-  unchangedSave,
+  requireChanges,
   suggestionsOutfitId,
   saving,
   onSave,
@@ -64,7 +58,7 @@ export function OutfitEditor({
   const selection = useEditorSelection(draft.items);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
-  const productsChanged = unchangedSave === "create" || draft.isDirty;
+  const savedRef = useRef(false);
 
   const showCanvasHint = useCanvasHint({
     hasPieces: draft.items.length > 0,
@@ -73,8 +67,19 @@ export function OutfitEditor({
 
   function save(values: SaveOutfitValues) {
     onSave(
-      { values, productIds: draft.items.map((item) => item.product.id), productsChanged },
+      {
+        values,
+        productIds: draft.items.map((item) => item.product.id),
+        productsChanged: draft.isDirty,
+      },
       (outfitId) => {
+        // A save with nothing to send finishes before Confirm can disable, so a double click
+        // lands here twice.
+        if (savedRef.current) {
+          return;
+        }
+
+        savedRef.current = true;
         // The draft resets only on the next render, so the guard still sees unsaved edits here,
         // and a navigation held during the save is answered with stay before the move below.
         leave.allowLeaving();
@@ -192,8 +197,8 @@ export function OutfitEditor({
         savedName={details.name}
         savedDescription={details.description}
         savedTags={details.tags}
-        productsChanged={productsChanged}
-        requireChanges={unchangedSave === "block"}
+        productsChanged={draft.isDirty}
+        requireChanges={requireChanges}
         saving={saving}
         onCancel={() => setSaveDialogOpen(false)}
         onSave={save}

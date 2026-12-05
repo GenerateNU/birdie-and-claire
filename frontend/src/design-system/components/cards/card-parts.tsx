@@ -33,7 +33,7 @@ export function CardWash() {
   );
 }
 
-/** The ring around a selected card's photo, with a 4px gap. Goes inside the photo. */
+/** The ring around a selected photo, with a 4px gap. Goes inside the photo. */
 export function CardSelectedRing() {
   return (
     <Box
@@ -43,8 +43,9 @@ export function CardSelectedRing() {
   );
 }
 
-/** The border around a whole selected card, where the hover outline sits, as in the hi-fi picker. */
-export function CardSelectedBorder() {
+/** The outline around a whole selected card, where the hover outline sits. Goes on the card's root,
+ * after CardHoverOutline. */
+export function CardSelectedOutline() {
   return (
     <Box
       aria-hidden="true"

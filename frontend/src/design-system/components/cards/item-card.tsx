@@ -8,7 +8,7 @@ import {
   CardFooter,
   CardHoverOutline,
   CardSelectCover,
-  CardSelectedBorder,
+  CardSelectedOutline,
   CardWash,
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
@@ -130,7 +130,7 @@ export function ItemCard({
         {detail && <Box className="text-body-s text-secondary">{detail}</Box>}
       </CardFooter>
       {showHover && <CardHoverOutline />}
-      {selected && <CardSelectedBorder />}
+      {selected && <CardSelectedOutline />}
     </Box>
   );
 }

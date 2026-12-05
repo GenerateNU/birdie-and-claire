@@ -9,12 +9,7 @@ import {
   listOutfitsInfiniteQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
 import { EmptyState, ErrorState, Spinner, useToast } from "@/design-system";
-import {
-  EditorFrame,
-  OutfitEditor,
-  type OutfitEditorSave,
-  type UnchangedSave,
-} from "@/features/outfits/outfit-editor";
+import { EditorFrame, OutfitEditor, type OutfitEditorSave } from "@/features/outfits/outfit-editor";
 import type { Product } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { seedProductSchema } from "@/features/outfits/seed-product";
@@ -50,8 +45,8 @@ function BuildOutfitPage() {
       <NewOutfitEditor
         initialProducts={seededProducts}
         details={blankDetails}
+        requireChanges={false}
         suggestionsOutfitId={null}
-        unchangedSave="create"
       />
     );
   }
@@ -97,9 +92,9 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
     <NewOutfitEditor
       initialProducts={products}
       details={{ name, description, tags }}
+      requireChanges
       // Suggestions only need an outfit the user owns, so the base answers for the new one.
       suggestionsOutfitId={baseId}
-      unchangedSave="block"
     />
   );
 }
@@ -107,16 +102,16 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
 type NewOutfitEditorProps = {
   initialProducts: Product[];
   details: { name: string; description: string; tags: string[] };
+  requireChanges: boolean;
   suggestionsOutfitId: string | null;
-  unchangedSave: UnchangedSave;
 };
 
 /** The editor over a draft that becomes a new outfit when saved. */
 function NewOutfitEditor({
   initialProducts,
   details,
+  requireChanges,
   suggestionsOutfitId,
-  unchangedSave,
 }: NewOutfitEditorProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -144,7 +139,7 @@ function NewOutfitEditor({
     <OutfitEditor
       initialProducts={initialProducts}
       details={details}
-      unchangedSave={unchangedSave}
+      requireChanges={requireChanges}
       suggestionsOutfitId={suggestionsOutfitId}
       saving={createMutation.isPending}
       onSave={save}

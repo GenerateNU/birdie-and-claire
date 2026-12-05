@@ -7,7 +7,7 @@ import {
   CardHoverOutline,
   CardOpenCover,
   CardSelectCover,
-  CardSelectedBorder,
+  CardSelectedOutline,
   CardWash,
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
@@ -27,7 +27,7 @@ type OutfitCardProps = {
   image: ReactElement | null;
 } & (
   | { mode: "browse"; onOpen: () => void; menu?: MenuProps }
-  /** `single` picks one outfit and shows only the ring; `multi` also shows a checkbox. */
+  /** `single` picks one outfit and shows only the selected outline; `multi` also shows a checkbox. */
   | {
       mode: "single" | "multi";
       selected: boolean;
@@ -73,7 +73,7 @@ export function OutfitCard(props: OutfitCardProps) {
         {pieces && <Box className="line-clamp-2 text-body-s text-secondary">{pieces}</Box>}
       </CardFooter>
       <CardHoverOutline />
-      {selected && <CardSelectedBorder />}
+      {selected && <CardSelectedOutline />}
     </Box>
   );
 }
