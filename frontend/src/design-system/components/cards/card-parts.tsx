@@ -43,6 +43,16 @@ export function CardSelectedRing() {
   );
 }
 
+/** The border around a whole selected card, where the hover outline sits, as in the hi-fi picker. */
+export function CardSelectedBorder() {
+  return (
+    <Box
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-card-hover border-thick border-primary"
+    />
+  );
+}
+
 type CardCheckBoxProps = {
   checked: boolean;
   iconSize: number;

@@ -8,7 +8,7 @@ import {
   CardFooter,
   CardHoverOutline,
   CardSelectCover,
-  CardSelectedRing,
+  CardSelectedBorder,
   CardWash,
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
@@ -88,7 +88,6 @@ export function ItemCard({
       <Box className={`relative w-full shrink-0 bg-card ${photo}`}>
         <CardImage src={src} fit="contain" className="size-full" />
         {showHover && <CardWash />}
-        {selected && <CardSelectedRing />}
         {onRemove && (
           <Box
             aria-hidden="true"
@@ -131,6 +130,7 @@ export function ItemCard({
         {detail && <Box className="text-body-s text-secondary">{detail}</Box>}
       </CardFooter>
       {showHover && <CardHoverOutline />}
+      {selected && <CardSelectedBorder />}
     </Box>
   );
 }

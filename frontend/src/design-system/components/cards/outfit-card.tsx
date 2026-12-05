@@ -7,7 +7,7 @@ import {
   CardHoverOutline,
   CardOpenCover,
   CardSelectCover,
-  CardSelectedRing,
+  CardSelectedBorder,
   CardWash,
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
@@ -51,7 +51,6 @@ export function OutfitCard(props: OutfitCardProps) {
           <CardImage src={src} fit="contain" className="size-full" />
         )}
         <CardWash />
-        {selected && <CardSelectedRing />}
         {props.mode === "multi" && (
           <CardCheckBox
             checked={props.selected}
@@ -74,6 +73,7 @@ export function OutfitCard(props: OutfitCardProps) {
         {pieces && <Box className="line-clamp-2 text-body-s text-secondary">{pieces}</Box>}
       </CardFooter>
       <CardHoverOutline />
+      {selected && <CardSelectedBorder />}
     </Box>
   );
 }
