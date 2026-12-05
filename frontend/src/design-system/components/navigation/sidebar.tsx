@@ -1,4 +1,3 @@
-import { Avatar } from "@base-ui/react/avatar";
 import { ArrowRightIcon, PlusIcon, SidebarSimpleIcon, type Icon } from "@phosphor-icons/react";
 import type { LinkProps } from "@tanstack/react-router";
 
@@ -31,8 +30,7 @@ type SidebarProps = {
   items: SidebarItem[];
   /** A second group, pinned to the bottom above the account. */
   secondaryItems: SidebarItem[];
-  /** A null `pictureUrl` shows the name's initial instead. */
-  account: { name: string; pictureUrl: string | null; detail: string; to: LinkProps["to"] };
+  account: { name: string; detail: string; to: LinkProps["to"] };
 };
 
 /** Home-base navigation. Expanded shows labels, collapsed only icons. Fills its parent's height. */
@@ -132,7 +130,7 @@ type AccountLinkProps = {
 };
 
 function AccountLink({ account, collapsed }: AccountLinkProps) {
-  const { name, pictureUrl, detail, to } = account;
+  const { name, detail, to } = account;
 
   return (
     <Link
@@ -141,12 +139,9 @@ function AccountLink({ account, collapsed }: AccountLinkProps) {
       title={collapsed ? name : undefined}
       className={`flex items-center gap-sm focus-ring ${collapsed ? "" : "px-sm"}`}
     >
-      {/* Square per Figma, so not the round design-system Avatar */}
-      <Avatar.Root className="flex size-xl shrink-0 items-center justify-center overflow-hidden bg-surface text-label-l-strong uppercase">
-        {/* Empty alt: the name sits beside it */}
-        {pictureUrl && <Avatar.Image src={pictureUrl} alt="" className="size-full object-cover" />}
-        <Avatar.Fallback>{name.charAt(0)}</Avatar.Fallback>
-      </Avatar.Root>
+      <Box className="flex size-xl shrink-0 items-center justify-center bg-surface text-label-l-strong uppercase">
+        {name.charAt(0)}
+      </Box>
       {!collapsed && (
         <>
           <Box className="flex min-w-0 flex-1 flex-col">

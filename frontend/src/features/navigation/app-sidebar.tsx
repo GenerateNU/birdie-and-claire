@@ -41,12 +41,7 @@ const myPiecesItem: AppSidebarItem = {
 export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
-
-  // Shares its query key with Home's name query, so it adds no request.
-  const accountQuery = useQuery({
-    ...getCurrentUserOptions(),
-    select: (user) => ({ name: user.name, pictureUrl: user.profile_picture_url }),
-  });
+  const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
     return {
@@ -71,13 +66,8 @@ export function AppSidebar() {
           onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
         },
       ]}
-      // The name and photo fill in once the account loads.
-      account={{
-        name: accountQuery.data?.name ?? "",
-        pictureUrl: accountQuery.data?.pictureUrl ?? null,
-        detail: "My account",
-        to: "/profile/settings",
-      }}
+      // The name fills in once the account loads.
+      account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}
     />
   );
 }
