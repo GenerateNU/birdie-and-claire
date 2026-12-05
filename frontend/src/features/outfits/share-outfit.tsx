@@ -92,41 +92,15 @@ export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
     }
   }
 
-  // sms: and mailto: links give no result when nothing handles them, which is common on desktop. Opening a
-  // handler moves focus away from the page, so a page that still has focus afterwards had none.
-  function openApp(href: string, appName: string) {
-    let left = false;
-
-    const markLeft = () => {
-      left = true;
-    };
-
-    window.addEventListener("blur", markLeft, { once: true });
-    document.addEventListener("visibilitychange", markLeft, { once: true });
-    window.location.href = href;
-
-    window.setTimeout(() => {
-      window.removeEventListener("blur", markLeft);
-      document.removeEventListener("visibilitychange", markLeft);
-
-      if (!left) {
-        toast.show({
-          message: `Couldn't open ${appName}. Copy the link instead.`,
-          variant: "error",
-        });
-      }
-    }, 1500);
-  }
-
   function shareTo(name: (typeof SHARE_TARGETS)[number]["name"], url: string) {
     const encodedUrl = encodeURIComponent(url);
 
     switch (name) {
       case "Messages":
-        openApp(`sms:?body=${encodedUrl}`, "Messages");
+        window.location.href = `sms:?body=${encodedUrl}`;
         break;
       case "Mail":
-        openApp(`mailto:?body=${encodedUrl}`, "Mail");
+        window.location.href = `mailto:?body=${encodedUrl}`;
         break;
       case "Facebook":
         window.open(
@@ -175,21 +149,20 @@ export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
       {shareLink !== null && (
         <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
       )}
-      <ul className="flex justify-center gap-md">
-        {SHARE_TARGETS.map(({ name, Icon }) => (
-          <li key={name}>
-            <IconButton
-              icon={Icon}
-              label={`Share to ${name}`}
-              variant="ghost"
-              disabled={shareLink === null}
-              onClick={() => {
-                if (shareLink !== null) shareTo(name, shareLink);
-              }}
-            />
-          </li>
-        ))}
-      </ul>
+      {shareLink !== null && (
+        <ul className="flex justify-center gap-md">
+          {SHARE_TARGETS.map(({ name, Icon }) => (
+            <li key={name}>
+              <IconButton
+                icon={Icon}
+                label={`Share to ${name}`}
+                variant="ghost"
+                onClick={() => shareTo(name, shareLink)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </Modal>
   );
 }
