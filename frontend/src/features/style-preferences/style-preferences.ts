@@ -99,6 +99,8 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
 
 export const fitFields: readonly FitField[] = ["neckline", "bottoms", "shoes"];
 
+export const preferenceFields: readonly PreferenceField[] = ["style", ...fitFields];
+
 export function togglePreference(
   preferences: StylePreferences,
   field: PreferenceField,
@@ -111,4 +113,17 @@ export function togglePreference(
       ? [...preferences[field], value]
       : preferences[field].filter((picked) => picked !== value),
   };
+}
+
+/** Whether two answers pick the same options, in any order. */
+export function samePreferences(a: StylePreferences, b: StylePreferences): boolean {
+  if (a.include_one_pieces !== b.include_one_pieces) {
+    return false;
+  }
+
+  return preferenceFields.every((field) => {
+    const picked: readonly PreferenceValue[] = a[field];
+
+    return picked.length === b[field].length && b[field].every((value) => picked.includes(value));
+  });
 }

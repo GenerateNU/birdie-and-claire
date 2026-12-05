@@ -85,6 +85,8 @@ export default {
         "modal-image": ModalImageWidth,
         menu: MenuWidth,
         "side-panel": SidePanelWidth,
+        "card-xxs": CardSize.xxs.width,
+        "card-xs": CardSize.xs.width,
         "card-sm": CardSize.sm.width,
         "card-lg": CardSize.lg.width,
         "item-md": ItemCardSize.md.width,
@@ -130,6 +132,8 @@ export default {
         ),
       },
       height: {
+        "card-xxs": CardSize.xxs.photoHeight,
+        "card-xs": CardSize.xs.photoHeight,
         "card-sm": CardSize.sm.photoHeight,
         "card-lg": CardSize.lg.photoHeight,
         "item-md": ItemCardSize.md.photoHeight,

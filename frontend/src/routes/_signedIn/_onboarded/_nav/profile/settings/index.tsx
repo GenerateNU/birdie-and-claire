@@ -2,9 +2,10 @@ import { ArrowRightIcon, TShirtIcon } from "@phosphor-icons/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Box, Divider, Link, Modal, Text } from "@/design-system";
+import { Box, Divider, Modal, Text } from "@/design-system";
 import { signOut } from "@/features/account/account";
 import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
+import { StylePreferencesModal } from "@/features/style-preferences/style-preferences-modal";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/settings/")({
   component: SettingsPage,
@@ -14,6 +15,7 @@ function SettingsPage() {
   const { email } = Route.useRouteContext();
   const navigate = useNavigate();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [showingStylePreferences, setShowingStylePreferences] = useState(false);
 
   return (
     <>
@@ -38,8 +40,9 @@ function SettingsPage() {
             <Text variant="body-l">{email}</Text>
           </Box>
           <Divider className="my-xs" />
-          <Link
-            to="/profile/settings/style-preferences"
+          <button
+            type="button"
+            onClick={() => setShowingStylePreferences(true)}
             className="flex items-center justify-between border border-primary bg-card px-lg py-md hover:bg-hover focus-ring"
           >
             <Box className="flex items-center gap-sm text-heading-s">
@@ -47,9 +50,12 @@ function SettingsPage() {
               Style Preferences
             </Box>
             <ArrowRightIcon size={16} aria-hidden="true" />
-          </Link>
+          </button>
         </Box>
-        {/* Inside the settings modal so it opens as a nested dialog, not one the first one blocks. */}
+        {/* Inside the settings modal so they open as nested dialogs, not ones the first one blocks. */}
+        {showingStylePreferences && (
+          <StylePreferencesModal onClose={() => setShowingStylePreferences(false)} />
+        )}
         <Modal
           open={confirmingSignOut}
           onClose={() => setConfirmingSignOut(false)}

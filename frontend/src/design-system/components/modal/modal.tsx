@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   ModalPanel,
   type ModalAction,
+  type ModalHeaderAction,
   type ModalSize,
 } from "@/design-system/components/modal/modal-panel";
 import { ModalOverlayContext } from "@/design-system/components/modal/modal-overlay-context";
@@ -31,6 +32,8 @@ type ModalProps = DismissProps & {
   message?: string;
   actions: ModalAction[];
   leadingAction?: ModalAction;
+  /** Takes the close button's place in the header. Esc and a click outside still dismiss it. */
+  headerAction?: ModalHeaderAction;
   size?: ModalSize;
   centered?: boolean;
   /** Makes it a split modal. See ModalPanel. */
@@ -46,6 +49,7 @@ export function Modal({
   message,
   actions,
   leadingAction,
+  headerAction,
   dismissible = false,
   busy = false,
   size,
@@ -80,7 +84,8 @@ export function Modal({
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
-          className="fixed left-1/2 top-1/2 max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"
+          // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
+          className="fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"
         >
           <ModalPanel
             title={title}
@@ -88,6 +93,7 @@ export function Modal({
             message={message}
             actions={actions}
             leadingAction={leadingAction}
+            headerAction={headerAction}
             size={size}
             centered={centered}
             image={image}
