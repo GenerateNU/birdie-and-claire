@@ -352,13 +352,19 @@ func TestRecommendRejectsAnExpansionOverTheLimits(t *testing.T) {
 
 	for name, answer := range tests {
 		t.Run(name, func(t *testing.T) {
+			model := &llmtest.Fake{Text: answer}
 			emb := &fakeEmbedder{}
-			_, err := newRecommendationService(answer, emb, &fakeProducts{}).RecommendProducts(context.Background(), summerWedding)
-			if err == nil || errors.Is(err, errs.ErrInvalidInput) {
-				t.Fatalf("err = %v, want a server error", err)
+			service := services.NewRecommendationService(&repository.Repository{Product: &fakeProducts{}, User: &fakeUsers{}}, model, emb)
+
+			_, err := service.RecommendProducts(context.Background(), summerWedding)
+			if !errors.Is(err, llm.ErrInvalidOutput) {
+				t.Fatalf("err = %v, want ErrInvalidOutput", err)
 			}
 			if strings.Contains(err.Error(), "tag1") || strings.Contains(err.Error(), "é") {
 				t.Errorf("err = %v, want sizes only, not the model's text", err)
+			}
+			if got := len(model.Requests()); got != 2 {
+				t.Errorf("made %d model requests, want 2", got)
 			}
 			if len(emb.phrases) != 0 {
 				t.Errorf("embedded %q, want nothing sent once the expansion is over a limit", emb.phrases)

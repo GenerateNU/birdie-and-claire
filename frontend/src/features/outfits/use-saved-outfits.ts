@@ -23,17 +23,10 @@ type SavedOutfitsFlow =
   | SavedOutfitsLoaded;
 
 export function useSavedOutfits(): SavedOutfitsFlow {
-  const {
-    data,
-    isPending,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    refetch,
-  } = usePagination(listOutfitsInfiniteOptions({ query: { limit: PAGE_SIZE } }));
+  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
+    usePagination(listOutfitsInfiniteOptions({ query: { limit: PAGE_SIZE } }));
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
     return { status: "loading" };

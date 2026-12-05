@@ -22,6 +22,10 @@ func TestParseBasicsRejectsValuesOffTheirLists(t *testing.T) {
 		return `[{"id": "22e8e7f2-752b-4744-98c1-4b314b660e79", "name": "Black Jeans", "product_type": "Jeans", "slot": "bottom",
 			"source": "basic", "image_file": "black-jeans.png", "source_url": "generated:openai", "product_target": "women", ` + extra + `"tags": ` + tags + `}]`
 	}
+	topEntry := func(extra string) string {
+		return `[{"id": "6f2a0c55-6d41-4f2e-9a52-2e8a4c3d9b10", "name": "Black Blazer", "product_type": "Blazers", "slot": "top",
+			"source": "basic", "image_file": "black-blazer.png", "source_url": "generated:openai", "product_target": "women", ` + extra + `"tags": ` + validTags + `}]`
+	}
 
 	tests := []struct {
 		name string
@@ -34,6 +38,13 @@ func TestParseBasicsRejectsValuesOffTheirLists(t *testing.T) {
 		{name: "unlisted type", data: entry(`"bottom_type": "culottes", `, validTags), want: `bottom_type "culottes"`},
 		{name: "missing tag list", data: entry("", strings.Replace(validTags, `"fit": ["regular"]`, `"fit": null`, 1)), want: "fit is missing"},
 		{name: "unknown field", data: entry(`"colour": "black", `, validTags), want: "unknown field"},
+		{name: "top secondary type", data: topEntry(`"secondary_type": "blazer", `)},
+		{name: "plain top", data: topEntry(`"secondary_type": "", `)},
+		{name: "unlabeled top", data: topEntry("")},
+		{name: "unlisted secondary type", data: topEntry(`"secondary_type": "hoodie", `), want: `secondary_type "hoodie" is not on its list`},
+		{name: "another slot's secondary type", data: topEntry(`"secondary_type": "hat", `), want: `secondary_type "hat" is not on its list`},
+		{name: "secondary type on a slot with none", data: entry(`"secondary_type": "jacket", `, validTags), want: "secondary_type is set on a bottom"},
+		{name: "no secondary type on a bottom", data: entry(`"secondary_type": "", `, validTags)},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

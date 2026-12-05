@@ -65,7 +65,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
   const {
     data: ownedData,
     hasNextPage: hasMoreOwned,
-    isFetchingNextPage: isFetchingMoreOwned,
+    isFetching: isFetchingOwned,
     isFetchNextPageError: isOwnedPageError,
     fetchNextPage: fetchMoreOwned,
   } = usePagination(
@@ -76,7 +76,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
 
   const loadMoreOwned = useLoadMore({
     fetchNextPage: fetchMoreOwned,
-    isFetchingNextPage: isFetchingMoreOwned,
+    isFetching: isFetchingOwned,
     isFetchNextPageError: isOwnedPageError,
   });
 
@@ -188,7 +188,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
       <SidePanel
         open={showingSelectedItems}
         onClose={() => setShowingSelectedItems(false)}
-        title="Selected Items"
+        title={`${selectedCount} Selected ${selectedCount === 1 ? "Item" : "Items"}`}
         footer={
           <>
             <AddItemsButton saving={saving} nothingToSave={nothingToSave} onClick={save} />
@@ -251,19 +251,12 @@ type CatalogProps = {
 };
 
 function Catalog({ filter, isSelected, onToggle, disabled, atLimit }: CatalogProps) {
-  const {
-    data,
-    isPending,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    refetch,
-  } = usePagination(
-    listBirdieAndClaireProductsInfiniteOptions({ query: { ...filter, limit: pageSize } }),
-  );
+  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
+    usePagination(
+      listBirdieAndClaireProductsInfiniteOptions({ query: { ...filter, limit: pageSize } }),
+    );
 
-  const loadMore = useLoadMore({ fetchNextPage, isFetchingNextPage, isFetchNextPageError });
+  const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
     return (

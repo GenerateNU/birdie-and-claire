@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { warmEmbedderMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type {
+  ErrorModel,
   RecommendationResponse,
   RecommendationSetting,
   RecommendationVibe,
@@ -11,7 +12,10 @@ import type {
 import { Box, Button, Page, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
-import { recommendOutfits } from "@/features/outfits/create-outfit/recommend-outfits";
+import {
+  isRateLimited,
+  recommendOutfits,
+} from "@/features/outfits/create-outfit/recommend-outfits";
 
 type ReviewProps = {
   occasion: string;
@@ -68,8 +72,19 @@ export function Review({
 
       onResults(outfits);
     },
-    onError: () => {
+    onError: (error) => {
       if (abortController.current.signal.aborted) {
+        return;
+      }
+
+      // SAFETY: the API client throws an ApiError, which carries the response's status. Any other
+      // failure, such as a dropped connection, has none, and isRateLimited reads it as undefined.
+      if (isRateLimited(error as ErrorModel)) {
+        toast.show({
+          message: "You're creating outfits too fast. Wait a minute and try again.",
+          variant: "error",
+        });
+
         return;
       }
 
