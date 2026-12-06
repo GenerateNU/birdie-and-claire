@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { OutfitResponse } from "@/api/generated/types.gen";
 import { AddTile, Modal, OutfitCard } from "@/design-system";
+import { SaveToCollections } from "@/features/collections/save-to-collections";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { nextFocusAfterDelete, piecesLine } from "@/features/outfits/saved-outfits";
 import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
@@ -32,6 +33,7 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
   // An id rather than the outfit, so the dialog follows the list as it refetches after a share.
   const [outfitIdToShare, setOutfitIdToShare] = useState<string | null>(null);
   const outfitToShare = outfits.find((outfit) => outfit.id === outfitIdToShare);
+  const [outfitIdToSave, setOutfitIdToSave] = useState<string | null>(null);
   // Where focus goes after the modal has closed. It is set when a delete finishes, because the
   // open modal keeps focus until then.
   const focusAfterClose = useRef<{ outfitId: string | null } | null>(null);
@@ -124,7 +126,6 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
               menu={{
                 label: `Actions for ${outfit.name}`,
                 actions: [
-                  { label: "Share", onSelect: () => setOutfitIdToShare(outfit.id) },
                   {
                     label: "Edit",
                     onSelect: () =>
@@ -133,6 +134,8 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
                         params: { outfitId: outfit.id },
                       }),
                   },
+                  { label: "Add to collection", onSelect: () => setOutfitIdToSave(outfit.id) },
+                  { label: "Share", onSelect: () => setOutfitIdToShare(outfit.id) },
                   { label: "Delete", destructive: true, onSelect: () => setOutfitToDelete(outfit) },
                 ],
               }}
@@ -194,6 +197,9 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
       </Modal>
       {outfitToShare && (
         <ShareOutfitDialog outfit={outfitToShare} onClose={() => setOutfitIdToShare(null)} />
+      )}
+      {outfitIdToSave && (
+        <SaveToCollections outfitId={outfitIdToSave} onClose={() => setOutfitIdToSave(null)} />
       )}
     </>
   );

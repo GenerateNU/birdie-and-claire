@@ -14,6 +14,7 @@ import {
   Modal,
   Skeleton,
   Text,
+  useToast,
 } from "@/design-system";
 import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
@@ -29,6 +30,7 @@ type OwnedPiecesPageProps = {
 /** My Pieces, filtered to one Add Items tab when `category` is set. */
 export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
+  const toast = useToast();
   const categoryTab = catalogTabs.find((tab) => tab.value === category);
   const [adding, setAdding] = useState(false);
   const piecesRef = useRef<HTMLDivElement>(null);
@@ -39,19 +41,22 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
 
   return (
     <>
-      <Box className="mb-lg flex items-center justify-between gap-md">
-        <Text variant="heading">Pieces I Own</Text>
-        <FilterMenu
-          label="Filter"
-          options={catalogTabs}
-          value={category ?? null}
-          onValueChange={(nextCategory) =>
-            void navigate({
-              to: "/profile/pieces",
-              search: nextCategory === null ? {} : { category: nextCategory },
-            })
-          }
-        />
+      <Box className="mb-lg flex flex-col gap-sm">
+        <Box className="flex items-center justify-between gap-md">
+          <Text variant="heading">My Pieces</Text>
+          <FilterMenu
+            label="Filter"
+            options={catalogTabs}
+            value={category ?? null}
+            onValueChange={(nextCategory) =>
+              void navigate({
+                to: "/profile/pieces",
+                search: nextCategory === null ? {} : { category: nextCategory },
+              })
+            }
+          />
+        </Box>
+        <Text variant="body-l">Pieces that I own from Birdie & Claire</Text>
       </Box>
       <OwnedPieces
         filter={categoryTab?.filter}
@@ -73,6 +78,7 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
       >
         <PiecePicker
           onSaved={() => {
+            toast.show({ message: "Pieces saved", variant: "success" });
             closedBySave.current = true;
             setAdding(false);
           }}
@@ -122,13 +128,7 @@ function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box
-      ref={piecesRef}
-      tabIndex={-1}
-      role="group"
-      aria-label="Pieces I own"
-      className="focus-ring"
-    >
+    <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
       {pieces.length === 0 ? (
         <NoPieces filtered={filter !== undefined} onAdd={onAdd} />
       ) : (
@@ -143,7 +143,7 @@ function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
             {/* Saved outfits hides its add tile while filtered too. */}
             {filter === undefined && (
               <li>
-                <AddTile label="Add another piece" onClick={onAdd} />
+                <AddTile title="Something else?" label="Add your own" onClick={onAdd} />
               </li>
             )}
             {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
