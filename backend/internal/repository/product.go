@@ -57,6 +57,8 @@ const (
 	typePickBonus = 0
 	// untuned: never swept on the Birdie & Claire catalog; see docs/Style_Preferences_Design.md
 	necklinePickBonus = 0.05
+	// untuned: docs/Basics_Research.md's small penalty, so a basic only wins a slot when it is a clearly better match
+	basicPenalty = 0.05
 )
 
 // FindSimilarParams says which products FindSimilar ranks and how. Tags match both the store's tags and the labeled
@@ -72,7 +74,9 @@ type FindSimilarParams struct {
 	// keeps every secondary type.
 	SameSecondaryTypeAs *uuid.UUID
 	models.SecondaryTypeFilter
-	Limit int
+	// Source keeps only the products from this source. Nil keeps every source.
+	Source *models.ProductSource
+	Limit  int
 }
 
 // ScoredProduct is a FindSimilar result. A lower score is a better match.
@@ -195,7 +199,8 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 					- $4::float8 * (SELECT count(*) FROM unnest(all_tags.tags) tag WHERE tag = ANY($5::text[]))
 					-- only the slot's own type is ever set, so the first non-null one is the product's type
 					- $8::float8 * COALESCE(COALESCE(p.attributes->>'neckline_type', p.attributes->>'bottom_type', p.attributes->>'shoe_type')
-						= ANY($9::text[]), false)::int AS score
+						= ANY($9::text[]), false)::int
+					+ $13::float8 * (p.source = 'basic')::int AS score
 			FROM products p
 			CROSS JOIN LATERAL (
 				-- stored tags keep the catalog's casing, so they are lowered; labeled tags are already lowercase
@@ -220,6 +225,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 				AND ($10::uuid IS NULL OR p.secondary_type IS NOT DISTINCT FROM
 					COALESCE((SELECT anchor.secondary_type FROM products anchor WHERE anchor.id = $10), p.secondary_type))
 				AND `+secondaryTypeConditions("$11", "$12")+`
+				AND ($14::product_source IS NULL OR p.source = $14)
 			ORDER BY score, p.id
 			LIMIT $6
 		)
@@ -236,7 +242,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 		ORDER BY r.score, r.id
 	`, pgvector.NewVector(params.Embedding), params.Slot, params.ExcludeTags, bonusPerTag, params.NiceTags, params.Limit,
 		params.ExcludeProductIDs, pickBonus, params.TypePicks, params.SameSecondaryTypeAs, params.SecondaryTypes,
-		params.ExcludeSecondaryTypes)
+		params.ExcludeSecondaryTypes, basicPenalty, params.Source)
 	if err != nil {
 		return nil, fmt.Errorf("find similar products in slot %s: %w", params.Slot, err)
 	}
