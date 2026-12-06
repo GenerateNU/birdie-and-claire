@@ -3,11 +3,9 @@ import { useState } from "react";
 
 import { Box, Button, ExternalLink, PieceRow, SectionHeader, TextButton } from "@/design-system";
 import type { OutfitDetailProductResponse, ProductResponse } from "@/api/generated/types.gen";
-import { shoppingUrl } from "@/lib/shopping-url";
+import { shoppingUrl, STORE_PRODUCT_URL } from "@/lib/shopping-url";
 
 const STORE_BRAND = "Birdie & Claire";
-
-const STORE_PRODUCT_URL = "https://birdieandclaire.com/products";
 
 // The Figma shows two pieces, then "N more pieces".
 const COLLAPSED_PIECE_COUNT = 2;
