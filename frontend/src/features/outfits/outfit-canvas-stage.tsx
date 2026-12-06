@@ -65,7 +65,7 @@ const canvasVariants = {
     },
   },
   card: {
-    stage: "",
+    stage: "rounded-md",
     // shrink-0 keeps the canvas wider than the card, so the stage's overflow-hidden crops its sides.
     canvas: "shrink-0",
     canvasSize: { height: `${CARD_CANVAS_HEIGHT * 100}cqh` },
@@ -179,7 +179,7 @@ export function CanvasStage({ controls, onClick, variant, children }: CanvasStag
     <Box
       onClick={onClick}
       className={joinClasses(
-        "relative isolate flex h-full items-center justify-center overflow-hidden rounded-md bg-surface [container-type:size]",
+        "relative isolate flex h-full items-center justify-center overflow-hidden bg-surface [container-type:size]",
         stage,
       )}
     >

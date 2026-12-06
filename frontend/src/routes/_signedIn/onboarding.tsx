@@ -168,7 +168,7 @@ function Onboarding() {
   }
 
   return (
-    <Page className="relative flex flex-col items-center gap-xxl">
+    <Page className="relative flex flex-col items-center gap-xl py-md">
       {back !== null && (
         <Button
           label="Back"
@@ -181,14 +181,14 @@ function Onboarding() {
       )}
       <OnboardingStepper stage={step === "style" ? "style" : "fit"} />
 
-      <Box className="flex flex-1 flex-col items-center justify-center gap-xxl">
+      <Box className="flex flex-1 flex-col items-center justify-center gap-lg">
         <Box className="flex flex-col items-center gap-sm">
           <Text variant="display">{questions[step].prompt}</Text>
           {questions[step].subtitle !== undefined && (
             <Text variant="heading-m-italic">{questions[step].subtitle}</Text>
           )}
         </Box>
-        <Box className="flex flex-col items-center gap-lg">
+        <Box className="flex flex-col items-center gap-md">
           <Text variant="body-l">{preferences[step].length} selected</Text>
           <Cards field={step} preferences={preferences} onToggle={toggle} disabled={saving} />
           {/* Dresses and jumpsuits replace a top and bottom, so the choice sits with the bottoms. */}

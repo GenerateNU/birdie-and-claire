@@ -1,6 +1,7 @@
 import { CoatHangerIcon } from "@phosphor-icons/react";
+import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState, type RefObject } from "react";
 
 import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -10,11 +11,13 @@ import {
   ErrorState,
   FilterMenu,
   LoadMoreSentinel,
+  Modal,
   Skeleton,
   Text,
 } from "@/design-system";
 import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
+import { PiecePicker, saveOwnedPiecesMutationKey } from "@/features/pieces/piece-picker";
 import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
@@ -27,6 +30,12 @@ type OwnedPiecesPageProps = {
 export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
   const categoryTab = catalogTabs.find((tab) => tab.value === category);
+  const [adding, setAdding] = useState(false);
+  const piecesRef = useRef<HTMLDivElement>(null);
+  // A first save swaps the empty state, and the Add items button that opened the modal, for the
+  // list, so focus goes to the pieces instead of the gone button. Dismissing keeps the default.
+  const closedBySave = useRef(false);
+  const savingPieces = useIsMutating({ mutationKey: saveOwnedPiecesMutationKey }) > 0;
 
   return (
     <>
@@ -44,15 +53,42 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
           }
         />
       </Box>
-      <OwnedPieces filter={categoryTab?.filter} />
+      <OwnedPieces
+        filter={categoryTab?.filter}
+        piecesRef={piecesRef}
+        onAdd={() => {
+          closedBySave.current = false;
+          setAdding(true);
+        }}
+      />
+      <Modal
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add Items"
+        actions={[]}
+        dismissible
+        busy={savingPieces}
+        size="lg"
+        finalFocus={() => (closedBySave.current ? piecesRef.current : true)}
+      >
+        <PiecePicker
+          onSaved={() => {
+            closedBySave.current = true;
+            setAdding(false);
+          }}
+        />
+      </Modal>
     </>
   );
 }
 
-function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
-  const navigate = useNavigate();
-  const piecesRef = useRef<HTMLDivElement>(null);
+type OwnedPiecesProps = {
+  filter: CatalogTabFilter | undefined;
+  piecesRef: RefObject<HTMLDivElement | null>;
+  onAdd: () => void;
+};
 
+function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
     usePagination(listCurrentUserPiecesInfiniteOptions({ query: { limit: 20, ...filter } }));
 
@@ -94,7 +130,7 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
       className="focus-ring"
     >
       {pieces.length === 0 ? (
-        <NoPieces filtered={filter !== undefined} />
+        <NoPieces filtered={filter !== undefined} onAdd={onAdd} />
       ) : (
         <>
           {/* No scroll anchoring: when a removed piece above the fold leaves, Chrome would scroll up a
@@ -107,10 +143,7 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
             {/* Saved outfits hides its add tile while filtered too. */}
             {filter === undefined && (
               <li>
-                <AddTile
-                  label="Add another piece"
-                  onClick={() => void navigate({ to: "/pieces/add" })}
-                />
+                <AddTile label="Add another piece" onClick={onAdd} />
               </li>
             )}
             {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
@@ -128,7 +161,7 @@ function OwnedPieces({ filter }: { filter: CatalogTabFilter | undefined }) {
   );
 }
 
-function NoPieces({ filtered }: { filtered: boolean }) {
+function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void }) {
   const navigate = useNavigate();
 
   if (filtered) {
@@ -148,7 +181,7 @@ function NoPieces({ filtered }: { filtered: boolean }) {
       title="No pieces yet"
       description="Add the Birdie & Claire pieces you own."
       icon={CoatHangerIcon}
-      action={{ label: "Add items", onClick: () => void navigate({ to: "/pieces/add" }) }}
+      action={{ label: "Add items", onClick: onAdd }}
     />
   );
 }

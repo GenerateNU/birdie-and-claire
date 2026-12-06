@@ -116,11 +116,14 @@ export const HomeProductCardSize = {
   imageHeight: "14.125rem",
 } as const;
 
-// An outfit slot's width and photo heights (`w-outfit-slot`, `h-outfit-slot-*`), from Figma.
+// An outfit slot's width and photo heights (`w-outfit-slot`, `h-outfit-slot-*`), from Figma. The
+// smallest photo height (`min-h-outfit-slot-photo`) isn't in Figma: it's a guess at the least a photo
+// can shrink to and still show the piece, matching an extra-small item card's photo.
 export const OutfitSlotSize = {
   width: "258px",
   photoHeight: "168px",
   emptyHeight: "208px",
+  minPhotoHeight: "80px",
 } as const;
 
 // The thumbnail in a piece row (`w-row-thumbnail`, `h-row-thumbnail`), from Figma.

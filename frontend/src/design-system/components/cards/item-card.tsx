@@ -1,7 +1,7 @@
-import { Button as BaseButton } from "@base-ui/react/button";
 import { TrashSimpleIcon } from "@phosphor-icons/react";
 
 import stamp from "@/design-system/assets/stamp.png";
+import { IconButton } from "@/design-system/components/buttons/icon-button";
 import { CardImage } from "@/design-system/components/cards/card-image";
 import {
   CardCheckBox,
@@ -115,15 +115,15 @@ export function ItemCard({
       )}
       {onRemove && (
         // After the select cover, so it stays clickable above it.
-        <BaseButton
-          type="button"
-          aria-label={`Remove ${name}`}
+        <IconButton
+          icon={TrashSimpleIcon}
+          label={`Remove ${name}`}
+          variant="secondary"
+          size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className={`absolute left-xs top-xs flex size-control items-center justify-center border bg-background text-error focus-ring ${disabled ? "" : "cursor-pointer hover:bg-error-subtle"}`}
-        >
-          <TrashSimpleIcon size={18} aria-hidden="true" />
-        </BaseButton>
+          className="absolute left-xs top-xs"
+        />
       )}
       <CardFooter menu={menu} className="gap-xxs">
         <Box className={nameClasses}>{name}</Box>

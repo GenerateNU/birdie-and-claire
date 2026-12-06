@@ -4,7 +4,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import {
-  getCurrentUserOptions,
   getCurrentUserQueryKey,
   replaceCurrentUserStylePreferencesMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
@@ -19,6 +18,7 @@ import {
   Spinner,
   Text,
 } from "@/design-system";
+import { currentUserQuery } from "@/features/account/account";
 import {
   fitFields,
   includeOnePiecesLabel,
@@ -45,7 +45,7 @@ function savedPreferences(user: CurrentUserResponse): StylePreferences {
 }
 
 function StylePreferencesPage() {
-  const preferencesQuery = useQuery({ ...getCurrentUserOptions(), select: savedPreferences });
+  const preferencesQuery = useQuery({ ...currentUserQuery(), select: savedPreferences });
 
   if (preferencesQuery.isPending) {
     return <Spinner />;

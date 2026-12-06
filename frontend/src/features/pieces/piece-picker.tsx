@@ -59,7 +59,7 @@ type PiecePickerProps = {
 };
 
 /** Picks the catalog pieces the shopper owns and saves the change. Pieces they already own start
- * selected, and unselecting one removes it. Onboarding and /pieces/add both use it. */
+ * selected, and unselecting one removes it. Onboarding and My Pieces both open it in the Add Items modal. */
 export function PiecePicker({ onSaved }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
@@ -161,10 +161,13 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
           />
         }
       >
-        {/* A fixed height, so the modal keeps one size whichever tab is open. A scroll box clips
-            on every side, so the padding leaves room for the selected ring and hover outline
-            outside the cards, and the negative margin keeps the grid where Figma puts it. */}
-        <Box className="scrollbar-thin -m-sm h-item-grid overflow-y-auto p-sm">
+        {/* A fixed height, so the modal keeps one size whichever tab is open, capped so the modal
+            fits a short screen: 300px is about the modal's header, tabs, buttons, and margin. It
+            keeps at least a card photo's height, and on a screen too short for that the modal
+            scrolls. A scroll box clips on every side, so the padding leaves room for the selected
+            ring and hover outline outside the cards, and the negative margin keeps the grid where
+            Figma puts it. */}
+        <Box className="scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm">
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
