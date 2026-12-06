@@ -43,7 +43,7 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
     <>
       <Box className="mb-lg flex flex-col gap-sm">
         <Box className="flex items-center justify-between gap-md">
-          <Text variant="heading">Pieces I Own</Text>
+          <Text variant="heading">My Pieces</Text>
           <FilterMenu
             label="Filter"
             options={catalogTabs}
@@ -128,13 +128,7 @@ function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box
-      ref={piecesRef}
-      tabIndex={-1}
-      role="group"
-      aria-label="Pieces I own"
-      className="focus-ring"
-    >
+    <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
       {pieces.length === 0 ? (
         <NoPieces filtered={filter !== undefined} onAdd={onAdd} />
       ) : (
