@@ -6,8 +6,10 @@ import { Form, Modal, TextArea, TextField } from "@/design-system";
 import { sameTags, TagsField, tagsSchema } from "@/features/outfits/tags-field";
 
 // The body's name and description are optional because a PATCH can leave them out; the fields here always send one.
+const nameSchema = zUpdateOutfitInputBody.shape.name.unwrap();
+
 const saveSchema = z.object({
-  name: z.string().trim().pipe(zUpdateOutfitInputBody.shape.name.unwrap()),
+  name: z.string().trim().min(1, "Give your outfit a name.").pipe(nameSchema),
   description: z.string().trim().pipe(zUpdateOutfitInputBody.shape.description.unwrap()),
   tags: tagsSchema,
 });
@@ -97,11 +99,13 @@ export function SaveOutfitDialog({
       dismissible
       busy={saving}
     >
-      <Form form={form}>
+      <Form form={form} className="flex flex-col gap-lg">
         <form.Field name="name">
           {(field) => (
             <TextField
               label="Outfit name"
+              helper={`Up to ${nameSchema.maxLength} characters`}
+              maxLength={nameSchema.maxLength ?? undefined}
               required
               // Also stops Enter from submitting a second save.
               disabled={saving}

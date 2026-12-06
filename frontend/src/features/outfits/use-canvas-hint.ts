@@ -10,15 +10,9 @@ function readSeen(): boolean {
   }
 }
 
-type CanvasHintState = { hasPieces: boolean; pieceSelected: boolean };
-
-/** Shown until the user first selects a piece, in this browser. Selecting via Swap counts too. */
-export function useCanvasHint({ hasPieces, pieceSelected }: CanvasHintState): boolean {
+/** Shown while the outfit has pieces, until `markSeen` is called once in this browser. */
+export function useCanvasHint(hasPieces: boolean) {
   const [seen, setSeen] = useState(readSeen);
-
-  if (pieceSelected && !seen) {
-    setSeen(true);
-  }
 
   useEffect(() => {
     if (!seen) {
@@ -32,5 +26,5 @@ export function useCanvasHint({ hasPieces, pieceSelected }: CanvasHintState): bo
     }
   }, [seen]);
 
-  return hasPieces && !seen;
+  return { visible: hasPieces && !seen, markSeen: () => setSeen(true) };
 }
