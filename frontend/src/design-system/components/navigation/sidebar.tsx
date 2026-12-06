@@ -10,7 +10,12 @@ import { NavItem, type NavTarget } from "@/design-system/components/navigation/n
 import { Box } from "@/design-system/primitives/box";
 import { Divider } from "@/design-system/primitives/divider";
 
-type SubItem = { label: string; active?: boolean } & NavTarget;
+type SubItem = {
+  /** Unique among its siblings, unlike a label: two collections can share a name. */
+  id: string;
+  label: string;
+  active?: boolean;
+} & NavTarget;
 
 type SidebarItem = {
   label: string;
@@ -111,8 +116,8 @@ function SidebarGroup({ items, collapsed }: SidebarGroupProps) {
           <NavItem {...item} level={collapsed ? "collapsed" : "main"} />
           {!collapsed && subItems && (
             <ul className="mt-xxs flex flex-col gap-xxs">
-              {subItems.map((subItem) => (
-                <li key={subItem.label}>
+              {subItems.map(({ id, ...subItem }) => (
+                <li key={id}>
                   <NavItem {...subItem} level="sub" />
                 </li>
               ))}
