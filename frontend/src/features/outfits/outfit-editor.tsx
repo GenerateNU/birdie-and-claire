@@ -1,6 +1,6 @@
 import { QuestionIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
@@ -26,8 +26,9 @@ type OutfitEditorProps = {
   initialProducts: Product[];
   /** What the save dialog starts with. */
   details: { name: string; description: string; tags: string[] };
-  /** A new outfit can be saved without changes, since saving is what creates it. */
-  isNew: boolean;
+  /** Disables Confirm until the pieces or details differ from where they started, so a copy of a
+   * base outfit isn't saved unchanged. */
+  requireChanges: boolean;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
   saving: boolean;
@@ -45,7 +46,7 @@ type EditorFrameProps = {
 export function OutfitEditor({
   initialProducts,
   details,
-  isNew,
+  requireChanges,
   suggestionsOutfitId,
   saving,
   onSave,
@@ -57,7 +58,7 @@ export function OutfitEditor({
   const selection = useEditorSelection(draft.items);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
-  const productsChanged = isNew || draft.isDirty;
+  const savedRef = useRef(false);
 
   const showCanvasHint = useCanvasHint({
     hasPieces: draft.items.length > 0,
@@ -66,8 +67,19 @@ export function OutfitEditor({
 
   function save(values: SaveOutfitValues) {
     onSave(
-      { values, productIds: draft.items.map((item) => item.product.id), productsChanged },
+      {
+        values,
+        productIds: draft.items.map((item) => item.product.id),
+        productsChanged: draft.isDirty,
+      },
       (outfitId) => {
+        // A save with nothing to send finishes before Confirm can disable, so a double click
+        // lands here twice.
+        if (savedRef.current) {
+          return;
+        }
+
+        savedRef.current = true;
         // The draft resets only on the next render, so the guard still sees unsaved edits here,
         // and a navigation held during the save is answered with stay before the move below.
         leave.allowLeaving();
@@ -185,7 +197,8 @@ export function OutfitEditor({
         savedName={details.name}
         savedDescription={details.description}
         savedTags={details.tags}
-        productsChanged={productsChanged}
+        productsChanged={draft.isDirty}
+        requireChanges={requireChanges}
         saving={saving}
         onCancel={() => setSaveDialogOpen(false)}
         onSave={save}
@@ -279,7 +292,7 @@ export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
-        logoTo="/profile/outfits"
+        logoTo="/"
         actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
       {children}
