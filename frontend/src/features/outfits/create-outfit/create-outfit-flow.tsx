@@ -29,6 +29,7 @@ import {
   vibeCards,
   weatherConditions,
   weatherTiles,
+  weatherTilesForSetting,
   type Step,
   type WeatherTile,
 } from "@/features/outfits/create-outfit/create-outfit-options";
@@ -82,6 +83,22 @@ export function CreateOutfitFlow() {
 
     if (pressed) {
       setCustomOccasion("");
+    }
+  }
+
+  // Indoors hides the condition chips and some tiles, so a hidden pick would still reach the summary
+  // and the API unless it is cleared here.
+  function changeSetting(next: RecommendationSetting) {
+    setSetting(next);
+
+    if (next !== RecommendationSetting.INDOORS) {
+      return;
+    }
+
+    setConditions([]);
+
+    if (!weatherTilesForSetting(next).some((tile) => tile.value === weatherTile)) {
+      setWeatherTile(null);
     }
   }
 
@@ -159,7 +176,7 @@ export function CreateOutfitFlow() {
         next={{ onClick: () => advanceTo("vibe"), disabled: weatherTile === null }}
         onBack={() => goBackTo("questions-intro")}
       >
-        <Box className="flex flex-col items-center gap-lg">
+        <Box className="flex flex-col items-center gap-xl">
           <SegmentedControl
             label="Setting"
             options={[
@@ -167,30 +184,31 @@ export function CreateOutfitFlow() {
               { label: "Indoors", value: RecommendationSetting.INDOORS },
             ]}
             value={setting}
-            onValueChange={setSetting}
+            onValueChange={changeSetting}
           />
           <OptionTileGroup
-            options={weatherTiles}
+            options={weatherTilesForSetting(setting)}
             value={weatherTile}
             onValueChange={setWeatherTile}
           />
-          <Text variant="body-l">Anything else?</Text>
-          <Box className="flex flex-wrap justify-center gap-xs">
-            {weatherConditions.map(({ label, value }) => (
-              <Chip
-                key={value}
-                label={label}
-                selected={conditions.includes(value)}
-                onSelectedChange={(selected) =>
-                  setConditions(
-                    selected
-                      ? [...conditions, value]
-                      : conditions.filter((picked) => picked !== value),
-                  )
-                }
-              />
-            ))}
-          </Box>
+          {setting === RecommendationSetting.OUTDOORS && (
+            <Box className="flex flex-wrap justify-center gap-xs">
+              {weatherConditions.map(({ label, value }) => (
+                <Chip
+                  key={value}
+                  label={label}
+                  selected={conditions.includes(value)}
+                  onSelectedChange={(selected) =>
+                    setConditions(
+                      selected
+                        ? [...conditions, value]
+                        : conditions.filter((picked) => picked !== value),
+                    )
+                  }
+                />
+              ))}
+            </Box>
+          )}
         </Box>
       </StepScreen>
     );
