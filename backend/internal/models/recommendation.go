@@ -8,7 +8,7 @@ import (
 )
 
 type RecommendationRequest struct {
-	Occasion string                 `json:"occasion" required:"true" minLength:"1" maxLength:"100" doc:"A preset such as \"Workday\" or the shopper's own words"`
+	Occasion string                 `json:"occasion" required:"true" minLength:"1" maxLength:"250" doc:"A preset such as \"Workday\" or the shopper's own words"`
 	Details  []RecommendationDetail `json:"details" required:"false" doc:"The shopper's other answers, each key at most once"`
 	// 6 is the most pieces that can share an outfit: a jacket, a top, a bottom or a one-piece worn over the top, a shoe
 	// and two accessories
@@ -17,8 +17,8 @@ type RecommendationRequest struct {
 
 type RecommendationDetail struct {
 	Key RecommendationDetailKey `json:"key" enum:"weather,setting,conditions,vibe,custom"`
-	// 200 is the custom limit; weather, setting, conditions, and vibe values are checked against their lists
-	Value string `json:"value" minLength:"1" maxLength:"200" doc:"For weather, one of RecommendationWeather; for setting, one of RecommendationSetting; for conditions, distinct RecommendationCondition values separated by commas, such as \"humid,rainy\"; for vibe, one of RecommendationVibe; free text for custom. The server checks the value against its key"`
+	// 250 is the custom limit; weather, setting, conditions, and vibe values are checked against their lists
+	Value string `json:"value" minLength:"1" maxLength:"250" doc:"For weather, one of RecommendationWeather; for setting, one of RecommendationSetting; for conditions, distinct RecommendationCondition values separated by commas, such as \"humid,rainy\"; for vibe, one of RecommendationVibe; free text for custom. The server checks the value against its key"`
 }
 
 // TransformSchema points value at the RecommendationWeather, RecommendationSetting, RecommendationCondition, and RecommendationVibe schemas from
