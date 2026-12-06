@@ -67,11 +67,13 @@ export function AppSidebar() {
   // Drafts sits in this list in Figma, but waits on drafts existing (#205).
   const savedOutfitsSubItems = [
     {
+      id: "all-outfits",
       label: "All outfits",
       to: "/profile/outfits" as const,
       active: Boolean(matchRoute({ to: "/profile/outfits" })),
     },
     ...(collectionsQuery.data?.items ?? []).map((collection) => ({
+      id: collection.id,
       label: collection.name,
       onClick: () =>
         void navigate({
@@ -86,7 +88,7 @@ export function AppSidebar() {
       ),
     })),
     // Figma writes the plus into the label rather than drawing an icon.
-    { label: "+ New collection", onClick: () => setCreatingCollection(true) },
+    { id: "new-collection", label: "+ New collection", onClick: () => setCreatingCollection(true) },
   ];
 
   return (
