@@ -24,7 +24,6 @@ import { Route as SignedInOnboardedCreateOutfitIndexRouteImport } from './routes
 import { Route as SignedInOnboardedCreateOutfitBaseRouteImport } from './routes/_signedIn/_onboarded/create-outfit/base'
 import { Route as SignedInOnboardedCreateOutfitBuildRouteImport } from './routes/_signedIn/_onboarded/create-outfit/build'
 import { Route as SignedInOnboardedCreateOutfitOccasionRouteImport } from './routes/_signedIn/_onboarded/create-outfit/occasion'
-import { Route as SignedInOnboardedPiecesAddRouteImport } from './routes/_signedIn/_onboarded/pieces/add'
 import { Route as SignedInOnboardedNavProfileIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/index'
 import { Route as SignedInOnboardedNavProfileOutfitsRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/outfits'
 import { Route as SignedInOnboardedNavProfilePiecesRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/pieces'
@@ -112,12 +111,6 @@ const SignedInOnboardedCreateOutfitOccasionRoute =
     path: '/create-outfit/occasion',
     getParentRoute: () => SignedInOnboardedRouteRoute,
   } as any)
-const SignedInOnboardedPiecesAddRoute =
-  SignedInOnboardedPiecesAddRouteImport.update({
-    id: '/pieces/add',
-    path: '/pieces/add',
-    getParentRoute: () => SignedInOnboardedRouteRoute,
-  } as any)
 const SignedInOnboardedNavProfileIndexRoute =
   SignedInOnboardedNavProfileIndexRouteImport.update({
     id: '/',
@@ -179,7 +172,6 @@ export interface FileRoutesByFullPath {
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
-  '/pieces/add': typeof SignedInOnboardedPiecesAddRoute
   '/create-outfit/': typeof SignedInOnboardedCreateOutfitIndexRoute
   '/profile/outfits': typeof SignedInOnboardedNavProfileOutfitsRoute
   '/profile/pieces': typeof SignedInOnboardedNavProfilePiecesRoute
@@ -201,7 +193,6 @@ export interface FileRoutesByTo {
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
-  '/pieces/add': typeof SignedInOnboardedPiecesAddRoute
   '/create-outfit': typeof SignedInOnboardedCreateOutfitIndexRoute
   '/profile/outfits': typeof SignedInOnboardedNavProfileOutfitsRoute
   '/profile/pieces': typeof SignedInOnboardedNavProfilePiecesRoute
@@ -228,7 +219,6 @@ export interface FileRoutesById {
   '/_signedIn/_onboarded/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/_signedIn/_onboarded/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/_signedIn/_onboarded/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
-  '/_signedIn/_onboarded/pieces/add': typeof SignedInOnboardedPiecesAddRoute
   '/_signedIn/_onboarded/create-outfit/': typeof SignedInOnboardedCreateOutfitIndexRoute
   '/_signedIn/_onboarded/_nav/profile/outfits': typeof SignedInOnboardedNavProfileOutfitsRoute
   '/_signedIn/_onboarded/_nav/profile/pieces': typeof SignedInOnboardedNavProfilePiecesRoute
@@ -253,7 +243,6 @@ export interface FileRouteTypes {
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
-    | '/pieces/add'
     | '/create-outfit/'
     | '/profile/outfits'
     | '/profile/pieces'
@@ -275,7 +264,6 @@ export interface FileRouteTypes {
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
-    | '/pieces/add'
     | '/create-outfit'
     | '/profile/outfits'
     | '/profile/pieces'
@@ -301,7 +289,6 @@ export interface FileRouteTypes {
     | '/_signedIn/_onboarded/create-outfit/base'
     | '/_signedIn/_onboarded/create-outfit/build'
     | '/_signedIn/_onboarded/create-outfit/occasion'
-    | '/_signedIn/_onboarded/pieces/add'
     | '/_signedIn/_onboarded/create-outfit/'
     | '/_signedIn/_onboarded/_nav/profile/outfits'
     | '/_signedIn/_onboarded/_nav/profile/pieces'
@@ -428,13 +415,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInOnboardedCreateOutfitOccasionRouteImport
       parentRoute: typeof SignedInOnboardedRouteRoute
     }
-    '/_signedIn/_onboarded/pieces/add': {
-      id: '/_signedIn/_onboarded/pieces/add'
-      path: '/pieces/add'
-      fullPath: '/pieces/add'
-      preLoaderRoute: typeof SignedInOnboardedPiecesAddRouteImport
-      parentRoute: typeof SignedInOnboardedRouteRoute
-    }
     '/_signedIn/_onboarded/_nav/profile/': {
       id: '/_signedIn/_onboarded/_nav/profile/'
       path: '/'
@@ -548,7 +528,6 @@ interface SignedInOnboardedRouteRouteChildren {
   SignedInOnboardedCreateOutfitBaseRoute: typeof SignedInOnboardedCreateOutfitBaseRoute
   SignedInOnboardedCreateOutfitBuildRoute: typeof SignedInOnboardedCreateOutfitBuildRoute
   SignedInOnboardedCreateOutfitOccasionRoute: typeof SignedInOnboardedCreateOutfitOccasionRoute
-  SignedInOnboardedPiecesAddRoute: typeof SignedInOnboardedPiecesAddRoute
   SignedInOnboardedCreateOutfitIndexRoute: typeof SignedInOnboardedCreateOutfitIndexRoute
   SignedInOnboardedOutfitsOutfitIdEditRoute: typeof SignedInOnboardedOutfitsOutfitIdEditRoute
 }
@@ -563,7 +542,6 @@ const SignedInOnboardedRouteRouteChildren: SignedInOnboardedRouteRouteChildren =
       SignedInOnboardedCreateOutfitBuildRoute,
     SignedInOnboardedCreateOutfitOccasionRoute:
       SignedInOnboardedCreateOutfitOccasionRoute,
-    SignedInOnboardedPiecesAddRoute: SignedInOnboardedPiecesAddRoute,
     SignedInOnboardedCreateOutfitIndexRoute:
       SignedInOnboardedCreateOutfitIndexRoute,
     SignedInOnboardedOutfitsOutfitIdEditRoute:

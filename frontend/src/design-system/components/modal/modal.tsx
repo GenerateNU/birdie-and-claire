@@ -1,6 +1,6 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 
 import {
   ModalPanel,
@@ -38,6 +38,8 @@ type ModalProps = DismissProps & {
   centered?: boolean;
   /** Makes it a split modal. See ModalPanel. */
   image?: string | null;
+  /** Where focus goes on close, when the element that opened it may be gone by then. */
+  finalFocus?: ComponentProps<typeof Dialog.Popup>["finalFocus"];
   children?: ReactNode;
 };
 
@@ -55,6 +57,7 @@ export function Modal({
   size,
   centered,
   image,
+  finalFocus,
   children,
 }: ModalProps) {
   const titleId = useId();
@@ -83,6 +86,7 @@ export function Modal({
         <ModalParts.Popup
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
+          finalFocus={finalFocus}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
           // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
           className="fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"

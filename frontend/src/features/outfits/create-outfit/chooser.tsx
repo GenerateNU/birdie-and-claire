@@ -44,9 +44,9 @@ export function CreateOutfitChooser() {
   return (
     <Box className="flex min-h-screen flex-col">
       <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
-      {/* From Figma, past the end of the 48px space scale: the title sits 132px under the header,
-          with 64px between it and the cards. */}
-      <main className="flex flex-1 flex-col items-center gap-[64px] px-lg pb-xxxl pt-[132px]">
+      {/* Centered in the space under the header, so the cards fit a laptop screen. 64px between the
+          title and the cards is from Figma, past the end of the 48px space scale. */}
+      <main className="flex flex-1 flex-col items-center justify-center gap-[64px] px-lg py-xxxl">
         <Box className="flex flex-col items-center gap-xs text-center">
           <Text variant="heading-l">How do you want to style it?</Text>
           <Text variant="body-l" className="text-secondary">

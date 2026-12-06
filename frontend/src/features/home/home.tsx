@@ -1,9 +1,9 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import heroPhoto from "@/design-system/assets/home/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
+import { currentUserQuery } from "@/features/account/account";
 import { firstName } from "@/features/account/first-name";
 import { NewFromBirdieAndClaire } from "@/features/home/new-from-birdie-and-claire";
 import { RecentOutfits } from "@/features/home/recent-outfits";
@@ -13,7 +13,7 @@ import { AppSidebar } from "@/features/navigation/app-sidebar";
 
 export function Home() {
   const { data: name } = useQuery({
-    ...getCurrentUserOptions(),
+    ...currentUserQuery(),
     select: firstName,
     ...RETRY_ONCE,
   });

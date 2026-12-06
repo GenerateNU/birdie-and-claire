@@ -1,8 +1,8 @@
 import { QuestionIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
-import { Box, Button, Modal, PageHeader, useToast } from "@/design-system";
+import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
@@ -11,6 +11,7 @@ import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
+import { useCanvasHint } from "@/features/outfits/use-canvas-hint";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
 /** What the editor hands its caller to save. */
@@ -25,8 +26,9 @@ type OutfitEditorProps = {
   initialProducts: Product[];
   /** What the save dialog starts with. */
   details: { name: string; description: string; tags: string[] };
-  /** A new outfit can be saved without changes, since saving is what creates it. */
-  isNew: boolean;
+  /** Disables Confirm until the pieces or details differ from where they started, so a copy of a
+   * base outfit isn't saved unchanged. */
+  requireChanges: boolean;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
   saving: boolean;
@@ -44,7 +46,7 @@ type EditorFrameProps = {
 export function OutfitEditor({
   initialProducts,
   details,
-  isNew,
+  requireChanges,
   suggestionsOutfitId,
   saving,
   onSave,
@@ -56,12 +58,28 @@ export function OutfitEditor({
   const selection = useEditorSelection(draft.items);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
-  const productsChanged = isNew || draft.isDirty;
+  const savedRef = useRef(false);
+
+  const showCanvasHint = useCanvasHint({
+    hasPieces: draft.items.length > 0,
+    pieceSelected: selection.selectedOriginId !== null,
+  });
 
   function save(values: SaveOutfitValues) {
     onSave(
-      { values, productIds: draft.items.map((item) => item.product.id), productsChanged },
+      {
+        values,
+        productIds: draft.items.map((item) => item.product.id),
+        productsChanged: draft.isDirty,
+      },
       (outfitId) => {
+        // A save with nothing to send finishes before Confirm can disable, so a double click
+        // lands here twice.
+        if (savedRef.current) {
+          return;
+        }
+
+        savedRef.current = true;
         // The draft resets only on the next render, so the guard still sees unsaved edits here,
         // and a navigation held during the save is answered with stay before the move below.
         leave.allowLeaving();
@@ -88,6 +106,18 @@ export function OutfitEditor({
 
     draft.swap(panel.originId, product);
     selection.afterSwap();
+  }
+
+  // The picker stays open on the emptied card, so the user can pick something else for it.
+  function unpick(originId: string) {
+    const removed = draft.items.find((item) => item.original.id === originId);
+
+    if (removed === undefined) {
+      return;
+    }
+
+    draft.remove(originId);
+    selection.openCard(cardFor(removed.original));
   }
 
   // Disabled while saving, so a navigation held mid-save can't leave or open a second save.
@@ -134,6 +164,14 @@ export function OutfitEditor({
               disabled
               className="absolute left-md top-md z-10"
             />
+            {showCanvasHint && (
+              <Text
+                variant="caption"
+                className="pointer-events-none absolute bottom-lg left-1/2 z-10 -translate-x-1/2 text-secondary"
+              >
+                Click a piece to swap or remove it
+              </Text>
+            )}
             <Box className="absolute right-md top-md z-10">
               <UndoRedoControls
                 canUndo={draft.canUndo}
@@ -150,6 +188,7 @@ export function OutfitEditor({
             selection={selection}
             suggestionsOutfitId={suggestionsOutfitId}
             onPick={pick}
+            onRemove={unpick}
           />
         </Box>
       </main>
@@ -158,7 +197,8 @@ export function OutfitEditor({
         savedName={details.name}
         savedDescription={details.description}
         savedTags={details.tags}
-        productsChanged={productsChanged}
+        productsChanged={draft.isDirty}
+        requireChanges={requireChanges}
         saving={saving}
         onCancel={() => setSaveDialogOpen(false)}
         onSave={save}
@@ -179,19 +219,27 @@ type EditorPanelProps = {
   selection: ReturnType<typeof useEditorSelection>;
   suggestionsOutfitId: string | null;
   onPick: (product: Product) => void;
+  onRemove: (originId: string) => void;
 };
 
 /** The slot cards, or the picker for the slot or spot being edited. */
-function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPanelProps) {
+function EditorPanel({
+  draft,
+  selection,
+  suggestionsOutfitId,
+  onPick,
+  onRemove,
+}: EditorPanelProps) {
   const { panel } = selection;
 
   if (panel === null) {
     return (
       <OutfitSlotsPanel
         items={draft.items}
-        panel={panel}
+        selectedOriginId={selection.selectedOriginId}
         onAdd={selection.openCard}
         onSwap={selection.select}
+        onHighlight={selection.highlight}
       />
     );
   }
@@ -199,6 +247,7 @@ function EditorPanel({ draft, selection, suggestionsOutfitId, onPick }: EditorPa
   const pickerProps = {
     suggestionsOutfitId,
     onPick,
+    onRemove,
     onBack: () => selection.select(null),
   };
 
@@ -243,7 +292,7 @@ export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
-        logoTo="/profile/outfits"
+        logoTo="/"
         actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
       {children}

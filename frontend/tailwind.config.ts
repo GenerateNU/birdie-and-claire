@@ -162,7 +162,11 @@ export default {
         "logo-onboarding": LogoSize.onboarding.height,
       },
       maxHeight: { "scroll-area": ScrollAreaHeight },
-      minHeight: { "choice-row": ChoiceRowHeight, outfit: OutfitCardSize.imageHeight },
+      minHeight: {
+        "choice-row": ChoiceRowHeight,
+        outfit: OutfitCardSize.imageHeight,
+        "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
+      },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
         "canvas-panel-y": CanvasPanelPadding.y,
@@ -239,6 +243,15 @@ export default {
           backgroundColor: BorderColor.DEFAULT,
           borderRadius: CornerRadius.full,
         },
+        // Right-to-left puts the ellipsis first; .truncate-start-text keeps the text's own order.
+        ".truncate-start": {
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          direction: "rtl",
+          textAlign: "left",
+        },
+        ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",

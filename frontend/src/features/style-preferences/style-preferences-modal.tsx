@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import {
-  getCurrentUserOptions,
   getCurrentUserQueryKey,
   replaceCurrentUserStylePreferencesMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
@@ -18,6 +17,7 @@ import {
   Spinner,
   useToast,
 } from "@/design-system";
+import { currentUserQuery } from "@/features/account/account";
 import {
   includeOnePiecesLabel,
   preferenceFields,
@@ -50,7 +50,7 @@ type StylePreferencesModalProps = {
 /** Shows the saved preferences, with a pencil that switches to editing them. Mount it only while
  * it is showing. */
 export function StylePreferencesModal({ onClose }: StylePreferencesModalProps) {
-  const preferencesQuery = useQuery({ ...getCurrentUserOptions(), select: savedPreferences });
+  const preferencesQuery = useQuery({ ...currentUserQuery(), select: savedPreferences });
 
   if (preferencesQuery.isPending) {
     return (

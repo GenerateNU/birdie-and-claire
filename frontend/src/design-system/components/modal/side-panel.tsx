@@ -49,8 +49,11 @@ export function SidePanel({ open, onClose, title, children, footer }: SidePanelP
             {title}
           </Dialog.Title>
           {/* Padded so a card's ring and hover outline aren't clipped by the scroll box, with the
-              negative margin keeping the content on Figma's 16px inset. */}
-          <Box className="scrollbar-thin -m-sm min-h-0 flex-1 overflow-y-auto p-sm">{children}</Box>
+              negative margin keeping the content on Figma's 16px inset. It reaches the panel's
+              right border, so two small cards still fit beside the scrollbar. */}
+          <Box className="scrollbar-thin -mx-md -my-sm min-h-0 flex-1 overflow-y-auto py-sm pl-md pr-card-hover">
+            {children}
+          </Box>
           <Box className="flex flex-col items-center gap-xs">{footer}</Box>
         </Dialog.Popup>
       </Dialog.Portal>

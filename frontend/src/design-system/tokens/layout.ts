@@ -119,11 +119,14 @@ export const HomeProductCardSize = {
   imageHeight: "14.125rem",
 } as const;
 
-// An outfit slot's width and photo heights (`w-outfit-slot`, `h-outfit-slot-*`), from Figma.
+// An outfit slot's width and photo heights (`w-outfit-slot`, `h-outfit-slot-*`), from Figma. The
+// smallest photo height (`min-h-outfit-slot-photo`) isn't in Figma: it's a guess at the least a photo
+// can shrink to and still show the piece, matching an extra-small item card's photo.
 export const OutfitSlotSize = {
   width: "258px",
   photoHeight: "168px",
   emptyHeight: "208px",
+  minPhotoHeight: "80px",
 } as const;
 
 // The thumbnail in a piece row (`w-row-thumbnail`, `h-row-thumbnail`), from Figma.
@@ -135,9 +138,9 @@ export const RowThumbnailSize = { width: "64px", height: "80px" } as const;
 export const CardHoverOutlineWidth = "0.625rem";
 
 // How far a card's overlays reach past its box (`inset-card-ring`, `inset-card-hover`), from Figma:
-// the selected ring's outer edge sits 6px outside the photo (4px gap plus 2px border), the hover
-// outline CardHoverOutlineWidth outside the whole card. The hover reach is derived, not set by hand,
-// so it always equals the list's padding and margin.
+// a selected or picked photo's ring sits 6px outside the photo (4px gap plus 2px border), and the
+// hover and selected outlines sit CardHoverOutlineWidth outside the whole card. The hover reach is
+// derived, not set by hand, so it always equals the list's padding and margin.
 export const CardOverlayInset = { ring: "-6px", hover: `-${CardHoverOutlineWidth}` } as const;
 
 // The space between rows of outfit cards (`gap-y-outfit-row`), from Figma: 20px, which is 1.25rem

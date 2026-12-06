@@ -8,8 +8,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-router";
 
-import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar } from "@/design-system";
+import { currentUserQuery } from "@/features/account/account";
 import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
@@ -42,7 +42,7 @@ const myPiecesItem: AppSidebarItem = {
 export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
-  const nameQuery = useQuery({ ...getCurrentUserOptions(), select: (user) => user.name });
+  const nameQuery = useQuery({ ...currentUserQuery(), select: (user) => user.name });
   const sidebar = useSidebarCollapsed();
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
