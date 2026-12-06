@@ -14,6 +14,8 @@ const WHITE: Rgba = [255, 255, 255, 255];
 
 const NAVY: Rgba = [20, 30, 80, 255];
 
+const LIGHT_GREY: Rgba = [246, 246, 246, 255];
+
 const TRANSPARENT: Rgba = [0, 0, 0, 0];
 
 /** A square photo with a square garment in the middle. bun test has no ImageData, so this builds one. */
@@ -59,5 +61,14 @@ describe("cutting a garment out of its photo", () => {
     expect(alphaAt(pixels, 0, 0)).toBe(0);
     expect(alphaAt(pixels, GARMENT_START - 1, GARMENT_START)).toBe(0);
     expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
+  });
+
+  test("keeps a white garment on a light grey backdrop and clears the backdrop", () => {
+    const pixels = photo(LIGHT_GREY, WHITE);
+
+    expect(cutOutPixels(pixels)).toEqual(GARMENT_BOX);
+    expect(alphaAt(pixels, 0, 0)).toBe(0);
+    expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
+    expect(alphaAt(pixels, GARMENT_END - 1, GARMENT_END - 1)).toBe(255);
   });
 });
