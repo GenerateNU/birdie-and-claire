@@ -1,7 +1,7 @@
 import { XIcon } from "@phosphor-icons/react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
-import { Box } from "@/design-system";
+import { Box, IconButton } from "@/design-system";
 import type { GarmentBox } from "@/features/outfits/garment-cutout";
 import {
   CanvasStage,
@@ -136,19 +136,19 @@ function SelectionOverlay({ drawn, layer, onRemove }: SelectionOverlayProps) {
       style={{ ...garmentPlacement(drawn.spot, drawn.garment), zIndex: layer }}
     >
       <img src={drawn.src} alt="" className="invisible block w-full max-w-none" />
-      <Box
-        className="absolute border-thick border-dotted border-primary"
-        style={garmentBox(drawn.garment)}
-      />
-      <button
-        type="button"
-        aria-label={`Remove ${drawn.product.title}`}
-        onClick={onRemove}
-        className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-error p-xxs text-inverse focus-ring"
-        style={{ left: percent(drawn.garment.right), top: percent(drawn.garment.top) }}
-      >
-        <XIcon aria-hidden="true" />
-      </button>
+      <Box className="absolute" style={garmentBox(drawn.garment)}>
+        {/* Figma pads the frame 10px out from the garment and centers the X on its corner. xs
+            is the nearest spacing token, and md is half the small IconButton. */}
+        <Box className="absolute -inset-xs border border-dashed border-primary">
+          <IconButton
+            icon={XIcon}
+            label={`Remove ${drawn.product.title}`}
+            size="sm"
+            onClick={onRemove}
+            className="pointer-events-auto absolute -right-md -top-md"
+          />
+        </Box>
+      </Box>
     </Box>
   );
 }

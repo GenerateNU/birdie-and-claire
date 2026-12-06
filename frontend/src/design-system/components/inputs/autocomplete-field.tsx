@@ -54,7 +54,15 @@ export function AutocompleteField({
       <Autocomplete.Root
         items={options}
         value={value}
-        onValueChange={onValueChange}
+        // Picking an option fills the input with its value. The pick is onOptionSelect's to
+        // handle, and a fill after it would put back text the caller just cleared.
+        onValueChange={(next, details) => {
+          if (details.reason === "item-press") {
+            return;
+          }
+
+          onValueChange(next);
+        }}
         // Options arrive filtered, so the list shows them as given.
         filter={null}
         itemToStringValue={(option: AutocompleteOption) => option.value}
