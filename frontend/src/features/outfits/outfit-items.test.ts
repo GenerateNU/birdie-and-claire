@@ -4,6 +4,7 @@ import { zListBirdieAndClaireProductsQuery, zProductResponse } from "@/api/gener
 import {
   cardFilter,
   cardFor,
+  clashes,
   JACKET_TYPES,
   OUTFIT_CARDS,
   OVERLAY_DRESS_TYPES,
@@ -58,7 +59,7 @@ function spotOf(placements: ReturnType<typeof placeOnCanvas>, id: string) {
 
 describe("placeOnCanvas", () => {
   test("draws a tank narrower than a tee, and the tee after it goes beside the body", () => {
-    const tank = { ...product("tank", "top"), title: "Zoe Tank" };
+    const tank = product("tank", "top", "tank");
     const teeAlone = spotOf(placeOnCanvas([tee]), "tee");
     const placements = placeOnCanvas([tank, tee]);
     const tankSpot = spotOf(placements, "tank");
@@ -68,10 +69,11 @@ describe("placeOnCanvas", () => {
     expect(spotOf(placements, "tee")).toBe(spotOf(placeOnCanvas([shirt, tee]), "tee"));
   });
 
-  test("doesn't treat a word containing tank as a tank", () => {
-    const tankard = { ...product("tankard", "top"), title: "Tankard Sweater" };
+  test("a regular dress clears a tank like a plain top, and a pinafore keeps it", () => {
+    const tank = product("tank", "top", "tank");
 
-    expect(spotOf(placeOnCanvas([tankard]), "tankard")).toBe(spotOf(placeOnCanvas([tee]), "tee"));
+    expect(clashes(dress, tank)).toBe(true);
+    expect(clashes(pinafore, tank)).toBe(false);
   });
 
   test("gives spots in the order given, not by title", () => {
@@ -173,7 +175,8 @@ describe("secondary types", () => {
       "sunglasses",
     ];
 
-    const sorted = [...Object.keys(TOP_DEPTHS), ...OVERLAY_DRESS_TYPES, ...accessoryTypes];
+    // A tank stays at depth 0 like a plain top, so TOP_DEPTHS leaves it out.
+    const sorted = [...Object.keys(TOP_DEPTHS), "tank", ...OVERLAY_DRESS_TYPES, ...accessoryTypes];
 
     expect(sorted.toSorted()).toEqual(
       zProductResponse.shape.secondary_type.unwrap().options.toSorted(),

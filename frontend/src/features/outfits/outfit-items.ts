@@ -81,10 +81,14 @@ function clashesWithOnePiece(onePiece: Product, other: Product) {
     return true;
   }
 
+  return isPlainTop(other) && !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type);
+}
+
+/** A tank is a plain top, typed only so the canvas draws it narrower. The backend's isPlainTop
+ * in included_products.go matches. */
+function isPlainTop(product: Product) {
   return (
-    other.slot === "top" &&
-    other.secondary_type === null &&
-    !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type)
+    product.slot === "top" && (product.secondary_type === null || product.secondary_type === "tank")
   );
 }
 
@@ -349,13 +353,6 @@ function spotsFor(product: Product): CanvasSpot[] {
 // comes out about 1.5 times a tee's. On the store's four tanks, this scale makes it a tee's again.
 const TANK_WIDTH_SCALE = 0.71;
 
-// The catalog has no type for a sleeveless top, so the title is the only signal.
-const TANK_TITLE = /\b(tank|camisole|cami)\b/i;
-
-function isTank(product: Product): boolean {
-  return product.slot === "top" && TANK_TITLE.test(product.title);
-}
-
 /** Gives each product with a photo the first free spot its slot and type allow, in list order. */
 export function placeOnCanvas(
   products: Product[],
@@ -378,9 +375,10 @@ export function placeOnCanvas(
     takenSpots.add(spot);
 
     // The narrower copy is drawn, but the shared spot is the one taken, so a tee can't land on it too.
-    const drawnSpot = isTank(product)
-      ? { ...spot, garmentWidth: spot.garmentWidth * TANK_WIDTH_SCALE }
-      : spot;
+    const drawnSpot =
+      product.secondary_type === "tank"
+        ? { ...spot, garmentWidth: spot.garmentWidth * TANK_WIDTH_SCALE }
+        : spot;
 
     placements.push({ product, photoUrl: product.image_url, spot: drawnSpot });
   }

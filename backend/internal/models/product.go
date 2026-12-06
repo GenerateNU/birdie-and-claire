@@ -56,7 +56,7 @@ type Product struct {
 	Slot          ProductSlot           `json:"slot"`
 	Source        ProductSource         `json:"source" enum:"birdie_and_claire,demo,basic" doc:"birdie_and_claire for a product sold in the store, demo for seeded filler and basic for a staple, neither of which is for sale"`
 	Tags          []string              `json:"tags" nullable:"false"`
-	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
+	SecondaryType *ProductSecondaryType `json:"secondary_type" doc:"What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet"`
 	CreatedAt     time.Time             `json:"created_at"`
 	UpdatedAt     time.Time             `json:"updated_at"`
 }
@@ -111,10 +111,10 @@ var (
 )
 
 // A product's secondary type comes from its own slot's list. A plain top, a regular dress or jumpsuit, and every
-// bottom and shoe have none. Socks and tights are left off the accessory list because no slot rule in the catalog sync
+// bottom and shoe have none. A tank is a plain top too, typed only so the outfit canvas can draw it narrower. Socks and tights are left off the accessory list because no slot rule in the catalog sync
 // maps their Shopify categories to accessories.
 var (
-	TopSecondaryTypes       = []string{"cardigan", "sweater", "vest", "blazer", "jacket", "coat", "poncho"}
+	TopSecondaryTypes       = []string{"cardigan", "sweater", "vest", "blazer", "jacket", "coat", "poncho", "tank"}
 	OnePieceSecondaryTypes  = []string{"pinafore", "slip_dress", "overalls"}
 	AccessorySecondaryTypes = []string{"hat", "scarf", "gloves", "belt", "bag", "necklace", "earrings", "bracelet", "ring",
 		"watch", "sunglasses"}
