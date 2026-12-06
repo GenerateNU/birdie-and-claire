@@ -1,10 +1,10 @@
 import { useReducer } from "react";
 
 import type { DraftItem } from "@/features/outfits/outfit-draft";
-import type { Product } from "@/features/outfits/outfit-items";
+import type { OutfitCard } from "@/features/outfits/outfit-items";
 
-/** What the side panel edits: a spot in the draft, or an empty slot to fill. */
-export type PanelTarget = { originId: string } | { slot: Product["slot"] };
+/** What the side panel edits: a spot in the draft, or an empty card to fill. */
+type PanelTarget = { originId: string } | { card: OutfitCard };
 
 type SelectionState = {
   selectedOriginId: string | null;
@@ -13,7 +13,8 @@ type SelectionState = {
 
 type SelectionAction =
   | { type: "select"; originId: string | null }
-  | { type: "openSlot"; slot: Product["slot"] }
+  | { type: "highlight"; originId: string | null }
+  | { type: "openCard"; card: OutfitCard }
   | { type: "afterSwap" }
   | { type: "afterAdd"; originId: string }
   | { type: "dropRemovedSpots"; remainingOriginIds: string[] };
@@ -29,8 +30,12 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 
       return { selectedOriginId: action.originId, panel: { originId: action.originId } };
 
-    case "openSlot":
-      return { selectedOriginId: null, panel: { slot: action.slot } };
+    // From the slot cards: selects the piece on the canvas without opening its picker.
+    case "highlight":
+      return { ...state, selectedOriginId: action.originId };
+
+    case "openCard":
+      return { selectedOriginId: null, panel: { card: action.card } };
 
     case "afterSwap":
       return { ...state, selectedOriginId: null };
@@ -48,6 +53,14 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 
       if (panelGone) {
         return noSelection;
+      }
+
+      const selectionGone =
+        state.selectedOriginId !== null &&
+        !action.remainingOriginIds.includes(state.selectedOriginId);
+
+      if (selectionGone) {
+        return { ...state, selectedOriginId: null };
       }
 
       return state;
@@ -74,7 +87,8 @@ export function useEditorSelection(items: DraftItem[]) {
     selectedOriginId: pruned.selectedOriginId,
     panel: pruned.panel,
     select: (originId: string | null) => dispatch({ type: "select", originId }),
-    openSlot: (slot: Product["slot"]) => dispatch({ type: "openSlot", slot }),
+    highlight: (originId: string | null) => dispatch({ type: "highlight", originId }),
+    openCard: (card: OutfitCard) => dispatch({ type: "openCard", card }),
     afterSwap: () => dispatch({ type: "afterSwap" }),
     afterAdd: (originId: string) => dispatch({ type: "afterAdd", originId }),
   };

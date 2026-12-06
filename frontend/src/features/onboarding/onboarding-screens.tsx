@@ -3,7 +3,8 @@ import { motion, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
-import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text } from "@/design-system";
+import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text, TextButton } from "@/design-system";
+import { signOut } from "@/features/account/account";
 import { Spacing } from "@/design-system/tokens/spacing";
 import { OnboardingStepper, type OnboardingStage } from "@/features/onboarding/onboarding-stepper";
 import { fitFields, questions } from "@/features/style-preferences/style-preferences";
@@ -30,6 +31,8 @@ export function Welcome({ onStart }: WelcomeProps) {
             </Text>
           </Box>
           <Button label="Start" className="w-full" onClick={onStart} />
+          {/* The way out of onboarding, now that the exit X is gone. */}
+          <TextButton label="Sign out" leadingIcon={ArrowLeftIcon} onClick={() => void signOut()} />
         </Box>
       </Box>
     </Page>

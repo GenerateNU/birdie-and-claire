@@ -70,7 +70,6 @@ function Dev() {
         .
       </Text>
       <Box className="flex flex-col items-start gap-xxs">
-        <TextLink to="/profile-picture-test">Profile picture test</TextLink>
         <TextLink to="/playground">Design system playground</TextLink>
       </Box>
       <Box className="mt-lg flex flex-col items-start gap-xs">

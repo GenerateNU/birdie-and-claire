@@ -1,7 +1,9 @@
 package models
 
 import (
+	"strings"
 	"time"
+	"unicode"
 
 	"birdie-and-claire/internal/utils/pagination"
 )
@@ -19,6 +21,17 @@ type ProductTypeFilter struct {
 	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too."`
 }
 
+// SecondaryTypeFilter splits the top slot into the editor's Jacket and Top cards; an empty list filters nothing.
+type SecondaryTypeFilter struct {
+	SecondaryTypes        []TopSecondaryType `query:"secondary_type,explode" nullable:"false" doc:"Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422."`
+	ExcludeSecondaryTypes []TopSecondaryType `query:"exclude_secondary_type,explode" nullable:"false" doc:"Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422."`
+}
+
+// HasSecondaryTypes reports whether either list is set, so the filter leaves some products out.
+func (f SecondaryTypeFilter) HasSecondaryTypes() bool {
+	return len(f.SecondaryTypes) > 0 || len(f.ExcludeSecondaryTypes) > 0
+}
+
 // OwnedProductFilter picks the owned products a pieces list returns. Unlike a catalog list, no Slots means every slot.
 type OwnedProductFilter struct {
 	Slots []ProductSlot
@@ -28,18 +41,28 @@ type OwnedProductFilter struct {
 // BirdieAndClaireProductResponse is a store product in the Add Items catalog, with whether the user owns it.
 type BirdieAndClaireProductResponse struct {
 	ProductResponse
-	Owned bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Owned   bool `json:"owned" doc:"Whether the authenticated user already owns the product"`
+	Similar bool `json:"similar" doc:"True when the product didn't match q's words and was added after the matches because it is close to q in meaning"`
 }
 
 // BirdieAndClaireProductFilter picks the store products a catalog list returns.
 type BirdieAndClaireProductFilter struct {
 	Slots []ProductSlot
 	ProductTypeFilter
+	SecondaryTypeFilter
 	OwnedOnly bool
+	// SearchWords keeps products where every word starts a word in the title, types or Shopify tags. None keeps all.
+	SearchWords []string
+}
+
+// SplitSearchWords splits a search on whitespace, underscores and hyphens, the same breaks the catalog's text match
+// uses.
+func SplitSearchWords(search string) []string {
+	return strings.FieldsFunc(search, func(r rune) bool { return unicode.IsSpace(r) || r == '_' || r == '-' })
 }
 
 // BirdieAndClaireProductPage is one page of a catalog list, with how many products the whole list holds.
 type BirdieAndClaireProductPage struct {
 	pagination.Page[BirdieAndClaireProductResponse]
-	Total int `json:"total" doc:"How many products match the filter, across every page"`
+	Total int `json:"total" doc:"How many products match the filter, across every page. On a page topped up with similar products, how many items it holds"`
 }

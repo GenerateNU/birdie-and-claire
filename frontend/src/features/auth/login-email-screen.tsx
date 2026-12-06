@@ -35,7 +35,7 @@ export function LoginEmailScreen({
       title="Log in or Sign Up"
       subtitle="Create outfits built around your tastes and closet!"
     >
-      <Form form={form} className="flex flex-col gap-sm">
+      <Form form={form} className="flex flex-col gap-md">
         <form.Field name="email">
           {(field) => (
             <TextField

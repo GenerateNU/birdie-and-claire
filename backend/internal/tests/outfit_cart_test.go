@@ -149,6 +149,40 @@ func TestOutfitGetLeavesOutAddAllWhenNothingIsBuyable(t *testing.T) {
 	}
 }
 
+func TestOutfitGetSharedBuildsCartLinksForAnyViewer(t *testing.T) {
+	db := openTestDB(t)
+	service := services.NewOutfitService(repository.New(db), cartTestShopURL)
+	buyable, variants := insertCartProduct(t, db, models.SourceBirdieAndClaire, true, cartTestVariant{available: true, position: 1})
+	soldOut, _ := insertCartProduct(t, db, models.SourceBirdieAndClaire, true, cartTestVariant{available: false, position: 1})
+	outfitID, ownerID := insertSuggestionOutfit(t, db, buyable, soldOut)
+	// The owner's pieces are still buyable for whoever opens the link.
+	if err := repository.NewOwnedProductRepository(db).AddOwnedProducts(context.Background(), ownerID, []uuid.UUID{buyable}); err != nil {
+		t.Fatalf("add owned product: %v", err)
+	}
+	if err := repository.NewOutfitRepository(db).Share(context.Background(), outfitID, ownerID); err != nil {
+		t.Fatalf("share: %v", err)
+	}
+
+	got, err := service.GetShared(context.Background(), outfitID)
+	if err != nil {
+		t.Fatalf("GetShared: %v", err)
+	}
+
+	want := cartTestShopURL + "/cart/" + strconv.FormatInt(variants[0], 10) + ":1"
+	for _, product := range got.Products {
+		wantProduct := ""
+		if product.ID == buyable {
+			wantProduct = want
+		}
+		if product.CartURL != wantProduct {
+			t.Errorf("cart url of %s = %q, want %q", product.ID, product.CartURL, wantProduct)
+		}
+	}
+	if got.AddAllToCartURL != want {
+		t.Fatalf("AddAllToCartURL = %q, want %q", got.AddAllToCartURL, want)
+	}
+}
+
 func productOwned(outfit models.OutfitDetailResponse, productID uuid.UUID) bool {
 	for _, product := range outfit.Products {
 		if product.ID == productID {

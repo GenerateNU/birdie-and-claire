@@ -190,6 +190,10 @@ run = "go -C backend run ./cmd/tasks db prod migrate down"
 description = "Show migration status for the Supabase database"
 run = "go -C backend run ./cmd/tasks db prod migrate status"
 
+[tasks."db:prod:user:delete"]
+description = "Delete the Supabase accounts for an email and the app data they own: mise run db:prod:user:delete -- <email>"
+run = "go -C backend run ./cmd/tasks db prod user delete"
+
 [tasks."floci:start"]
 description = "Start Floci in the background"
 run = "go -C backend run ./cmd/tasks floci start"

@@ -20,7 +20,6 @@ import {
   Text,
   useToast,
 } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
@@ -34,6 +33,8 @@ type ResultsScreenProps = {
   custom: string;
   outfits: RecommendationResponse["outfits"];
   onEdit: (step: Step) => void;
+  /** Leaves the results for Review. */
+  onBack: () => void;
 };
 
 export function ResultsScreen({
@@ -44,6 +45,7 @@ export function ResultsScreen({
   custom,
   outfits,
   onEdit,
+  onBack,
 }: ResultsScreenProps) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? undefined : outfits[selectedIndex];
@@ -136,11 +138,6 @@ export function ResultsScreen({
                   onClick={() => save("view")}
                 />
               ))}
-            <ExitFlowButton
-              onExit={() => void navigate({ to: "/profile/outfits" })}
-              disabled={saveMutation.isPending}
-              skipConfirm={Boolean(savedId)}
-            />
           </>
         }
       />
@@ -162,75 +159,80 @@ export function ResultsScreen({
           onEdit={onEdit}
         />
       </Modal>
-      {selectedIndex !== null && selected ? (
-        <Box className="flex flex-1">
-          <Box className="flex flex-1 flex-col items-center justify-center gap-md p-xxxl">
-            <Button
-              label="Back"
-              variant="ghost"
-              size="sm"
-              leadingIcon={ArrowLeftIcon}
-              disabled={saveMutation.isPending}
-              onClick={() => setSelectedIndex(null)}
-            />
-            <Box className="h-outfit-lg w-outfit-lg bg-surface">
-              <OutfitCollage products={outfitPieces(selected)} />
+      <Box className="relative flex flex-1 flex-col">
+        <Button
+          label="Back"
+          variant="ghost"
+          leadingIcon={ArrowLeftIcon}
+          className="absolute left-xxxl top-lg"
+          disabled={saveMutation.isPending}
+          onClick={selected ? () => setSelectedIndex(null) : onBack}
+        />
+        {selectedIndex !== null && selected ? (
+          <Box className="flex flex-1">
+            <Box className="flex flex-1 flex-col items-center justify-center gap-md p-xxxl">
+              <Box className="h-outfit-lg w-outfit-lg bg-surface">
+                <OutfitCollage products={outfitPieces(selected)} />
+              </Box>
+              <Button
+                label="Customize"
+                variant="secondary"
+                className="w-outfit-lg"
+                disabled={saveMutation.isPending}
+                loading={savingDestination === "edit"}
+                onClick={() =>
+                  savedId
+                    ? void navigate({
+                        to: "/outfits/$outfitId/edit",
+                        params: { outfitId: savedId },
+                      })
+                    : save("edit")
+                }
+              />
             </Box>
-            <Button
-              label="Customize"
-              variant="secondary"
-              className="w-outfit-lg"
-              disabled={saveMutation.isPending}
-              loading={savingDestination === "edit"}
-              onClick={() =>
-                savedId
-                  ? void navigate({ to: "/outfits/$outfitId/edit", params: { outfitId: savedId } })
-                  : save("edit")
-              }
-            />
-          </Box>
-          <Box className="flex flex-col gap-md border-l px-xl py-lg">
-            <SectionHeader title="Outfit details" />
-            <Box className="grid grid-cols-2 gap-md">
-              {outfitPieces(selected).map((piece) => (
-                <OutfitSlot
-                  key={piece.id}
-                  title={piece.title}
-                  piece={{ src: piece.image_url, bcStamp: piece.source === "birdie_and_claire" }}
-                />
-              ))}
+            <Box className="flex flex-col gap-md border-l px-xl py-lg">
+              <SectionHeader title="Outfit details" />
+              <Box className="grid grid-cols-2 gap-md">
+                {outfitPieces(selected).map((piece) => (
+                  <OutfitSlot
+                    key={piece.id}
+                    title={piece.title}
+                    piece={{ src: piece.image_url, bcStamp: piece.source === "birdie_and_claire" }}
+                  />
+                ))}
+              </Box>
             </Box>
           </Box>
-        </Box>
-      ) : (
-        <Box className="flex flex-col items-center gap-xxxl p-xxxl">
-          <Box className="flex flex-col items-center gap-xs text-center">
-            <Text variant="headline">Select your favorite outfit</Text>
-            <Text variant="caption" className="text-secondary">
-              You can finetune it after.
-            </Text>
-          </Box>
-          <Box className="flex flex-wrap justify-center gap-xxxl">
-            {outfits.map((outfit, index) => {
-              const pieces = outfitPieces(outfit);
+        ) : (
+          <Box className="flex flex-col items-center gap-xxxl p-xxxl">
+            <Box className="flex flex-col items-center gap-xs text-center">
+              <Text variant="headline">Select your favorite outfit</Text>
+              <Text variant="caption" className="text-secondary">
+                You can finetune it after.
+              </Text>
+            </Box>
+            <Box className="flex flex-wrap justify-center gap-xxxl">
+              {outfits.map((outfit, index) => {
+                const pieces = outfitPieces(outfit);
 
-              return (
-                <OutfitCard
-                  // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
-                  key={index}
-                  mode="single"
-                  title={`${occasion} outfit ${index + 1}`}
-                  pieces={piecesLine(pieces)}
-                  src={null}
-                  image={<OutfitCollage products={pieces} />}
-                  selected={false}
-                  onSelectedChange={() => setSelectedIndex(index)}
-                />
-              );
-            })}
+                return (
+                  <OutfitCard
+                    // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
+                    key={index}
+                    mode="single"
+                    title={`${occasion} outfit ${index + 1}`}
+                    pieces={piecesLine(pieces)}
+                    src={null}
+                    image={<OutfitCollage products={pieces} />}
+                    selected={false}
+                    onSelectedChange={() => setSelectedIndex(index)}
+                  />
+                );
+              })}
+            </Box>
           </Box>
-        </Box>
-      )}
+        )}
+      </Box>
     </Box>
   );
 }

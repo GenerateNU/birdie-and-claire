@@ -1,4 +1,4 @@
-import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -18,12 +18,10 @@ import {
   Modal,
   OptionTileGroup,
   Page,
-  SearchField,
   SegmentedControl,
   Text,
   TextArea,
 } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 import {
   occasions,
   specificsOptions,
@@ -40,32 +38,10 @@ import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
 import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 
-/** The occasion questions, with an X on every step that leaves the flow. */
+/** The occasion questions, from the greeting to the results. Back on the greeting leaves the flow. */
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("intro");
-
-  return (
-    <>
-      <OccasionSteps step={step} setStep={setStep} />
-      {/* No z-index: it stacks after the steps but before the modals, which portal to the end of
-          the body and so still cover it. The results screen has a header, so its X sits there. */}
-      {step !== "results" && (
-        <ExitFlowButton
-          onExit={() => void navigate({ to: "/profile/outfits" })}
-          className="fixed right-lg top-lg"
-        />
-      )}
-    </>
-  );
-}
-
-type OccasionStepsProps = {
-  step: Step;
-  setStep: (step: Step) => void;
-};
-
-function OccasionSteps({ step, setStep }: OccasionStepsProps) {
   // Set by the Edit buttons on Review and in Event details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
@@ -137,14 +113,6 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
     setStep("results");
   }
 
-  function skipCustom() {
-    if (!returnToReview) {
-      setCustom("");
-    }
-
-    advanceTo("review");
-  }
-
   function goBackTo(previous: Step) {
     setReturnToReview(false);
     setStep(returnToReview ? "review" : previous);
@@ -164,7 +132,12 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
   }
 
   if (step === "intro") {
-    return <Intro onStart={() => setStep("occasion")} />;
+    return (
+      <Intro
+        onStart={() => setStep("occasion")}
+        onBack={() => void navigate({ to: "/create-outfit" })}
+      />
+    );
   }
 
   if (step === "questions-intro") {
@@ -275,33 +248,21 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
         step="custom"
         title="Anything else you’d like to tell us?"
         description={
-          "Fine tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to get your taste."
+          "Fine tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to know more."
         }
-        next={null}
+        next={{ onClick: () => advanceTo("review"), disabled: false }}
         onBack={() => goBackTo("specifics")}
       >
-        <Box className="flex flex-col items-center gap-xxl pt-md">
-          <SearchField
-            label="Anything else you’d like to tell us"
-            placeholder="Describe anything here (i.e. add gold ring, make vibe playful...)"
-            leadingIcon={MagnifyingGlassIcon}
-            size="sm"
-            // The endpoint caps custom at 200 characters.
-            maxLength={200}
-            value={custom}
-            onValueChange={setCustom}
-            onSubmit={() => advanceTo("review")}
-            className="w-full max-w-content-md"
-          />
-          <Box className="flex flex-col items-center gap-md">
-            <Button
-              label="Let’s go"
-              trailingIcon={ArrowRightIcon}
-              onClick={() => advanceTo("review")}
-            />
-            <Button label="Skip" variant="ghost" size="sm" onClick={skipCustom} />
-          </Box>
-        </Box>
+        <TextArea
+          label="Anything else you’d like to tell us"
+          hideLabel
+          placeholder="Make it cute…"
+          // The endpoint caps custom at 200 characters. Figma's counter shows 250.
+          maxLength={200}
+          value={custom}
+          onValueChange={setCustom}
+          className="mx-auto w-full max-w-content-sm"
+        />
       </StepScreen>
     );
   }
@@ -318,6 +279,7 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
         custom={custom.trim()}
         onEdit={editFromReview}
         onResults={showResults}
+        onBack={() => setStep("custom")}
       />
     );
   }
@@ -332,6 +294,7 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
         custom={custom.trim()}
         outfits={outfits}
         onEdit={editFromReview}
+        onBack={() => setStep("review")}
       />
     );
   }
@@ -355,7 +318,16 @@ function OccasionSteps({ step, setStep }: OccasionStepsProps) {
           ))}
           <AddTile title="Something else?" label="Add your own" onClick={openCustomOccasion} />
         </Box>
-        <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
+        <Box className="flex flex-col items-center gap-xs">
+          <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
+          <Button
+            label="Back"
+            variant="ghost"
+            size="sm"
+            leadingIcon={ArrowLeftIcon}
+            onClick={() => goBackTo("intro")}
+          />
+        </Box>
         <Modal
           open={customOccasionOpen}
           onClose={() => setCustomOccasionOpen(false)}

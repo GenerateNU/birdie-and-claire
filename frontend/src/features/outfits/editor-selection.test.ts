@@ -32,11 +32,28 @@ describe("select", () => {
   });
 });
 
-describe("openSlot", () => {
-  test("opens the empty slot and clears the selection", () => {
-    const state = selectionReducer(onShirt, { type: "openSlot", slot: "shoe" });
+describe("highlight", () => {
+  test("selects the item and leaves the panel on the slot cards", () => {
+    const state = selectionReducer(nothing, { type: "highlight", originId: "shirt" });
 
-    expect(state).toEqual({ selectedOriginId: null, panel: { slot: "shoe" } });
+    expect(state).toEqual({ selectedOriginId: "shirt", panel: null });
+  });
+
+  test("null clears the selection", () => {
+    const state = selectionReducer(
+      { selectedOriginId: "shirt", panel: null },
+      { type: "highlight", originId: null },
+    );
+
+    expect(state).toEqual(nothing);
+  });
+});
+
+describe("openCard", () => {
+  test("opens the empty card and clears the selection", () => {
+    const state = selectionReducer(onShirt, { type: "openCard", card: "jacket" });
+
+    expect(state).toEqual({ selectedOriginId: null, panel: { card: "jacket" } });
   });
 });
 
@@ -49,10 +66,10 @@ describe("afterSwap", () => {
 });
 
 describe("afterAdd", () => {
-  test("moves the panel from the slot onto the added spot", () => {
-    const onShoeSlot = { selectedOriginId: null, panel: { slot: "shoe" as const } };
+  test("moves the panel from the card onto the added spot", () => {
+    const onShoeCard = { selectedOriginId: null, panel: { card: "shoe" as const } };
 
-    const state = selectionReducer(onShoeSlot, { type: "afterAdd", originId: "boots" });
+    const state = selectionReducer(onShoeCard, { type: "afterAdd", originId: "boots" });
 
     expect(state).toEqual({ selectedOriginId: null, panel: { originId: "boots" } });
   });
@@ -77,15 +94,24 @@ describe("dropRemovedSpots", () => {
     expect(state).toEqual(nothing);
   });
 
-  test("keeps an empty slot open", () => {
-    const onShoeSlot = { selectedOriginId: null, panel: { slot: "shoe" as const } };
+  test("keeps an empty card open", () => {
+    const onShoeCard = { selectedOriginId: null, panel: { card: "shoe" as const } };
 
-    const state = selectionReducer(onShoeSlot, {
+    const state = selectionReducer(onShoeCard, {
       type: "dropRemovedSpots",
       remainingOriginIds: [],
     });
 
-    expect(state).toBe(onShoeSlot);
+    expect(state).toBe(onShoeCard);
+  });
+
+  test("clears a highlight whose spot is gone", () => {
+    const state = selectionReducer(
+      { selectedOriginId: "shirt", panel: null },
+      { type: "dropRemovedSpots", remainingOriginIds: ["jeans"] },
+    );
+
+    expect(state).toEqual(nothing);
   });
 
   test("returns the same state while every spot remains", () => {

@@ -4,7 +4,6 @@ import fromABase from "@/design-system/assets/create-outfit/from-a-base.png";
 import fromAnOccasion from "@/design-system/assets/create-outfit/from-an-occasion.png";
 import fromScratch from "@/design-system/assets/create-outfit/from-scratch.png";
 import { Box, ImageOptionCard, PageHeader, Text } from "@/design-system";
-import { ExitFlowButton } from "@/features/navigation/exit-flow-button";
 
 type StartOption = {
   label: string;
@@ -44,11 +43,7 @@ export function CreateOutfitChooser() {
 
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader
-        title="Create new outfit"
-        logoTo="/profile/outfits"
-        actions={<ExitFlowButton onExit={() => void navigate({ to: "/profile/outfits" })} />}
-      />
+      <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
       {/* From Figma, past the end of the 48px space scale: the title sits 132px under the header,
           with 64px between it and the cards. */}
       <main className="flex flex-1 flex-col items-center gap-[64px] px-lg pb-xxxl pt-[132px]">

@@ -10,16 +10,14 @@ import (
 )
 
 type User struct {
-	ID                uuid.UUID
-	Name              string
-	ProfilePictureKey *string
-	StylePreferences  *StylePreferences
+	ID               uuid.UUID
+	Name             string
+	StylePreferences *StylePreferences
 }
 
 type UserResponse struct {
-	ID                uuid.UUID `json:"id"`
-	Name              string    `json:"name"`
-	ProfilePictureURL *string   `json:"profile_picture_url"`
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }
 
 // CurrentUserResponse is the caller's own user, with the fields other users must not see.

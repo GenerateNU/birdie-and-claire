@@ -5,16 +5,17 @@ import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen
 import heroPhoto from "@/design-system/assets/home/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
 import { firstName } from "@/features/account/first-name";
+import { NewFromBirdieAndClaire } from "@/features/home/new-from-birdie-and-claire";
 import { RecentOutfits } from "@/features/home/recent-outfits";
+import { RETRY_ONCE } from "@/features/home/retry-once";
+import { YourCollections } from "@/features/home/your-collections";
 import { AppSidebar } from "@/features/navigation/app-sidebar";
 
 export function Home() {
   const { data: name } = useQuery({
     ...getCurrentUserOptions(),
     select: firstName,
-    retry: 1,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    ...RETRY_ONCE,
   });
 
   return (
@@ -50,6 +51,8 @@ export function Home() {
             </Box>
           </Box>
           <RecentOutfits />
+          <YourCollections />
+          <NewFromBirdieAndClaire />
         </Box>
       </main>
     </Box>

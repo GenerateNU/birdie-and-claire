@@ -1,7 +1,7 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { warmEmbedderMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type {
   ErrorModel,
   RecommendationResponse,
@@ -16,6 +16,7 @@ import {
   isRateLimited,
   recommendOutfits,
 } from "@/features/outfits/create-outfit/recommend-outfits";
+import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
 type ReviewProps = {
   occasion: string;
@@ -31,6 +32,7 @@ type ReviewProps = {
   custom: string;
   onEdit: (step: Step) => void;
   onResults: (outfits: RecommendationResponse["outfits"]) => void;
+  onBack: () => void;
 };
 
 export function Review({
@@ -43,10 +45,12 @@ export function Review({
   custom,
   onEdit,
   onResults,
+  onBack,
 }: ReviewProps) {
   const toast = useToast();
   const abortController = useRef(new AbortController());
-  const { mutate: warmEmbedder } = useMutation(warmEmbedderMutation());
+  // A cold embedder takes tens of seconds, so start it while the user reviews.
+  useWarmEmbedder();
 
   const recommendMutation = useMutation({
     mutationFn: () =>
@@ -100,12 +104,10 @@ export function Review({
   useEffect(() => {
     // StrictMode mounts twice, and the first unmount aborts the controller, so make a fresh one.
     abortController.current = new AbortController();
-    // Best effort: a cold embedder takes tens of seconds, so start it while the user reviews.
-    warmEmbedder({});
 
     // Leaving the page cancels a pending request, so it can't open the results afterwards.
     return () => abortController.current.abort();
-  }, [warmEmbedder]);
+  }, []);
 
   return (
     <Page className="flex flex-col items-center justify-center gap-xl">
@@ -126,6 +128,14 @@ export function Review({
         loading={recommending}
         loadingLabel="Styling your outfit…"
         onClick={() => recommendMutation.mutate()}
+      />
+      <Button
+        label="Back"
+        variant="ghost"
+        size="sm"
+        leadingIcon={ArrowLeftIcon}
+        // Leaving aborts a pending request, so Back is never disabled.
+        onClick={onBack}
       />
     </Page>
   );

@@ -1194,10 +1194,18 @@ function TextAreaExamples() {
         />
         <TextArea label="No count" value="Placeholder" onValueChange={() => {}} />
       </Box>
-      <Box className="max-w-content-sm">
+      <Box className="flex max-w-content-sm flex-col gap-sm">
         <TextArea
           label="Interactive"
           placeholder="Type here"
+          maxLength={250}
+          value={value}
+          onValueChange={setValue}
+        />
+        <TextArea
+          label="Hidden label"
+          hideLabel
+          placeholder="Label is read by screen readers only"
           maxLength={250}
           value={value}
           onValueChange={setValue}
@@ -1549,6 +1557,7 @@ function CheckboxListExamples() {
 
 function OutfitSlotExamples() {
   const [hidden, setHidden] = useState(false);
+  const [slotSelected, setSlotSelected] = useState(false);
   const noop = () => {};
 
   return (
@@ -1582,7 +1591,16 @@ function OutfitSlotExamples() {
           piece={{ src: null, bcStamp: false }}
           visibility={{ hidden: false, onHiddenChange: noop }}
           onSwap={noop}
-          selected
+          selection={{ selected: true }}
+        />
+      </Box>
+      <Box className="flex flex-col gap-xs">
+        <Label>selectable · photo toggles selected</Label>
+        <OutfitSlot
+          title="Scarf"
+          piece={{ src: samplePhoto, bcStamp: false }}
+          onSwap={noop}
+          selection={{ selected: slotSelected, onSelectedChange: setSlotSelected }}
         />
       </Box>
       <Box className="flex flex-col gap-xs">
@@ -2003,7 +2021,7 @@ function ProgressStepperExamples() {
       ))}
       <Box className="flex flex-col gap-xs">
         <ProgressStepper
-          steps={["Weather", "Vibe", "Specific items", "Additional info"]}
+          steps={["Weather", "Vibe", "Specific\nitems", "Additional\ninformation"]}
           currentStep={2}
         />
         <Label>done · done · current · upcoming, as in create outfit</Label>
@@ -2421,11 +2439,6 @@ function ToastExamples() {
                 action: { label: "Undo", onClick: () => toast.show({ message: "Restored" }) },
               })
             }
-          />
-          <Button
-            label="With close"
-            variant="secondary"
-            onClick={() => toast.show({ message: "Outfit saved", closable: true })}
           />
         </Box>
         <Label>At the bottom center of the screen, hides itself after about 4 seconds</Label>
