@@ -269,11 +269,14 @@ export function CreateOutfitFlow() {
           dismissible
           size="lg"
         >
-          {/* The modal unmounts this when it closes, so each opening starts from includedProducts. */}
-          <IncludedProductsPicker
-            initialProducts={includedProducts}
-            onStyle={styleIncludedProducts}
-          />
+          {/* The modal keeps its content mounted while it fades out, and reopening then would keep
+              the dismissed picks. Mounting only while open starts each opening from includedProducts. */}
+          {pickingProducts && (
+            <IncludedProductsPicker
+              initialProducts={includedProducts}
+              onStyle={styleIncludedProducts}
+            />
+          )}
         </Modal>
       </StepScreen>
     );
