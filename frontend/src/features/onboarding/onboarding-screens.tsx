@@ -3,13 +3,18 @@ import { motion, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
+import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
+import welcomeLeft from "@/design-system/assets/onboarding/welcome-left.jpg";
+import welcomeRight from "@/design-system/assets/onboarding/welcome-right.jpg";
 import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text, TextButton } from "@/design-system";
 import { signOut } from "@/features/account/account";
 import { Spacing } from "@/design-system/tokens/spacing";
 import { OnboardingStepper, type OnboardingStage } from "@/features/onboarding/onboarding-stepper";
 import { fitFields, questions } from "@/features/style-preferences/style-preferences";
 
-// Every screen reuses the landing hero until design exports the onboarding photos.
+// The screens after Welcome reuse the landing hero until design exports their photos.
+
+const welcomePhotos = [welcomeLeft, welcomeCenter, welcomeRight];
 
 type WelcomeProps = {
   onStart: () => void;
@@ -18,12 +23,14 @@ type WelcomeProps = {
 export function Welcome({ onStart }: WelcomeProps) {
   return (
     <Page className="relative flex items-center justify-center">
-      <CardImage src={hero} className="absolute inset-0 size-full" />
-      <Box className="relative flex flex-col items-center gap-xxl">
-        <Box className="bg-card">
-          <Logo className="w-logo-onboarding" />
-        </Box>
-        <Box className="flex w-onboarding-card flex-col items-center gap-md bg-card p-xxl text-center">
+      <Box className="absolute inset-0 grid grid-cols-3">
+        {welcomePhotos.map((photo) => (
+          <CardImage key={photo} src={photo} className="size-full" />
+        ))}
+      </Box>
+      <Box className="relative flex w-onboarding-card flex-col items-center gap-xxl bg-card px-xxl pb-xxl text-center">
+        <Logo className="w-logo-onboarding" />
+        <Box className="flex w-full flex-col items-center gap-md">
           <Box className="flex flex-col items-center gap-xs">
             <Text variant="display">Let's Get To Know You!</Text>
             <Text variant="body-l">
