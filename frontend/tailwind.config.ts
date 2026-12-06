@@ -174,6 +174,11 @@ export default {
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
       },
+      // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border. An
+      // anchor jump stops this far down, so the header doesn't cover the section.
+      scrollMargin: {
+        "landing-header": `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`,
+      },
       inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {

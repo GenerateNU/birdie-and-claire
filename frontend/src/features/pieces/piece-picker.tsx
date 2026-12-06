@@ -215,6 +215,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
             <li key={product.id}>
               <ItemCard
                 name={product.title}
+                detail={product.owned ? "Owned" : undefined}
                 src={product.image_url}
                 size="sm"
                 onRemove={() => changeSelection(withPicked(selection, product, false))}

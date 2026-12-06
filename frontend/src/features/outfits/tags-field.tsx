@@ -91,6 +91,11 @@ export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
     setError(undefined);
   }
 
+  function removeTag(tag: string) {
+    onTagsChange(tags.filter((existing) => existing !== tag));
+    setError(undefined);
+  }
+
   const typed = draft.trim();
 
   const matches =
@@ -112,7 +117,12 @@ export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
 
   return (
     <Box className="flex flex-col gap-sm">
-      <Box className="text-label-s text-primary">Tags</Box>
+      <Box className="flex flex-col gap-xxs">
+        <Box className="text-label-s text-primary">Tags</Box>
+        <Text variant="caption" className="text-secondary">
+          Short labels like Work or Date Night, shown on the outfit.
+        </Text>
+      </Box>
       <Box className="flex flex-wrap items-start gap-xs">
         {tags.map((tag) => (
           <Chip
@@ -120,7 +130,7 @@ export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
             label={tag}
             selected
             // The chip only ever toggles off, which removes the tag.
-            onSelectedChange={() => onTagsChange(tags.filter((existing) => existing !== tag))}
+            onSelectedChange={() => removeTag(tag)}
             trailingIcon={XIcon}
             disabled={disabled}
           />

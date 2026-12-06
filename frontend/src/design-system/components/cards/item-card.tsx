@@ -7,6 +7,7 @@ import {
   CardCheckBox,
   CardFooter,
   CardHoverOutline,
+  CardOpenCover,
   CardSelectCover,
   CardSelectedOutline,
   CardWash,
@@ -50,6 +51,8 @@ type ItemCardProps = {
   size?: keyof typeof sizeClasses;
   /** Makes the card selectable, with a check on the photo when selected. */
   selection?: { selected: boolean; onSelectedChange: (selected: boolean) => void };
+  /** Makes the whole card a button that opens the piece. */
+  onOpen?: () => void;
   /** The ⋯ menu beside the name. */
   menu?: MenuProps;
   /** Adds a trash button on the photo and a thin ring around it, for a list of picks. */
@@ -65,6 +68,7 @@ export function ItemCard({
   bcStamp = false,
   size = "md",
   selection,
+  onOpen,
   menu,
   onRemove,
   disabled = false,
@@ -113,16 +117,17 @@ export function ItemCard({
           disabled={disabled}
         />
       )}
+      {onOpen && !disabled && <CardOpenCover label={name} onClick={onOpen} />}
       {onRemove && (
         // After the select cover, so it stays clickable above it.
         <IconButton
           icon={TrashSimpleIcon}
           label={`Remove ${name}`}
-          variant="secondary"
+          variant="ghost-destructive"
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="absolute left-xs top-xs"
+          className="absolute left-xs top-xs bg-card"
         />
       )}
       <CardFooter menu={menu} className="gap-xxs">

@@ -45,7 +45,7 @@ type FeatureSectionsProps = {
 
 export function FeatureSections({ signedIn }: FeatureSectionsProps) {
   return (
-    <Box id="features" className="flex flex-col">
+    <Box id="features" className="flex flex-col lg:scroll-mt-landing-header">
       {SECTIONS.map((section) => (
         <Box
           key={section.title}

@@ -1251,10 +1251,10 @@ components:
         style:
           items:
             enum:
+              - colorful_electric
+              - professional
               - chic_avant_garde
-              - timeless_sophisticated
-              - colorful_eclectic
-              - comfortable_relaxed
+              - casual
             type: string
           type: array
           uniqueItems: true
