@@ -19,8 +19,8 @@ func TestFormatStylePreferences(t *testing.T) {
 		{name: "bottoms and shoes", preferences: &models.StylePreferences{Bottoms: []string{"skirt"}, Shoes: []string{"flats"}}, want: "bottoms: skirt; shoes: flats"},
 		{name: "saved out of order", preferences: &models.StylePreferences{Bottoms: []string{"shorts", "pants"}, Shoes: []string{"flats", "sneakers"}},
 			want: "bottoms: pants, shorts; shoes: sneakers, flats"},
-		{name: "style after bottoms and shoes", preferences: &models.StylePreferences{Style: []string{"comfortable_relaxed", "chic_avant_garde"}, Shoes: []string{"flats"}},
-			want: "shoes: flats; style: chic_avant_garde, comfortable_relaxed"},
+		{name: "style after bottoms and shoes", preferences: &models.StylePreferences{Style: []string{"casual", "chic_avant_garde"}, Shoes: []string{"flats"}},
+			want: "shoes: flats; style: chic_avant_garde, casual"},
 		{name: "neckline is not sent", preferences: &models.StylePreferences{Neckline: []string{"low"}}, want: ""},
 	}
 
@@ -50,10 +50,10 @@ func TestFormatStylePreferencesForEveryEvalPair(t *testing.T) {
 		12: "",
 		13: "shoes: sneakers, boots, sandals, heels, flats",
 		14: "bottoms: pants, skirt, shorts",
-		15: "style: colorful_eclectic",
-		16: "style: comfortable_relaxed",
-		17: "style: colorful_eclectic",
-		18: "style: timeless_sophisticated",
+		15: "style: colorful_electric",
+		16: "style: casual",
+		17: "style: colorful_electric",
+		18: "style: professional",
 		19: "shoes: heels",
 		20: "bottoms: skirt; shoes: flats; style: chic_avant_garde",
 	}

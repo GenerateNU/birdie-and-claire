@@ -118,7 +118,7 @@ func TestReplaceStylePreferencesInput(t *testing.T) {
 		{name: "null field", body: withField("bottoms", nil), wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown value", body: withField("neckline", []string{"plunging"}), wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown style", body: withField("style", []string{"grunge"}), wantStatus: http.StatusUnprocessableEntity},
-		{name: "known style", body: withField("style", []string{"colorful_eclectic"}), wantStatus: http.StatusNoContent},
+		{name: "known style", body: withField("style", []string{"colorful_electric"}), wantStatus: http.StatusNoContent},
 		{name: "duplicate value", body: withField("shoes", []string{"heels", "heels"}), wantStatus: http.StatusUnprocessableEntity},
 	}
 

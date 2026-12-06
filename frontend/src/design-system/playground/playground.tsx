@@ -896,11 +896,11 @@ const sidebarSecondaryItems = [
 ] as const;
 
 const sidebarCollections = [
-  { label: "All outfits", to: "/playground", active: true },
-  { label: "Work looks", to: "/playground" },
-  { label: "Winter looks", to: "/playground" },
-  { label: "Drafts (1)", to: "/playground" },
-  { label: "New collection", onClick: () => {} },
+  { id: "all", label: "All outfits", to: "/playground", active: true },
+  { id: "work", label: "Work looks", to: "/playground" },
+  { id: "winter", label: "Winter looks", to: "/playground" },
+  { id: "drafts", label: "Drafts (1)", to: "/playground" },
+  { id: "new", label: "New collection", onClick: () => {} },
 ] as const;
 
 type SidebarExampleProps = {

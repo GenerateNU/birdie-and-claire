@@ -4,8 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { replaceCurrentUserStylePreferencesMutation } from "@/api/generated/@tanstack/react-query.gen";
-import type { StylePreferences } from "@/api/generated/types.gen";
-import { Box, Button, Checkbox, ImageOptionCard, Modal, Page, Text } from "@/design-system";
+import { Box, Button, ImageOptionCard, Modal, Page, Text } from "@/design-system";
 import { AccountError, requireAccountStatus } from "@/features/account/account";
 import { takeReturnPath } from "@/features/auth/return-path";
 import {
@@ -18,10 +17,11 @@ import { OnboardingStepper } from "@/features/onboarding/onboarding-stepper";
 import { saveOwnedPiecesMutationKey, PiecePicker } from "@/features/pieces/piece-picker";
 import {
   fitFields,
-  includeOnePiecesLabel,
   noPreferences,
+  preferencesFromDraft,
   questions,
   togglePreference,
+  type PreferenceDraft,
   type PreferenceField,
   type PreferenceValue,
 } from "@/features/style-preferences/style-preferences";
@@ -74,7 +74,7 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
 function Onboarding() {
   const [step, setStep] = useState<OnboardingStep>("welcome");
 
-  const [preferences, setPreferences] = useState<StylePreferences>(noPreferences);
+  const [preferences, setPreferences] = useState<PreferenceDraft>(noPreferences);
 
   const saveMutation = useMutation({
     ...replaceCurrentUserStylePreferencesMutation(),
@@ -96,7 +96,7 @@ function Onboarding() {
 
   function nextFieldOrFinish(field: PreferenceField) {
     if (field === lastField) {
-      saveMutation.mutate({ body: preferences });
+      saveMutation.mutate({ body: preferencesFromDraft(preferences) });
 
       return;
     }
@@ -191,17 +191,6 @@ function Onboarding() {
         <Box className="flex w-full flex-col items-center gap-md">
           <Text variant="body-l">{preferences[step].length} selected</Text>
           <Cards field={step} preferences={preferences} onToggle={toggle} disabled={saving} />
-          {/* Dresses and jumpsuits replace a top and bottom, so the choice sits with the bottoms. */}
-          {step === "bottoms" && (
-            <Checkbox
-              label={includeOnePiecesLabel}
-              checked={preferences.include_one_pieces}
-              onCheckedChange={(checked) =>
-                setPreferences((current) => ({ ...current, include_one_pieces: checked }))
-              }
-              disabled={saving}
-            />
-          )}
         </Box>
         <Box className="flex flex-col items-center gap-sm">
           {/* Keyed by step so a repeated Enter doesn't land on the next screen's button. Clicks past the
@@ -233,7 +222,7 @@ function Onboarding() {
 
 type CardsProps = {
   field: PreferenceField;
-  preferences: StylePreferences;
+  preferences: PreferenceDraft;
   onToggle: (field: PreferenceField, value: PreferenceValue, pressed: boolean) => void;
   disabled: boolean;
 };
