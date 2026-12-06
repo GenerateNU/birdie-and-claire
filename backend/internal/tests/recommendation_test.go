@@ -792,13 +792,13 @@ func TestRecommendRouteValidatesTheRequest(t *testing.T) {
 		{name: "outdoors setting", body: map[string]any{"occasion": "Workday", "details": []any{detail("setting", "outdoors")}}, wantStatus: http.StatusOK},
 		{name: "one condition", body: map[string]any{"occasion": "Workday", "details": []any{detail("conditions", "humid")}}, wantStatus: http.StatusOK},
 		{name: "every condition", body: map[string]any{"occasion": "Workday", "details": []any{detail("conditions", "humid,rainy,snowy,stormy,windy")}}, wantStatus: http.StatusOK},
-		{name: "occasion of 100 characters", body: map[string]any{"occasion": strings.Repeat("o", 100)}, wantStatus: http.StatusOK},
-		{name: "custom of 200 characters", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", strings.Repeat("c", 200))}}, wantStatus: http.StatusOK},
+		{name: "occasion of 250 characters", body: map[string]any{"occasion": strings.Repeat("o", 250)}, wantStatus: http.StatusOK},
+		{name: "custom of 250 characters", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", strings.Repeat("c", 250))}}, wantStatus: http.StatusOK},
 
 		{name: "missing occasion", body: map[string]any{}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "empty occasion", body: map[string]any{"occasion": ""}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "blank occasion", body: map[string]any{"occasion": "   "}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "occasion of 101 characters", body: map[string]any{"occasion": strings.Repeat("o", 101)}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "occasion of 251 characters", body: map[string]any{"occasion": strings.Repeat("o", 251)}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "unknown key", body: map[string]any{"occasion": "Workday", "details": []any{detail("budget", "low")}}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "repeated key", body: map[string]any{"occasion": "Workday", "details": []any{
 			detail("vibe", "chic"), detail("vibe", "casual"),
@@ -811,7 +811,7 @@ func TestRecommendRouteValidatesTheRequest(t *testing.T) {
 		{name: "vibe in another case", body: map[string]any{"occasion": "Workday", "details": []any{detail("vibe", "Chic")}}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "empty value", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", "")}}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "blank custom", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", "   ")}}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "custom of 201 characters", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", strings.Repeat("c", 201))}}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "custom of 251 characters", body: map[string]any{"occasion": "Workday", "details": []any{detail("custom", strings.Repeat("c", 251))}}, wantStatus: http.StatusUnprocessableEntity},
 	}
 
 	for _, tt := range tests {
