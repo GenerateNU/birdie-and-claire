@@ -72,10 +72,15 @@ func (s *recommendationService) findIncludedProducts(ctx context.Context, produc
 	if included.onePiece != nil && included.bottom != nil {
 		return includedProducts{}, fmt.Errorf("include one-piece %s with bottom %s: %w", included.onePiece.ID, included.bottom.ID, errs.ErrInvalidInput)
 	}
-	if included.onePiece != nil && !isOverlayOnePiece(included.onePiece) && included.top != nil && included.top.SecondaryType == nil {
+	if included.onePiece != nil && !isOverlayOnePiece(included.onePiece) && included.top != nil && isPlainTop(included.top) {
 		return includedProducts{}, fmt.Errorf("include one-piece %s with plain top %s: %w", included.onePiece.ID, included.top.ID, errs.ErrInvalidInput)
 	}
 	return included, nil
+}
+
+// isPlainTop mirrors isPlainTop in the frontend's outfit-items.ts.
+func isPlainTop(product *models.ProductResponse) bool {
+	return product.SecondaryType == nil || *product.SecondaryType == "tank"
 }
 
 func isJacket(product *models.ProductResponse) bool {

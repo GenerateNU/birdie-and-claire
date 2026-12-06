@@ -511,7 +511,7 @@
     "image_file": "black-camisole.png",
     "source_url": "generated:openai",
     "product_target": "women",
-    "secondary_type": "",
+    "secondary_type": "tank",
     "neckline_type": "low",
     "tags": {
       "colors": ["black"],

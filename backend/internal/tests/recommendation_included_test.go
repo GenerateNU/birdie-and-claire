@@ -228,13 +228,14 @@ func TestRecommendReturnsTheIncludedProductsWhenNothingMatches(t *testing.T) {
 func TestRecommendRejectsInvalidIncludedProducts(t *testing.T) {
 	tee, sweater := storeProduct("striped tee", models.SlotTop, ""), storeProduct("merino sweater", models.SlotTop, "sweater")
 	blazer, coat := storeProduct("linen blazer", models.SlotTop, "blazer"), storeProduct("wool coat", models.SlotTop, "coat")
+	tank := storeProduct("ribbed tank", models.SlotTop, "tank")
 	skirt := storeProduct("pleated skirt", models.SlotBottom, "")
 	dress, pinafore := storeProduct("wrap midi dress", models.SlotOnePiece, ""), storeProduct("denim pinafore", models.SlotOnePiece, "pinafore")
 	loafers, sneakers := storeProduct("tan loafers", models.SlotShoe, ""), storeProduct("white sneakers", models.SlotShoe, "")
 	bag, belt, hat := storeProduct("straw bag", models.SlotAccessory, "bag"), storeProduct("woven belt", models.SlotAccessory, "belt"),
 		storeProduct("sun hat", models.SlotAccessory, "hat")
 	inactive := storeProduct("sold out top", models.SlotTop, "")
-	active := []models.ProductResponse{tee, sweater, blazer, coat, skirt, dress, pinafore, loafers, sneakers, bag, belt, hat}
+	active := []models.ProductResponse{tee, sweater, blazer, coat, tank, skirt, dress, pinafore, loafers, sneakers, bag, belt, hat}
 
 	tests := []struct {
 		name     string
@@ -248,6 +249,7 @@ func TestRecommendRejectsInvalidIncludedProducts(t *testing.T) {
 		{name: "three accessories", included: []models.ProductResponse{bag, belt, hat}},
 		{name: "one-piece and bottom", included: []models.ProductResponse{pinafore, skirt}},
 		{name: "regular dress and plain top", included: []models.ProductResponse{dress, tee}},
+		{name: "regular dress and tank", included: []models.ProductResponse{dress, tank}},
 	}
 
 	for _, tt := range tests {

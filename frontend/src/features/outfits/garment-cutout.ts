@@ -10,10 +10,17 @@ export type GarmentCutout = {
   /** PNG data URL, so there's no object URL to revoke. */
   url: string;
   garment: GarmentBox;
+  /** The photo's height over its width. */
+  photoAspect: number;
 };
 
-// Store photos are flat-lays on white. A pixel this light in every channel counts as background.
+// Store photos are flat-lays on white or light gray. A pixel this light in every channel can be background.
 const NEAR_WHITE = 232;
+
+// A white garment is near-white too, so background also has to match the backdrop to within a JPEG's
+// noise. The backdrop is the median of the edge pixels, so a shadow in one corner doesn't throw it
+// off. The catalog sync picks the photo with the flattest edge (backend/internal/shopify/garment_image.go).
+const BACKDROP_TOLERANCE = 3;
 
 // The cut-out's longest side, in pixels. Enough detail for the outfit canvas, and small enough to
 // cut out quickly.
@@ -23,8 +30,8 @@ const BYTES_PER_PIXEL = 4;
 
 const ALPHA_OFFSET = 3;
 
-// Some basics are cut out already but keep a faint glow around the garment. A pixel this transparent
-// counts as background, so the glow doesn't widen the garment's box. Store photos are opaque.
+// The basics are cut out already, some with a faint glow around the garment. A pixel this transparent
+// counts as background, so the glow doesn't widen the garment's box.
 const FAINT_ALPHA = 16;
 
 // A row or column needs this many garment pixels to count, so specks of shadow don't stretch the box.
@@ -53,10 +60,21 @@ export async function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
   // Throws a SecurityError when the host didn't allow the cross-origin read.
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
 
-  clearBackground(pixels);
+  const garment = cutOutPixels(pixels);
+
   context.putImageData(pixels, 0, 0);
 
-  return { url: canvas.toDataURL("image/png"), garment: measureGarment(pixels) };
+  return { url: canvas.toDataURL("image/png"), garment, photoAspect: canvas.height / canvas.width };
+}
+
+/**
+ * Clears the photo's backdrop in place and measures where the garment sits. A photo that is cut out
+ * already reads back from the canvas with transparent black corners, so nothing in it is cleared.
+ */
+export function cutOutPixels(pixels: ImageData): GarmentBox {
+  clearBackground(pixels);
+
+  return measureGarment(pixels);
 }
 
 function loadPhoto(url: string): Promise<HTMLImageElement> {
@@ -71,34 +89,54 @@ function loadPhoto(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
+function isBackground(data: Uint8ClampedArray, pixelIndex: number, backdrop: number[]): boolean {
   const offset = pixelIndex * BYTES_PER_PIXEL;
 
-  // Already transparent counts too, so photos that are cut out already pass straight through.
-  if (data[offset + ALPHA_OFFSET] <= FAINT_ALPHA) {
-    return true;
+  for (let channel = 0; channel < ALPHA_OFFSET; channel++) {
+    const value = data[offset + channel];
+
+    if (value <= NEAR_WHITE || Math.abs(value - backdrop[channel]) > BACKDROP_TOLERANCE) {
+      return false;
+    }
   }
 
-  return (
-    data[offset] > NEAR_WHITE && data[offset + 1] > NEAR_WHITE && data[offset + 2] > NEAR_WHITE
-  );
+  return true;
+}
+
+/** The pixel indexes around the photo's edge. Corners appear twice, which doesn't matter here. */
+function edgePixels(width: number, height: number): number[] {
+  const edge: number[] = [];
+
+  for (let x = 0; x < width; x++) {
+    edge.push(x, (height - 1) * width + x);
+  }
+
+  for (let y = 0; y < height; y++) {
+    edge.push(y * width, y * width + width - 1);
+  }
+
+  return edge;
+}
+
+/** The median of each color channel over the given pixels. */
+function medianColor(data: Uint8ClampedArray, pixels: number[]): number[] {
+  return [0, 1, 2].map((channel) => {
+    const values = pixels.map((pixelIndex) => data[pixelIndex * BYTES_PER_PIXEL + channel]);
+
+    values.sort((a, b) => a - b);
+
+    return values[Math.floor(values.length / 2)];
+  });
 }
 
 /** Clears background reachable from the photo's edge, so white inside the garment stays. */
 function clearBackground({ data, width, height }: ImageData) {
   const visited = new Uint8Array(width * height);
-  const stack: number[] = [];
-
-  for (let x = 0; x < width; x++) {
-    stack.push(x, (height - 1) * width + x);
-  }
-
-  for (let y = 0; y < height; y++) {
-    stack.push(y * width, y * width + width - 1);
-  }
+  const stack = edgePixels(width, height);
+  const backdrop = medianColor(data, stack);
 
   for (let pixelIndex = stack.pop(); pixelIndex !== undefined; pixelIndex = stack.pop()) {
-    if (visited[pixelIndex] || !isBackground(data, pixelIndex)) {
+    if (visited[pixelIndex] || !isBackground(data, pixelIndex, backdrop)) {
       continue;
     }
 
@@ -131,7 +169,7 @@ function measureGarment({ data, width, height }: ImageData): GarmentBox {
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * BYTES_PER_PIXEL + ALPHA_OFFSET] > 0) {
+      if (data[(y * width + x) * BYTES_PER_PIXEL + ALPHA_OFFSET] > FAINT_ALPHA) {
         columnCounts[x]++;
         rowCounts[y]++;
       }

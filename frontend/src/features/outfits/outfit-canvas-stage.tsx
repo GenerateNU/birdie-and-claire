@@ -17,6 +17,8 @@ export type DrawnGarment = {
   product: Product;
   spot: CanvasSpot;
   garment: GarmentBox;
+  /** The photo's height over its width. Null for an uncut photo, whose size isn't read, so its height isn't capped. */
+  photoAspect: number | null;
   src: string;
   uncut: boolean;
 };
@@ -104,17 +106,30 @@ export function percent(fraction: number): string {
  * Puts the garment, not the whole photo, on the spot. translate percentages are of the image's own
  * size, so this works without knowing the photo's height.
  */
-export function garmentPlacement(spot: CanvasSpot, garment: GarmentBox): CSSProperties {
-  const photoWidth = spot.garmentWidth / (garment.right - garment.left);
+export function garmentPlacement({ spot, garment, photoAspect }: DrawnGarment): CSSProperties {
+  const garmentWidth = cappedGarmentWidth(spot, garment, photoAspect);
+  const photoWidth = garmentWidth / (garment.right - garment.left);
   const anchoredEdge = spot.anchor.edge === "top" ? garment.top : garment.bottom;
 
   return {
-    left: percentOfWidth(spot.centerX - spot.garmentWidth / 2),
+    left: percentOfWidth(spot.centerX - garmentWidth / 2),
     top: percentOfHeight(spot.anchor.y),
     width: percentOfWidth(photoWidth),
     transform: `translate(${-garment.left * 100}%, ${-anchoredEdge * 100}%)`,
     zIndex: spot.layer,
   };
+}
+
+/** The spot's garment width, narrowed when the garment would be taller than the spot allows. */
+function cappedGarmentWidth(spot: CanvasSpot, garment: GarmentBox, photoAspect: number | null) {
+  if (spot.maxGarmentHeight === undefined || photoAspect === null) {
+    return spot.garmentWidth;
+  }
+
+  const heightPerWidth =
+    ((garment.bottom - garment.top) * photoAspect) / (garment.right - garment.left);
+
+  return Math.min(spot.garmentWidth, spot.maxGarmentHeight / heightPerWidth);
 }
 
 /**
@@ -165,6 +180,7 @@ export function useDrawnGarments(
       spot,
       // Usually the image host blocks cross-origin reads, so the whole photo is the box.
       garment: cutout.isError ? WHOLE_PHOTO : cutout.data.garment,
+      photoAspect: cutout.isError ? null : cutout.data.photoAspect,
       src: cutout.isError ? photoUrl : cutout.data.url,
       uncut: cutout.isError,
     });
@@ -180,7 +196,7 @@ export function GarmentImage({ drawn }: GarmentImageProps) {
       alt={drawn.product.title}
       // multiply hides an uncut photo's white background, though the silhouette shows through.
       className={`absolute max-w-none ${drawn.uncut ? "mix-blend-multiply" : ""}`}
-      style={garmentPlacement(drawn.spot, drawn.garment)}
+      style={garmentPlacement(drawn)}
     />
   );
 }

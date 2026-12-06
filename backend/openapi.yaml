@@ -72,7 +72,7 @@ components:
             - string
             - "null"
         secondary_type:
-          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
           enum:
             - cardigan
             - sweater
@@ -81,6 +81,7 @@ components:
             - jacket
             - coat
             - poncho
+            - tank
             - pinafore
             - slip_dress
             - overalls
@@ -413,7 +414,7 @@ components:
             - string
             - "null"
         secondary_type:
-          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
           enum:
             - cardigan
             - sweater
@@ -422,6 +423,7 @@ components:
             - jacket
             - coat
             - poncho
+            - tank
             - pinafore
             - slip_dress
             - overalls
@@ -624,7 +626,7 @@ components:
             - string
             - "null"
         secondary_type:
-          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
           enum:
             - cardigan
             - sweater
@@ -633,6 +635,7 @@ components:
             - jacket
             - coat
             - poncho
+            - tank
             - pinafore
             - slip_dress
             - overalls
@@ -831,7 +834,7 @@ components:
             - string
             - "null"
         secondary_type:
-          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
           enum:
             - cardigan
             - sweater
@@ -840,6 +843,7 @@ components:
             - jacket
             - coat
             - poncho
+            - tank
             - pinafore
             - slip_dress
             - overalls
@@ -1110,7 +1114,7 @@ components:
             - string
             - "null"
         secondary_type:
-          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
+          description: What kind of top, one-piece or accessory the product is, labeled by the catalog sync. Null for a plain top other than a tank, a regular dress or jumpsuit, every bottom and shoe, and a product not labeled yet
           enum:
             - cardigan
             - sweater
@@ -1119,6 +1123,7 @@ components:
             - jacket
             - coat
             - poncho
+            - tank
             - pinafore
             - slip_dress
             - overalls
@@ -1952,6 +1957,7 @@ paths:
                 - jacket
                 - coat
                 - poncho
+                - tank
               type: string
             type: array
         - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
@@ -1969,6 +1975,7 @@ paths:
                 - jacket
                 - coat
                 - poncho
+                - tank
               type: string
             type: array
         - description: Most products to return for each product, or for the slot
@@ -2110,6 +2117,7 @@ paths:
                 - jacket
                 - coat
                 - poncho
+                - tank
               type: string
             type: array
         - description: Leave out products with any of these secondary types; repeat the parameter for more than one. Products with no secondary type, or not labeled yet, stay in. Applies to the top slot only; any other slot returns 422.
@@ -2127,6 +2135,7 @@ paths:
                 - jacket
                 - coat
                 - poncho
+                - tank
               type: string
             type: array
         - description: Only products the authenticated user owns
