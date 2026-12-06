@@ -145,17 +145,25 @@ function OutfitDetailsPage() {
             {name}
           </Text>
           {description && <Text variant="body-l">{description}</Text>}
-          <ul className="flex flex-wrap gap-sm py-sm">
-            {tags.map((tag) => (
-              // Static text styled like a Chip: tags aren't selectable on this page.
-              <li
-                key={tag}
-                className="flex h-xl items-center bg-placeholder px-sm text-body-s text-primary"
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
+          {tags.length > 0 && (
+            // Not in Figma: testers took the chips for buttons, so a label names them as tags.
+            <Box className="flex flex-wrap items-center gap-sm py-sm">
+              <Text variant="caption" className="text-secondary">
+                Tags
+              </Text>
+              <ul className="flex flex-wrap gap-sm">
+                {tags.map((tag) => (
+                  // Static text styled like a Chip: tags aren't selectable on this page.
+                  <li
+                    key={tag}
+                    className="flex h-xl items-center bg-placeholder px-sm text-body-s text-primary"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            </Box>
+          )}
         </header>
         <Box className="order-3 flex flex-col gap-xl">
           <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
