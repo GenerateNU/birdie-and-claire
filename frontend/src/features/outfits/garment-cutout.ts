@@ -14,12 +14,12 @@ export type GarmentCutout = {
   photoAspect: number;
 };
 
-// Store photos are flat-lays on white or light grey. A pixel this light in every channel can be background.
+// Store photos are flat-lays on white or light gray. A pixel this light in every channel can be background.
 const NEAR_WHITE = 232;
 
-// A white garment is near-white too, so background also has to match the photo's top-left pixel, which
-// is the backdrop, to within a JPEG's noise. The catalog sync picks the photo whose edge best matches
-// that pixel (backend/internal/shopify/garment_image.go).
+// A white garment is near-white too, so background also has to match the backdrop to within a JPEG's
+// noise. The backdrop is the median of the edge pixels, so a shadow in one corner doesn't throw it
+// off. The catalog sync picks the photo with the flattest edge (backend/internal/shopify/garment_image.go).
 const BACKDROP_TOLERANCE = 3;
 
 // The cut-out's longest side, in pixels. Enough detail for the outfit canvas, and small enough to
@@ -89,14 +89,13 @@ function loadPhoto(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
+function isBackground(data: Uint8ClampedArray, pixelIndex: number, backdrop: number[]): boolean {
   const offset = pixelIndex * BYTES_PER_PIXEL;
 
   for (let channel = 0; channel < ALPHA_OFFSET; channel++) {
     const value = data[offset + channel];
 
-    // data[channel] is the top-left pixel. Clearing only touches alpha, so it stays the backdrop colour.
-    if (value <= NEAR_WHITE || Math.abs(value - data[channel]) > BACKDROP_TOLERANCE) {
+    if (value <= NEAR_WHITE || Math.abs(value - backdrop[channel]) > BACKDROP_TOLERANCE) {
       return false;
     }
   }
@@ -104,21 +103,40 @@ function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
   return true;
 }
 
-/** Clears background reachable from the photo's edge, so white inside the garment stays. */
-function clearBackground({ data, width, height }: ImageData) {
-  const visited = new Uint8Array(width * height);
-  const stack: number[] = [];
+/** The pixel indexes around the photo's edge. Corners appear twice, which doesn't matter here. */
+function edgePixels(width: number, height: number): number[] {
+  const edge: number[] = [];
 
   for (let x = 0; x < width; x++) {
-    stack.push(x, (height - 1) * width + x);
+    edge.push(x, (height - 1) * width + x);
   }
 
   for (let y = 0; y < height; y++) {
-    stack.push(y * width, y * width + width - 1);
+    edge.push(y * width, y * width + width - 1);
   }
 
+  return edge;
+}
+
+/** The median of each color channel over the given pixels. */
+function medianColor(data: Uint8ClampedArray, pixels: number[]): number[] {
+  return [0, 1, 2].map((channel) => {
+    const values = pixels.map((pixelIndex) => data[pixelIndex * BYTES_PER_PIXEL + channel]);
+
+    values.sort((a, b) => a - b);
+
+    return values[Math.floor(values.length / 2)];
+  });
+}
+
+/** Clears background reachable from the photo's edge, so white inside the garment stays. */
+function clearBackground({ data, width, height }: ImageData) {
+  const visited = new Uint8Array(width * height);
+  const stack = edgePixels(width, height);
+  const backdrop = medianColor(data, stack);
+
   for (let pixelIndex = stack.pop(); pixelIndex !== undefined; pixelIndex = stack.pop()) {
-    if (visited[pixelIndex] || !isBackground(data, pixelIndex)) {
+    if (visited[pixelIndex] || !isBackground(data, pixelIndex, backdrop)) {
       continue;
     }
 

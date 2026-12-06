@@ -14,9 +14,11 @@ const WHITE: Rgba = [255, 255, 255, 255];
 
 const NAVY: Rgba = [20, 30, 80, 255];
 
-const LIGHT_GREY: Rgba = [246, 246, 246, 255];
+const LIGHT_GRAY: Rgba = [246, 246, 246, 255];
 
 const TRANSPARENT: Rgba = [0, 0, 0, 0];
+
+const SHADOW: Rgba = [200, 200, 200, 255];
 
 /** A square photo with a square garment in the middle. bun test has no ImageData, so this builds one. */
 function photo(background: Rgba, garment: Rgba): ImageData {
@@ -63,12 +65,24 @@ describe("cutting a garment out of its photo", () => {
     expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
   });
 
-  test("keeps a white garment on a light grey backdrop and clears the backdrop", () => {
-    const pixels = photo(LIGHT_GREY, WHITE);
+  test("keeps a white garment on a light gray backdrop and clears the backdrop", () => {
+    const pixels = photo(LIGHT_GRAY, WHITE);
 
     expect(cutOutPixels(pixels)).toEqual(GARMENT_BOX);
     expect(alphaAt(pixels, 0, 0)).toBe(0);
     expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
     expect(alphaAt(pixels, GARMENT_END - 1, GARMENT_END - 1)).toBe(255);
+  });
+
+  test("clears the backdrop when the top-left corner is in shadow", () => {
+    const pixels = photo(LIGHT_GRAY, WHITE);
+
+    pixels.data.set(SHADOW, 0);
+    pixels.data.set(SHADOW, 4);
+    pixels.data.set(SHADOW, SIDE * 4);
+
+    expect(cutOutPixels(pixels)).toEqual(GARMENT_BOX);
+    expect(alphaAt(pixels, SIDE - 1, SIDE - 1)).toBe(0);
+    expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
   });
 });
