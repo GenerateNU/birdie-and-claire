@@ -58,7 +58,7 @@ export function ImageOptionCard({
       pressed={pressed}
       onPressedChange={onPressedChange}
       disabled={disabled}
-      className={`group relative flex flex-col gap-sm text-left focus-ring ${stateClasses} ${frameClasses} ${card}`}
+      className={`group relative flex min-w-0 flex-col gap-sm text-left focus-ring ${stateClasses} ${frameClasses} ${card}`}
     >
       <Box className={`relative w-full shrink-0 ${photo} ${fit === "contain" ? "bg-surface" : ""}`}>
         <CardImage
