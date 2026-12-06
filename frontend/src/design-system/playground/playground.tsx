@@ -811,14 +811,9 @@ function PageHeaderExamples() {
       <PageHeader
         title="Name"
         logoTo="/playground"
-        actions={
-          <>
-            <Button label="Event details" variant="secondary" />
-            <Button label="Save outfit" />
-          </>
-        }
+        actions={<Button label="Occasion details" variant="secondary" />}
       />
-      <Label>Editor with one action · Results with two</Label>
+      <Label>Editor · Results</Label>
     </Box>
   );
 }

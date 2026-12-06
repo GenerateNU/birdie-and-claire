@@ -43,7 +43,7 @@ import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("intro");
-  // Set by the Edit buttons on Review and in Event details, so Next or Back on the edited step
+  // Set by the Edit buttons on Review and in Occasion details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
   const [cardOccasion, setCardOccasion] = useState<string | null>(null);

@@ -11,7 +11,6 @@ import type { RecommendationVibe, RecommendationResponse } from "@/api/generated
 import {
   Box,
   Button,
-  Link,
   Modal,
   OutfitCard,
   OutfitSlot,
@@ -22,6 +21,7 @@ import {
 } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
+import { defaultOutfitName } from "@/features/outfits/default-outfit-name";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
 
 type ResultsScreenProps = {
@@ -49,13 +49,11 @@ export function ResultsScreen({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? undefined : outfits[selectedIndex];
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [savedIds, setSavedIds] = useState<Record<number, string>>({});
-  const savedId = selectedIndex === null ? undefined : savedIds[selectedIndex];
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
   // Set from the first click, which can land before the re-render that disables the buttons.
-  const pendingSave = useRef<{ index: number; destination: "view" | "edit" } | null>(null);
+  const pendingSave = useRef<"view" | "edit" | null>(null);
   // The same destination as state, so only the button that was clicked shows it is loading.
   const [savingDestination, setSavingDestination] = useState<"view" | "edit" | null>(null);
 
@@ -64,22 +62,14 @@ export function ResultsScreen({
     onSuccess: async (outfit) => {
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
 
-      if (pendingSave.current?.destination === "edit") {
+      if (pendingSave.current === "edit") {
         // Awaited so the save stays pending, and the buttons disabled, until the editor has opened.
         await navigate({ to: "/outfits/$outfitId/edit", params: { outfitId: outfit.id } });
 
         return;
       }
 
-      const index = pendingSave.current?.index;
-      pendingSave.current = null;
-      setSavingDestination(null);
-
-      if (index !== undefined) {
-        setSavedIds((ids) => ({ ...ids, [index]: outfit.id }));
-      }
-
-      setDetailsOpen(true);
+      toast.show({ message: "Outfit Saved!" });
     },
     onError: () => {
       pendingSave.current = null;
@@ -99,15 +89,30 @@ export function ResultsScreen({
       return;
     }
 
-    pendingSave.current = { index: selectedIndex, destination };
+    pendingSave.current = destination;
     setSavingDestination(destination);
-    saveMutation.mutate({
-      body: {
-        name: `${occasion} outfit ${selectedIndex + 1}`.slice(0, 100),
-        tags: suggestedTags,
-        product_ids: outfitPieces(selected).map((piece) => piece.id),
+    saveMutation.mutate(
+      {
+        body: {
+          name: defaultOutfitName(occasion, selectedIndex + 1),
+          tags: suggestedTags,
+          product_ids: outfitPieces(selected).map((piece) => piece.id),
+        },
       },
-    });
+      {
+        // Callbacks passed to mutate don't run once this screen has unmounted, so a user who left
+        // during the save, such as through the logo, isn't pulled to the outfit afterwards.
+        onSuccess: (outfit) => {
+          if (destination === "view") {
+            void navigate({
+              to: "/outfits/$outfitId",
+              params: { outfitId: outfit.id },
+              replace: true,
+            });
+          }
+        },
+      },
+    );
   }
 
   return (
@@ -116,34 +121,17 @@ export function ResultsScreen({
         title={occasion}
         logoTo="/"
         actions={
-          <>
-            <Button
-              label="Event details"
-              variant="secondary"
-              size="sm"
-              onClick={() => setDetailsOpen(true)}
-            />
-            {selected &&
-              (savedId ? (
-                <Link to="/" variant="primary" size="sm">
-                  Home
-                </Link>
-              ) : (
-                <Button
-                  label="Save outfit"
-                  size="sm"
-                  disabled={saveMutation.isPending}
-                  loading={savingDestination === "view"}
-                  onClick={() => save("view")}
-                />
-              ))}
-          </>
+          <Button
+            label="Occasion details"
+            variant="secondary"
+            onClick={() => setDetailsOpen(true)}
+          />
         }
       />
       <Modal
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
-        title="Event details"
+        title="Occasion details"
         size="lg"
         centered
         dismissible
@@ -169,25 +157,25 @@ export function ResultsScreen({
         />
         {selectedIndex !== null && selected ? (
           <Box className="flex flex-1">
-            <Box className="flex flex-1 flex-col items-center justify-center gap-md p-xxxl">
+            <Box className="flex flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
               <Box className="h-outfit-lg w-outfit-lg bg-surface">
                 <OutfitCollage products={outfitPieces(selected)} />
               </Box>
-              <Button
-                label="Customize"
-                variant="secondary"
-                className="w-outfit-lg"
-                disabled={saveMutation.isPending}
-                loading={savingDestination === "edit"}
-                onClick={() =>
-                  savedId
-                    ? void navigate({
-                        to: "/outfits/$outfitId/edit",
-                        params: { outfitId: savedId },
-                      })
-                    : save("edit")
-                }
-              />
+              <Box className="flex w-outfit-lg flex-col gap-md">
+                <Button
+                  label="Save outfit"
+                  disabled={saveMutation.isPending}
+                  loading={savingDestination === "view"}
+                  onClick={() => save("view")}
+                />
+                <Button
+                  label="Customize"
+                  variant="secondary"
+                  disabled={saveMutation.isPending}
+                  loading={savingDestination === "edit"}
+                  onClick={() => save("edit")}
+                />
+              </Box>
             </Box>
             <Box className="flex flex-col gap-md border-l px-xl py-lg">
               <SectionHeader title="Outfit details" />
@@ -219,7 +207,7 @@ export function ResultsScreen({
                     mode="browse"
                     size="lg"
                     showFooter={false}
-                    title={`${occasion} outfit ${index + 1}`}
+                    title={defaultOutfitName(occasion, index + 1)}
                     src={null}
                     image={<OutfitCollage products={outfitPieces(outfit)} />}
                     onOpen={() => setSelectedIndex(index)}
