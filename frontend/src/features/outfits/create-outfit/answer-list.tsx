@@ -8,14 +8,16 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
-import type { RecommendationVibe } from "@/api/generated/types.gen";
+import type { BirdieAndClaireProductResponse, RecommendationVibe } from "@/api/generated/types.gen";
 import { Box, ListCard } from "@/design-system";
 import { vibeCards, type Step } from "@/features/outfits/create-outfit/create-outfit-options";
+import { includedProductsSummary } from "@/features/outfits/create-outfit/included-products";
 
 type AnswerListProps = {
   occasion: string;
   weatherSummary: string;
   vibe: RecommendationVibe | null;
+  includedProducts: BirdieAndClaireProductResponse[];
   custom: string;
   disabled?: boolean;
   onEdit: (step: Step) => void;
@@ -25,6 +27,7 @@ export function AnswerList({
   occasion,
   weatherSummary,
   vibe,
+  includedProducts,
   custom,
   disabled = false,
   onEdit,
@@ -38,8 +41,12 @@ export function AnswerList({
       title: "Vibe",
       value: vibeCards.find((card) => card.vibe === vibe)?.label ?? "None",
     },
-    // Always "None" until catalog selection exists.
-    { step: "specifics", icon: CoatHangerIcon, title: "Items to include", value: "None" },
+    {
+      step: "specifics",
+      icon: CoatHangerIcon,
+      title: "Items to include",
+      value: includedProductsSummary(includedProducts),
+    },
     {
       step: "custom",
       icon: KeyboardIcon,

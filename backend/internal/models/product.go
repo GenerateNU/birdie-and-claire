@@ -123,6 +123,14 @@ var (
 // TopSecondaryType is one of TopSecondaryTypes, as a query param that filters a top slot's products.
 type TopSecondaryType string
 
+// JacketSecondaryTypes are the tops worn as outerwear, which an outfit can hold on top of another top. The frontend's
+// JACKET_TYPES in outfit-items.ts lists the same types.
+var JacketSecondaryTypes = []TopSecondaryType{"blazer", "jacket", "coat", "poncho"}
+
+// OverlayOnePieceSecondaryTypes are the one-pieces worn over a plain top. The frontend's OVERLAY_DRESS_TYPES in
+// outfit-items.ts lists the same types.
+var OverlayOnePieceSecondaryTypes = []ProductSecondaryType{"pinafore", "slip_dress", "overalls"}
+
 // Schema gives the param the TopSecondaryTypes enum, so an unknown value is a 422 before the handler runs.
 func (TopSecondaryType) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Enum: enumValues(TopSecondaryTypes)}

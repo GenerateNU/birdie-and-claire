@@ -47,6 +47,9 @@ type ProductRepository interface {
 	FindSimilarBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID, filter models.BirdieAndClaireProductFilter, embedding []float32, excludeIDs []uuid.UUID, limit int) ([]models.BirdieAndClaireProductResponse, error)
 	// FindPurchaseInfo maps each of productIDs that exists to what decides whether userID can buy it.
 	FindPurchaseInfo(ctx context.Context, userID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID]models.ProductPurchaseInfo, error)
+	// FindActiveBirdieAndClaireProducts returns the products among productIDs that are active store products, in
+	// productIDs' order. A missing, inactive, basic or demo product is left out.
+	FindActiveBirdieAndClaireProducts(ctx context.Context, productIDs []uuid.UUID) ([]models.ProductResponse, error)
 }
 
 const (
@@ -182,6 +185,40 @@ func (r *productRepository) FindPurchaseInfo(ctx context.Context, userID uuid.UU
 		return nil, fmt.Errorf("iterate purchase info for user %s: %w", userID, err)
 	}
 	return infos, nil
+}
+
+func (r *productRepository) FindActiveBirdieAndClaireProducts(ctx context.Context, productIDs []uuid.UUID) ([]models.ProductResponse, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at,
+			p.updated_at, first_image.url
+		FROM products p
+		LEFT JOIN LATERAL (
+			SELECT pi.url
+			FROM product_images pi
+			WHERE pi.product_id = p.id
+			ORDER BY pi.position, pi.id
+			LIMIT 1
+		) first_image ON true
+		WHERE p.id = ANY($1::uuid[]) AND p.active AND p.source = 'birdie_and_claire'
+		ORDER BY array_position($1::uuid[], p.id), p.id
+	`, productIDs)
+	if err != nil {
+		return nil, fmt.Errorf("find active birdie and claire products among %d: %w", len(productIDs), err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	products := make([]models.ProductResponse, 0, len(productIDs))
+	for rows.Next() {
+		var product models.ProductResponse
+		if err := rows.Scan(productScanTargets(&product)...); err != nil {
+			return nil, fmt.Errorf("scan active birdie and claire product: %w", err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate active birdie and claire products: %w", err)
+	}
+	return products, nil
 }
 
 func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarParams) ([]ScoredProduct, error) {
