@@ -13,7 +13,7 @@ type OutfitSlotsPanelProps = {
   onAdd: (card: OutfitCard) => void;
   onSwap: (originId: string) => void;
   onHighlight: (originId: string | null) => void;
-  onHiddenChange: (originId: string, hidden: boolean) => void;
+  onHiddenChange: (productId: string, hidden: boolean) => void;
 };
 
 /** One card per piece in the draft, plus an empty card offering an add wherever there's room. */
@@ -46,7 +46,7 @@ export function OutfitSlotsPanel({
                 onSwap={() => onSwap(original.id)}
                 visibility={{
                   hidden,
-                  onHiddenChange: (nextHidden) => onHiddenChange(original.id, nextHidden),
+                  onHiddenChange: (nextHidden) => onHiddenChange(product.id, nextHidden),
                 }}
                 selection={{
                   selected: original.id === selectedOriginId,

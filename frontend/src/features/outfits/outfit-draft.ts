@@ -20,7 +20,7 @@ type DraftAction =
   | { type: "add"; product: Product }
   | { type: "swap"; originId: string; product: Product }
   | { type: "remove"; originId: string }
-  | { type: "setHidden"; originId: string; hidden: boolean }
+  | { type: "setHidden"; productId: string; hidden: boolean }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "reset"; baseline: Product[] };
@@ -100,8 +100,9 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
       return edit(state, items);
     }
 
+    // By product, not spot: a product swapped out and added back shares its old spot's original.
     case "setHidden": {
-      const target = state.items.find((item) => item.original.id === action.originId);
+      const target = state.items.find((item) => item.product.id === action.productId);
 
       if (target === undefined || target.hidden === action.hidden) {
         return state;
@@ -171,8 +172,8 @@ export function useOutfitDraft(saved: { products: Product[] }) {
     add: (product: Product) => dispatch({ type: "add", product }),
     swap: (originId: string, product: Product) => dispatch({ type: "swap", originId, product }),
     remove: (originId: string) => dispatch({ type: "remove", originId }),
-    setHidden: (originId: string, hidden: boolean) =>
-      dispatch({ type: "setHidden", originId, hidden }),
+    setHidden: (productId: string, hidden: boolean) =>
+      dispatch({ type: "setHidden", productId, hidden }),
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
     canUndo: state.past.length > 0,
