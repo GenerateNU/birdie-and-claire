@@ -15,8 +15,6 @@ type SelectionAction =
   | { type: "select"; originId: string | null }
   | { type: "highlight"; originId: string | null }
   | { type: "openCard"; card: OutfitCard }
-  | { type: "afterSwap" }
-  | { type: "afterAdd"; originId: string }
   | { type: "dropRemovedSpots"; remainingOriginIds: string[] };
 
 const noSelection: SelectionState = { selectedOriginId: null, panel: null };
@@ -36,14 +34,6 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 
     case "openCard":
       return { selectedOriginId: null, panel: { card: action.card } };
-
-    case "afterSwap":
-      return { ...state, selectedOriginId: null };
-
-    // The added product is its spot's original, so the panel moves onto that spot and the next
-    // pick swaps it instead of adding another.
-    case "afterAdd":
-      return { selectedOriginId: null, panel: { originId: action.originId } };
 
     case "dropRemovedSpots": {
       const panelGone =
@@ -68,10 +58,7 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
   }
 }
 
-/**
- * Which canvas item is selected, and what the side panel edits. The panel outlives the selection
- * after a swap or an add, so the user can keep picking for that spot.
- */
+/** Which canvas item is selected, and what the side panel edits. */
 export function useEditorSelection(items: DraftItem[]) {
   const [state, dispatch] = useReducer(selectionReducer, noSelection);
   const remainingOriginIds = items.map((item) => item.original.id);
@@ -89,7 +76,5 @@ export function useEditorSelection(items: DraftItem[]) {
     select: (originId: string | null) => dispatch({ type: "select", originId }),
     highlight: (originId: string | null) => dispatch({ type: "highlight", originId }),
     openCard: (card: OutfitCard) => dispatch({ type: "openCard", card }),
-    afterSwap: () => dispatch({ type: "afterSwap" }),
-    afterAdd: (originId: string) => dispatch({ type: "afterAdd", originId }),
   };
 }
