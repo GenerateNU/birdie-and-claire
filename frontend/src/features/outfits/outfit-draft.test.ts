@@ -60,7 +60,7 @@ describe("add", () => {
   test("fills an empty draft with a new spot", () => {
     const state = draftReducer(initialDraft([]), { type: "add", product: shirt });
 
-    expect(state.items).toEqual([{ product: shirt, original: shirt }]);
+    expect(state.items).toEqual([{ product: shirt, original: shirt, hidden: false }]);
   });
 
   test("ignores a product that is already in the draft", () => {
@@ -173,6 +173,18 @@ describe("add", () => {
 
     expect(productIds(draftReducer(added, { type: "undo" }))).toEqual(["shirt", "trousers"]);
   });
+
+  test("a one-piece clears a hidden top too", () => {
+    const hidden = draftReducer(initialDraft([shirt, boots]), {
+      type: "setHidden",
+      productId: "shirt",
+      hidden: true,
+    });
+
+    const state = draftReducer(hidden, { type: "add", product: dress });
+
+    expect(productIds(state)).toEqual(["boots", "dress"]);
+  });
 });
 
 describe("swap", () => {
@@ -183,7 +195,7 @@ describe("swap", () => {
       product: sweater,
     });
 
-    expect(state.items[0]).toEqual({ product: sweater, original: shirt });
+    expect(state.items[0]).toEqual({ product: sweater, original: shirt, hidden: false });
     expect(productIds(state)).toEqual(["sweater", "jeans"]);
   });
 
@@ -196,7 +208,7 @@ describe("swap", () => {
 
     const twice = draftReducer(once, { type: "swap", originId: "shirt", product: boots });
 
-    expect(twice.items[0]).toEqual({ product: boots, original: shirt });
+    expect(twice.items[0]).toEqual({ product: boots, original: shirt, hidden: false });
   });
 
   test("ignores a product that is already in the draft", () => {
@@ -204,6 +216,18 @@ describe("swap", () => {
 
     expect(draftReducer(start, { type: "swap", originId: "shirt", product: jeans })).toBe(start);
     expect(draftReducer(start, { type: "swap", originId: "shirt", product: shirt })).toBe(start);
+  });
+
+  test("keeps a hidden spot hidden", () => {
+    const hidden = draftReducer(initialDraft([shirt, jeans]), {
+      type: "setHidden",
+      productId: "shirt",
+      hidden: true,
+    });
+
+    const state = draftReducer(hidden, { type: "swap", originId: "shirt", product: sweater });
+
+    expect(state.items[0]).toEqual({ product: sweater, original: shirt, hidden: true });
   });
 });
 
@@ -215,7 +239,7 @@ describe("swap clears what clashes with the new product", () => {
       product: shirt,
     });
 
-    expect(state.items).toEqual([{ product: shirt, original: cardigan }]);
+    expect(state.items).toEqual([{ product: shirt, original: cardigan, hidden: false }]);
   });
 
   test("a pinafore swapped for a regular dress clears a plain top", () => {
@@ -225,7 +249,7 @@ describe("swap clears what clashes with the new product", () => {
       product: dress,
     });
 
-    expect(state.items).toEqual([{ product: dress, original: pinafore }]);
+    expect(state.items).toEqual([{ product: dress, original: pinafore, hidden: false }]);
   });
 
   test("a cardigan swapped for a sweater keeps a regular dress", () => {
@@ -252,7 +276,7 @@ describe("swap clears what clashes with the new product", () => {
       product: sundress,
     });
 
-    expect(state.items).toEqual([{ product: sundress, original: dress }]);
+    expect(state.items).toEqual([{ product: sundress, original: dress, hidden: false }]);
   });
 });
 
@@ -267,6 +291,46 @@ describe("remove", () => {
     const state = draftReducer(initialDraft([shirt]), { type: "remove", originId: "shirt" });
 
     expect(state.items).toEqual([]);
+  });
+});
+
+describe("setHidden", () => {
+  test("hides and shows a spot, each as its own undo step", () => {
+    const start = initialDraft([shirt, jeans]);
+    const hidden = draftReducer(start, { type: "setHidden", productId: "shirt", hidden: true });
+    const shown = draftReducer(hidden, { type: "setHidden", productId: "shirt", hidden: false });
+
+    expect(hidden.items[0]).toEqual({ product: shirt, original: shirt, hidden: true });
+    expect(draftReducer(shown, { type: "undo" }).items).toEqual(hidden.items);
+    expect(draftReducer(hidden, { type: "undo" }).items).toEqual(start.items);
+  });
+
+  test("ignores a spot already in that state or not in the draft", () => {
+    const start = initialDraft([shirt]);
+
+    expect(draftReducer(start, { type: "setHidden", productId: "shirt", hidden: false })).toBe(
+      start,
+    );
+    expect(draftReducer(start, { type: "setHidden", productId: "jeans", hidden: true })).toBe(
+      start,
+    );
+  });
+
+  test("hides the product asked for when it was swapped out and added back", () => {
+    const swapped = draftReducer(initialDraft([shirt]), {
+      type: "swap",
+      originId: "shirt",
+      product: sweater,
+    });
+
+    const readded = draftReducer(swapped, { type: "add", product: shirt });
+
+    const state = draftReducer(readded, { type: "setHidden", productId: "shirt", hidden: true });
+
+    expect(state.items.map((item) => [item.product.id, item.hidden])).toEqual([
+      ["sweater", false],
+      ["shirt", true],
+    ]);
   });
 });
 
@@ -344,6 +408,13 @@ describe("hasSameProducts", () => {
     const removed = draftReducer(start, { type: "remove", originId: "jeans" });
 
     expect(hasSameProducts(removed.items, start.baseline)).toBe(false);
+  });
+
+  test("ignores hidden pieces", () => {
+    const start = initialDraft([shirt, jeans]);
+    const hidden = draftReducer(start, { type: "setHidden", productId: "shirt", hidden: true });
+
+    expect(hasSameProducts(hidden.items, start.baseline)).toBe(true);
   });
 
   test("ignores order", () => {
