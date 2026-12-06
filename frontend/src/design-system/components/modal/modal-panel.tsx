@@ -1,4 +1,4 @@
-import { XIcon } from "@phosphor-icons/react";
+import { XIcon, type Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/design-system/components/buttons/button";
@@ -13,6 +13,13 @@ export type ModalAction = {
   variant: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+};
+
+/** An icon button in the header, such as an edit pencil. */
+export type ModalHeaderAction = {
+  icon: Icon;
+  label: string;
+  onClick: () => void;
 };
 
 export type ModalSize = "sm" | "md" | "lg";
@@ -57,6 +64,8 @@ type ModalPanelProps = {
   centered?: boolean;
   /** Shows the close button. */
   onClose?: () => void;
+  /** Takes the close button's place in the header. */
+  headerAction?: ModalHeaderAction;
   /** Disables the close button. */
   busy?: boolean;
   /** Makes it a split modal: a photo beside the content, or the surface color for `null`. A split
@@ -77,6 +86,7 @@ export function ModalPanel({
   size = "sm",
   centered = false,
   onClose,
+  headerAction,
   busy = false,
   image,
   titleId,
@@ -100,7 +110,16 @@ export function ModalPanel({
             </h2>
             {subtitle && <p className="text-body-m text-secondary">{subtitle}</p>}
           </Box>
-          {onClose && (
+          {headerAction && (
+            <IconButton
+              icon={headerAction.icon}
+              label={headerAction.label}
+              variant="ghost"
+              size="sm"
+              onClick={headerAction.onClick}
+            />
+          )}
+          {onClose && !headerAction && (
             <IconButton
               icon={XIcon}
               label="Close"

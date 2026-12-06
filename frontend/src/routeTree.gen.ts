@@ -32,7 +32,6 @@ import { Route as SignedInOnboardedNavOutfitsOutfitIdIndexRouteImport } from './
 import { Route as SignedInOnboardedNavProfileCollectionsIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/collections/index'
 import { Route as SignedInOnboardedNavProfileCollectionsCollectionIdRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/collections/$collectionId'
 import { Route as SignedInOnboardedNavProfileSettingsIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/settings/index'
-import { Route as SignedInOnboardedNavProfileSettingsStylePreferencesRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/settings/style-preferences'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -160,12 +159,6 @@ const SignedInOnboardedNavProfileSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => SignedInOnboardedNavProfileRouteRoute,
   } as any)
-const SignedInOnboardedNavProfileSettingsStylePreferencesRoute =
-  SignedInOnboardedNavProfileSettingsStylePreferencesRouteImport.update({
-    id: '/settings/style-preferences',
-    path: '/settings/style-preferences',
-    getParentRoute: () => SignedInOnboardedNavProfileRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -185,7 +178,6 @@ export interface FileRoutesByFullPath {
   '/outfits/$outfitId/edit': typeof SignedInOnboardedOutfitsOutfitIdEditRoute
   '/profile/': typeof SignedInOnboardedNavProfileIndexRoute
   '/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
-  '/profile/settings/style-preferences': typeof SignedInOnboardedNavProfileSettingsStylePreferencesRoute
   '/outfits/$outfitId/': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/profile/collections/': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
   '/profile/settings/': typeof SignedInOnboardedNavProfileSettingsIndexRoute
@@ -207,7 +199,6 @@ export interface FileRoutesByTo {
   '/outfits/$outfitId/edit': typeof SignedInOnboardedOutfitsOutfitIdEditRoute
   '/profile': typeof SignedInOnboardedNavProfileIndexRoute
   '/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
-  '/profile/settings/style-preferences': typeof SignedInOnboardedNavProfileSettingsStylePreferencesRoute
   '/outfits/$outfitId': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/profile/collections': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
   '/profile/settings': typeof SignedInOnboardedNavProfileSettingsIndexRoute
@@ -234,7 +225,6 @@ export interface FileRoutesById {
   '/_signedIn/_onboarded/outfits/$outfitId/edit': typeof SignedInOnboardedOutfitsOutfitIdEditRoute
   '/_signedIn/_onboarded/_nav/profile/': typeof SignedInOnboardedNavProfileIndexRoute
   '/_signedIn/_onboarded/_nav/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
-  '/_signedIn/_onboarded/_nav/profile/settings/style-preferences': typeof SignedInOnboardedNavProfileSettingsStylePreferencesRoute
   '/_signedIn/_onboarded/_nav/outfits/$outfitId/': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/_signedIn/_onboarded/_nav/profile/collections/': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
   '/_signedIn/_onboarded/_nav/profile/settings/': typeof SignedInOnboardedNavProfileSettingsIndexRoute
@@ -259,7 +249,6 @@ export interface FileRouteTypes {
     | '/outfits/$outfitId/edit'
     | '/profile/'
     | '/profile/collections/$collectionId'
-    | '/profile/settings/style-preferences'
     | '/outfits/$outfitId/'
     | '/profile/collections/'
     | '/profile/settings/'
@@ -281,7 +270,6 @@ export interface FileRouteTypes {
     | '/outfits/$outfitId/edit'
     | '/profile'
     | '/profile/collections/$collectionId'
-    | '/profile/settings/style-preferences'
     | '/outfits/$outfitId'
     | '/profile/collections'
     | '/profile/settings'
@@ -307,7 +295,6 @@ export interface FileRouteTypes {
     | '/_signedIn/_onboarded/outfits/$outfitId/edit'
     | '/_signedIn/_onboarded/_nav/profile/'
     | '/_signedIn/_onboarded/_nav/profile/collections/$collectionId'
-    | '/_signedIn/_onboarded/_nav/profile/settings/style-preferences'
     | '/_signedIn/_onboarded/_nav/outfits/$outfitId/'
     | '/_signedIn/_onboarded/_nav/profile/collections/'
     | '/_signedIn/_onboarded/_nav/profile/settings/'
@@ -484,13 +471,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInOnboardedNavProfileSettingsIndexRouteImport
       parentRoute: typeof SignedInOnboardedNavProfileRouteRoute
     }
-    '/_signedIn/_onboarded/_nav/profile/settings/style-preferences': {
-      id: '/_signedIn/_onboarded/_nav/profile/settings/style-preferences'
-      path: '/settings/style-preferences'
-      fullPath: '/profile/settings/style-preferences'
-      preLoaderRoute: typeof SignedInOnboardedNavProfileSettingsStylePreferencesRouteImport
-      parentRoute: typeof SignedInOnboardedNavProfileRouteRoute
-    }
   }
 }
 
@@ -499,7 +479,6 @@ interface SignedInOnboardedNavProfileRouteRouteChildren {
   SignedInOnboardedNavProfilePiecesRoute: typeof SignedInOnboardedNavProfilePiecesRoute
   SignedInOnboardedNavProfileIndexRoute: typeof SignedInOnboardedNavProfileIndexRoute
   SignedInOnboardedNavProfileCollectionsCollectionIdRoute: typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
-  SignedInOnboardedNavProfileSettingsStylePreferencesRoute: typeof SignedInOnboardedNavProfileSettingsStylePreferencesRoute
   SignedInOnboardedNavProfileCollectionsIndexRoute: typeof SignedInOnboardedNavProfileCollectionsIndexRoute
   SignedInOnboardedNavProfileSettingsIndexRoute: typeof SignedInOnboardedNavProfileSettingsIndexRoute
 }
@@ -514,8 +493,6 @@ const SignedInOnboardedNavProfileRouteRouteChildren: SignedInOnboardedNavProfile
       SignedInOnboardedNavProfileIndexRoute,
     SignedInOnboardedNavProfileCollectionsCollectionIdRoute:
       SignedInOnboardedNavProfileCollectionsCollectionIdRoute,
-    SignedInOnboardedNavProfileSettingsStylePreferencesRoute:
-      SignedInOnboardedNavProfileSettingsStylePreferencesRoute,
     SignedInOnboardedNavProfileCollectionsIndexRoute:
       SignedInOnboardedNavProfileCollectionsIndexRoute,
     SignedInOnboardedNavProfileSettingsIndexRoute:
