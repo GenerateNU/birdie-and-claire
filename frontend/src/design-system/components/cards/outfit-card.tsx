@@ -13,8 +13,17 @@ import {
 import type { MenuProps } from "@/design-system/components/menu/menu";
 import { Box } from "@/design-system/primitives/box";
 
+// Large is the results screen's grid.
+const sizes = {
+  md: { card: "w-outfit", image: "h-outfit" },
+  lg: { card: "w-outfit-lg", image: "h-outfit-lg" },
+} as const;
+
 type OutfitCardProps = {
   title: string;
+  size?: keyof typeof sizes;
+  /** Off draws the image alone. The title still names the card for screen readers. */
+  showFooter?: boolean;
   /** The pieces in the outfit, cut off after two lines. */
   pieces?: string;
   /** The outfit as one image, or null for none. Not drawn when `image` is set. */
@@ -37,12 +46,12 @@ type OutfitCardProps = {
 
 /** One saved or suggested outfit. */
 export function OutfitCard(props: OutfitCardProps) {
-  const { title, pieces, src, image } = props;
+  const { title, pieces, src, image, size = "md", showFooter = true } = props;
   const selected = props.mode !== "browse" && props.selected;
 
   return (
-    <Box className="group relative flex w-outfit flex-col gap-sm text-primary">
-      <Box className="relative h-outfit w-full shrink-0 bg-surface">
+    <Box className={`group relative flex ${sizes[size].card} flex-col gap-sm text-primary`}>
+      <Box className={`relative ${sizes[size].image} w-full shrink-0 bg-surface`}>
         {image !== null ? (
           <Box aria-hidden="true" className="size-full">
             {image}
@@ -68,10 +77,12 @@ export function OutfitCard(props: OutfitCardProps) {
           onPressedChange={props.onSelectedChange}
         />
       )}
-      <CardFooter menu={props.mode === "browse" ? props.menu : undefined} className="gap-xxs">
-        <Box className="truncate text-label-l-strong">{title}</Box>
-        {pieces && <Box className="line-clamp-2 text-body-s text-secondary">{pieces}</Box>}
-      </CardFooter>
+      {showFooter && (
+        <CardFooter menu={props.mode === "browse" ? props.menu : undefined} className="gap-xxs">
+          <Box className="truncate text-label-l-strong">{title}</Box>
+          {pieces && <Box className="line-clamp-2 text-body-s text-secondary">{pieces}</Box>}
+        </CardFooter>
+      )}
       <CardHoverOutline />
       {selected && <CardSelectedOutline />}
     </Box>

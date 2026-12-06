@@ -1921,6 +1921,16 @@ function OutfitCardExamples() {
         />
       </Box>
       <Label>no pieces or menu · no image, long pieces · interactive</Label>
+      <OutfitCard
+        mode="browse"
+        title="Large, image only"
+        size="lg"
+        showFooter={false}
+        src={samplePhoto}
+        image={null}
+        onOpen={() => {}}
+      />
+      <Label>lg · no footer, as on the results screen</Label>
     </Box>
   );
 }

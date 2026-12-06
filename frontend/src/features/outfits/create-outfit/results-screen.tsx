@@ -23,7 +23,6 @@ import {
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
-import { piecesLine } from "@/features/outfits/saved-outfits";
 
 type ResultsScreenProps = {
   occasion: string;
@@ -213,19 +212,17 @@ export function ResultsScreen({
             </Box>
             <Box className="flex flex-wrap justify-center gap-xxxl">
               {outfits.map((outfit, index) => {
-                const pieces = outfitPieces(outfit);
-
                 return (
                   <OutfitCard
                     // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
                     key={index}
-                    mode="single"
+                    mode="browse"
+                    size="lg"
+                    showFooter={false}
                     title={`${occasion} outfit ${index + 1}`}
-                    pieces={piecesLine(pieces)}
                     src={null}
-                    image={<OutfitCollage products={pieces} />}
-                    selected={false}
-                    onSelectedChange={() => setSelectedIndex(index)}
+                    image={<OutfitCollage products={outfitPieces(outfit)} />}
+                    onOpen={() => setSelectedIndex(index)}
                   />
                 );
               })}
