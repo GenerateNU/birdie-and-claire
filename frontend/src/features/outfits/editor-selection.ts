@@ -15,7 +15,7 @@ type SelectionAction =
   | { type: "select"; originId: string | null }
   | { type: "highlight"; originId: string | null }
   | { type: "openCard"; card: OutfitCard }
-  | { type: "dropRemovedSpots"; remainingOriginIds: string[] };
+  | { type: "dropUnavailableSpots"; draftOriginIds: string[]; shownOriginIds: string[] };
 
 const noSelection: SelectionState = { selectedOriginId: null, panel: null };
 
@@ -35,19 +35,20 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
     case "openCard":
       return { selectedOriginId: null, panel: { card: action.card } };
 
-    case "dropRemovedSpots": {
+    // The panel needs its spot in the draft, and the selection needs its spot shown on the canvas.
+    // So Swap on a hidden piece's card opens its picker without selecting it.
+    case "dropUnavailableSpots": {
       const panelGone =
         state.panel !== null &&
         "originId" in state.panel &&
-        !action.remainingOriginIds.includes(state.panel.originId);
+        !action.draftOriginIds.includes(state.panel.originId);
 
       if (panelGone) {
         return noSelection;
       }
 
       const selectionGone =
-        state.selectedOriginId !== null &&
-        !action.remainingOriginIds.includes(state.selectedOriginId);
+        state.selectedOriginId !== null && !action.shownOriginIds.includes(state.selectedOriginId);
 
       if (selectionGone) {
         return { ...state, selectedOriginId: null };
@@ -58,16 +59,26 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
   }
 }
 
-/** Which canvas item is selected, and what the side panel edits. */
-export function useEditorSelection(items: DraftItem[]) {
+/**
+ * Which canvas item is selected, and what the side panel edits. This hook keeps the selection on a
+ * shown spot and the panel on a spot in the draft. On a hidden spot the panel outlives the
+ * selection, so the user can keep picking for that spot.
+ */
+export function useEditorSelection(items: DraftItem[], shownItems: DraftItem[]) {
   const [state, dispatch] = useReducer(selectionReducer, noSelection);
-  const remainingOriginIds = items.map((item) => item.original.id);
-  const pruned = selectionReducer(state, { type: "dropRemovedSpots", remainingOriginIds });
 
-  // A removed spot leaves nothing to select or edit. Dispatching during render applies it before
-  // anything stale paints.
+  const dropAction: SelectionAction = {
+    type: "dropUnavailableSpots",
+    draftOriginIds: items.map((item) => item.original.id),
+    shownOriginIds: shownItems.map((item) => item.original.id),
+  };
+
+  const pruned = selectionReducer(state, dropAction);
+
+  // A removed spot leaves nothing to select or edit, and a hidden one nothing to select.
+  // Dispatching during render applies it before anything stale paints.
   if (pruned !== state) {
-    dispatch({ type: "dropRemovedSpots", remainingOriginIds });
+    dispatch(dropAction);
   }
 
   return {

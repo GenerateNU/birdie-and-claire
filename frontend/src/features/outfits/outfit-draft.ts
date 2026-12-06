@@ -4,9 +4,10 @@ import { clashes, type Product } from "@/features/outfits/outfit-items";
 
 /**
  * A product in the draft. `original` is the product that first held its spot, when the editor
- * loaded or when the spot was added; its id identifies the spot through swaps.
+ * loaded or when the spot was added; its id identifies the spot through swaps. `hidden` keeps the
+ * spot off the canvas while editing. It isn't saved, so a saved outfit shows every product.
  */
-export type DraftItem = { product: Product; original: Product };
+export type DraftItem = { product: Product; original: Product; hidden: boolean };
 
 type DraftState = {
   baseline: Product[];
@@ -19,12 +20,13 @@ type DraftAction =
   | { type: "add"; product: Product }
   | { type: "swap"; originId: string; product: Product }
   | { type: "remove"; originId: string }
+  | { type: "setHidden"; productId: string; hidden: boolean }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "reset"; baseline: Product[] };
 
 export function initialDraft(baseline: Product[]): DraftState {
-  const items = baseline.map((product) => ({ product, original: product }));
+  const items = baseline.map((product) => ({ product, original: product, hidden: false }));
 
   return { baseline, items, past: [], future: [] };
 }
@@ -42,7 +44,10 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
 
       const kept = state.items.filter((item) => !clashes(action.product, item.product));
 
-      return edit(state, [...kept, { product: action.product, original: action.product }]);
+      return edit(state, [
+        ...kept,
+        { product: action.product, original: action.product, hidden: false },
+      ]);
     }
 
     case "swap": {
@@ -53,9 +58,10 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
         return state;
       }
 
+      // Hiding belongs to the spot, so a hidden spot stays hidden with its new product.
       const items = state.items
         .map((item, itemIndex) =>
-          itemIndex === index ? { product: action.product, original: item.original } : item,
+          itemIndex === index ? { ...item, product: action.product } : item,
         )
         .filter((item, itemIndex) => itemIndex === index || !clashes(action.product, item.product));
 
@@ -70,6 +76,20 @@ export function draftReducer(state: DraftState, action: DraftAction): DraftState
       }
 
       return edit(state, items);
+    }
+
+    // By product, not spot: a product swapped out and added back shares its old spot's original.
+    case "setHidden": {
+      const target = state.items.find((item) => item.product.id === action.productId);
+
+      if (target === undefined || target.hidden === action.hidden) {
+        return state;
+      }
+
+      return edit(
+        state,
+        state.items.map((item) => (item === target ? { ...item, hidden: action.hidden } : item)),
+      );
     }
 
     case "undo": {
@@ -125,13 +145,18 @@ export function useOutfitDraft(saved: { products: Product[] }) {
 
   return {
     items: state.items,
+    shownItems: state.items.filter((item) => !item.hidden),
+    hiddenItems: state.items.filter((item) => item.hidden),
     add: (product: Product) => dispatch({ type: "add", product }),
     swap: (originId: string, product: Product) => dispatch({ type: "swap", originId, product }),
     remove: (originId: string) => dispatch({ type: "remove", originId }),
+    setHidden: (productId: string, hidden: boolean) =>
+      dispatch({ type: "setHidden", productId, hidden }),
     undo: () => dispatch({ type: "undo" }),
     redo: () => dispatch({ type: "redo" }),
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
+    // Hiding isn't saved, so a draft that only hid pieces has nothing to lose on leaving.
     isDirty: !hasSameProducts(state.items, state.baseline),
   };
 }
