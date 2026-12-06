@@ -112,10 +112,7 @@ function SelectableGarment({ drawn, selected, onSelect }: SelectableGarmentProps
     // Clicks pass through photos to the garment buttons, so a lower layer's garment stays
     // clickable under a higher layer's transparent edges. The blend goes on the wrapper
     // because the wrapper's z-index would keep the photo from blending with the canvas.
-    <Box
-      className={`pointer-events-none absolute ${blend}`}
-      style={garmentPlacement(drawn.spot, drawn.garment)}
-    >
+    <Box className={`pointer-events-none absolute ${blend}`} style={garmentPlacement(drawn)}>
       <img src={drawn.src} alt="" className="block w-full max-w-none" />
       <button
         type="button"
@@ -135,7 +132,7 @@ function SelectionOverlay({ drawn, layer, onRemove }: SelectionOverlayProps) {
     // keeps its place in the stack. The hidden photo gives the overlay the garment's size.
     <Box
       className="pointer-events-none absolute"
-      style={{ ...garmentPlacement(drawn.spot, drawn.garment), zIndex: layer }}
+      style={{ ...garmentPlacement(drawn), zIndex: layer }}
     >
       <img src={drawn.src} alt="" className="invisible block w-full max-w-none" />
       <Box className="absolute" style={garmentBox(drawn.garment)}>

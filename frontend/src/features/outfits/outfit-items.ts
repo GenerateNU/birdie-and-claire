@@ -21,6 +21,8 @@ export type CanvasSpot = {
   centerX: number;
   anchor: { edge: "top" | "bottom"; y: number };
   garmentWidth: number;
+  /** A garment taller than this at garmentWidth is drawn narrower, so it stops at this height. */
+  maxGarmentHeight?: number;
   /** Stacking order, following the Figma's. Higher draws on top. */
   layer: number;
 };
@@ -254,6 +256,9 @@ const ONE_PIECE: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 196,
+  // From the neckline to about the ankle (y 720), so a long, narrow one-piece like a jumpsuit
+  // doesn't run past the feet at y 743.
+  maxGarmentHeight: 574,
   layer: 3,
 };
 
@@ -340,6 +345,17 @@ function spotsFor(product: Product): CanvasSpot[] {
   }
 }
 
+// A tank has no sleeves, so its whole width is the torso, and at a sleeved top's width its torso
+// comes out about 1.5 times a tee's. On the store's four tanks, this scale makes it a tee's again.
+const TANK_WIDTH_SCALE = 0.71;
+
+// The catalog has no type for a sleeveless top, so the title is the only signal.
+const TANK_TITLE = /\b(tank|camisole|cami)\b/i;
+
+function isTank(product: Product): boolean {
+  return product.slot === "top" && TANK_TITLE.test(product.title);
+}
+
 /** Gives each product with a photo the first free spot its slot and type allow, in list order. */
 export function placeOnCanvas(
   products: Product[],
@@ -360,7 +376,13 @@ export function placeOnCanvas(
     }
 
     takenSpots.add(spot);
-    placements.push({ product, photoUrl: product.image_url, spot });
+
+    // The narrower copy is drawn, but the shared spot is the one taken, so a tee can't land on it too.
+    const drawnSpot = isTank(product)
+      ? { ...spot, garmentWidth: spot.garmentWidth * TANK_WIDTH_SCALE }
+      : spot;
+
+    placements.push({ product, photoUrl: product.image_url, spot: drawnSpot });
   }
 
   return placements;

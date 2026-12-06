@@ -10,6 +10,8 @@ export type GarmentCutout = {
   /** PNG data URL, so there's no object URL to revoke. */
   url: string;
   garment: GarmentBox;
+  /** The photo's height over its width. */
+  photoAspect: number;
 };
 
 // Store photos are flat-lays on white or light grey. A pixel this light in every channel can be background.
@@ -62,7 +64,7 @@ export async function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
 
   context.putImageData(pixels, 0, 0);
 
-  return { url: canvas.toDataURL("image/png"), garment };
+  return { url: canvas.toDataURL("image/png"), garment, photoAspect: canvas.height / canvas.width };
 }
 
 /**

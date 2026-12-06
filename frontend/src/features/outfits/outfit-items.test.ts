@@ -57,6 +57,23 @@ function spotOf(placements: ReturnType<typeof placeOnCanvas>, id: string) {
 }
 
 describe("placeOnCanvas", () => {
+  test("draws a tank narrower than a tee, and the tee after it goes beside the body", () => {
+    const tank = { ...product("tank", "top"), title: "Zoe Tank" };
+    const teeAlone = spotOf(placeOnCanvas([tee]), "tee");
+    const placements = placeOnCanvas([tank, tee]);
+    const tankSpot = spotOf(placements, "tank");
+
+    expect(tankSpot.garmentWidth).toBeLessThan(teeAlone.garmentWidth);
+    expect(tankSpot.centerX).toBe(teeAlone.centerX);
+    expect(spotOf(placements, "tee")).toBe(spotOf(placeOnCanvas([shirt, tee]), "tee"));
+  });
+
+  test("doesn't treat a word containing tank as a tank", () => {
+    const tankard = { ...product("tankard", "top"), title: "Tankard Sweater" };
+
+    expect(spotOf(placeOnCanvas([tankard]), "tankard")).toBe(spotOf(placeOnCanvas([tee]), "tee"));
+  });
+
   test("gives spots in the order given, not by title", () => {
     const teeFirst = placeOnCanvas([tee, shirt]);
     const shirtFirst = placeOnCanvas([shirt, tee]);
