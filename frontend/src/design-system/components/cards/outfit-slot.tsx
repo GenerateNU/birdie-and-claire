@@ -22,7 +22,7 @@ type EmptySlotProps = SlotBaseProps & {
 type FilledSlotProps = SlotBaseProps & {
   piece: { src: string | null; bcStamp: boolean };
   onSwap?: () => void;
-  /** Adds Hide/Show. Left out where the outfit can't hide pieces yet. */
+  /** Adds Hide/Show, which fades the photo. Left out where pieces can't be hidden. */
   visibility?: { hidden: boolean; onHiddenChange: (hidden: boolean) => void };
   /** Outlines the slot. With onSelectedChange, the photo toggles it. */
   selection?: { selected: boolean; onSelectedChange?: (selected: boolean) => void };

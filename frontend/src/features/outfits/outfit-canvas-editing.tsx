@@ -17,6 +17,8 @@ import type { Product } from "@/features/outfits/outfit-items";
 export type CanvasEditing = {
   /** The spot each product holds, so a selection follows the spot through a swap. */
   originIdByProductId: ReadonlyMap<string, string>;
+  /** Left off the canvas, with their cut-outs kept ready for when they're shown again. */
+  hiddenProducts: Product[];
   selectedOriginId: string | null;
   onSelect: (originId: string | null) => void;
   onRemove: (originId: string) => void;
@@ -52,7 +54,7 @@ function garmentBox(garment: GarmentBox): CSSProperties {
 
 /** The outfit canvas with selectable garments, a frame and X on the selected one. */
 export function EditableOutfitCanvas({ products, editing, children }: EditableOutfitCanvasProps) {
-  const drawnGarments = useDrawnGarments(products);
+  const drawnGarments = useDrawnGarments(products, editing.hiddenProducts);
   const { originIdByProductId, selectedOriginId } = editing;
 
   const selectedGarment =

@@ -55,12 +55,13 @@ export function OutfitEditor({
   const toast = useToast();
 
   const draft = useOutfitDraft({ products: initialProducts });
-  const selection = useEditorSelection(draft.items);
+  const selection = useEditorSelection(draft.items, draft.shownItems);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
   const savedRef = useRef(false);
 
-  const canvasHint = useCanvasHint(draft.items.length > 0);
+  const canvasHint = useCanvasHint(draft.shownItems.length > 0);
+  const shownOriginIds = new Set(draft.shownItems.map((item) => item.original.id));
 
   function save(values: SaveOutfitValues) {
     onSave(
@@ -88,11 +89,11 @@ export function OutfitEditor({
   }
 
   // A pick selects the piece too, but only a selection the user makes, on the canvas or with Swap,
-  // shows they found what the hint teaches.
+  // shows they found what the hint teaches. A hidden piece can't be selected, so Swap on one doesn't.
   function selectPiece(originId: string | null) {
     selection.select(originId);
 
-    if (originId !== null) {
+    if (originId !== null && shownOriginIds.has(originId)) {
       canvasHint.markSeen();
     }
   }
@@ -100,7 +101,7 @@ export function OutfitEditor({
   function highlightPiece(originId: string | null) {
     selection.highlight(originId);
 
-    if (originId !== null) {
+    if (originId !== null && shownOriginIds.has(originId)) {
       canvasHint.markSeen();
     }
   }
@@ -163,11 +164,12 @@ export function OutfitEditor({
       <main inert={saving} className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <Box className="min-h-0 min-w-0 flex-1">
           <OutfitCanvas
-            products={draft.items.map((item) => item.product)}
+            products={draft.shownItems.map((item) => item.product)}
             editing={{
               originIdByProductId: new Map(
-                draft.items.map((item) => [item.product.id, item.original.id]),
+                draft.shownItems.map((item) => [item.product.id, item.original.id]),
               ),
+              hiddenProducts: draft.hiddenItems.map((item) => item.product),
               selectedOriginId: selection.selectedOriginId,
               onSelect: selectPiece,
               onRemove: draft.remove,
@@ -263,6 +265,7 @@ function EditorPanel({
         onAdd={selection.openCard}
         onSwap={onSelectPiece}
         onHighlight={onHighlightPiece}
+        onHiddenChange={draft.setHidden}
       />
     );
   }

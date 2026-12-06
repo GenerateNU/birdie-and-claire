@@ -57,11 +57,12 @@ describe("openCard", () => {
   });
 });
 
-describe("dropRemovedSpots", () => {
+describe("dropUnavailableSpots", () => {
   test("clears both when the panel's spot is gone", () => {
     const state = selectionReducer(onShirt, {
-      type: "dropRemovedSpots",
-      remainingOriginIds: ["jeans"],
+      type: "dropUnavailableSpots",
+      draftOriginIds: ["jeans"],
+      shownOriginIds: ["jeans"],
     });
 
     expect(state).toEqual(nothing);
@@ -69,8 +70,9 @@ describe("dropRemovedSpots", () => {
 
   test("clears both when the panel's spot is gone and nothing is selected", () => {
     const state = selectionReducer(panelOnShirt, {
-      type: "dropRemovedSpots",
-      remainingOriginIds: ["jeans"],
+      type: "dropUnavailableSpots",
+      draftOriginIds: ["jeans"],
+      shownOriginIds: ["jeans"],
     });
 
     expect(state).toEqual(nothing);
@@ -80,8 +82,9 @@ describe("dropRemovedSpots", () => {
     const onShoeCard = { selectedOriginId: null, panel: { card: "shoe" as const } };
 
     const state = selectionReducer(onShoeCard, {
-      type: "dropRemovedSpots",
-      remainingOriginIds: [],
+      type: "dropUnavailableSpots",
+      draftOriginIds: [],
+      shownOriginIds: [],
     });
 
     expect(state).toBe(onShoeCard);
@@ -90,7 +93,7 @@ describe("dropRemovedSpots", () => {
   test("clears a highlight whose spot is gone", () => {
     const state = selectionReducer(
       { selectedOriginId: "shirt", panel: null },
-      { type: "dropRemovedSpots", remainingOriginIds: ["jeans"] },
+      { type: "dropUnavailableSpots", draftOriginIds: ["jeans"], shownOriginIds: ["jeans"] },
     );
 
     expect(state).toEqual(nothing);
@@ -98,10 +101,21 @@ describe("dropRemovedSpots", () => {
 
   test("returns the same state while every spot remains", () => {
     const state = selectionReducer(onShirt, {
-      type: "dropRemovedSpots",
-      remainingOriginIds: ["shirt", "jeans"],
+      type: "dropUnavailableSpots",
+      draftOriginIds: ["shirt", "jeans"],
+      shownOriginIds: ["shirt", "jeans"],
     });
 
     expect(state).toBe(onShirt);
+  });
+
+  test("clears a hidden spot's selection and keeps its picker open", () => {
+    const state = selectionReducer(onShirt, {
+      type: "dropUnavailableSpots",
+      draftOriginIds: ["shirt", "jeans"],
+      shownOriginIds: ["jeans"],
+    });
+
+    expect(state).toEqual(panelOnShirt);
   });
 });

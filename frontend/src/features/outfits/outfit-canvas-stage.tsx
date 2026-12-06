@@ -117,12 +117,26 @@ export function garmentPlacement(spot: CanvasSpot, garment: GarmentBox): CSSProp
   };
 }
 
-/** Places the products in the order given and cuts each photo out, leaving out unsettled ones. */
-export function useDrawnGarments(products: Product[]): DrawnGarment[] {
+/**
+ * Places the products in the order given and cuts each photo out, leaving out unsettled ones.
+ * `hiddenProducts` aren't placed, but their photos are still cut out.
+ */
+export function useDrawnGarments(
+  products: Product[],
+  hiddenProducts: Product[] = [],
+): DrawnGarment[] {
   const placedItems = placeOnCanvas(products);
 
+  const hiddenPhotoUrls = hiddenProducts.flatMap(({ image_url }) =>
+    image_url === null ? [] : [image_url],
+  );
+
+  // A failed cut-out that leaves the list refetches when it comes back, blanking its spot until
+  // the retry fails. The placed photos come first, so a cut-out's index matches its placed item.
+  const photoUrls = [...placedItems.map(({ photoUrl }) => photoUrl), ...hiddenPhotoUrls];
+
   const cutouts = useQueries({
-    queries: placedItems.map(({ photoUrl }) => ({
+    queries: photoUrls.map((photoUrl) => ({
       queryKey: ["garment-cutout", photoUrl],
       queryFn: () => cutOutGarment(photoUrl),
       // A cut-out depends only on its photo.
