@@ -1,37 +1,48 @@
 import type { StylePreferences } from "@/api/generated/types.gen";
 import bootsImage from "@/design-system/assets/style-preferences/boots.png";
-import chicAvantGardeImage from "@/design-system/assets/style-preferences/chic-avant-garde.jpg";
-import colorfulEclecticImage from "@/design-system/assets/style-preferences/colorful-eclectic.jpg";
-import comfortableRelaxedImage from "@/design-system/assets/style-preferences/comfortable-relaxed.jpg";
+import casualImage from "@/design-system/assets/style-preferences/casual.png";
+import chicAvantGardeImage from "@/design-system/assets/style-preferences/chic-avant-garde.png";
+import colorfulElectricImage from "@/design-system/assets/style-preferences/colorful-electric.png";
+import dressImage from "@/design-system/assets/style-preferences/dress.png";
 import flatsImage from "@/design-system/assets/style-preferences/flats.png";
 import heelsImage from "@/design-system/assets/style-preferences/heels.png";
 import highImage from "@/design-system/assets/style-preferences/high.png";
+import jumpsuitImage from "@/design-system/assets/style-preferences/jumpsuit.png";
 import lowImage from "@/design-system/assets/style-preferences/low.png";
 import modestImage from "@/design-system/assets/style-preferences/modest.png";
 import pantsImage from "@/design-system/assets/style-preferences/pants.png";
+import professionalImage from "@/design-system/assets/style-preferences/professional.png";
 import sandalsImage from "@/design-system/assets/style-preferences/sandals.png";
 import shortsImage from "@/design-system/assets/style-preferences/shorts.png";
 import skirtImage from "@/design-system/assets/style-preferences/skirt.png";
 import sneakersImage from "@/design-system/assets/style-preferences/sneakers.png";
-import timelessSophisticatedImage from "@/design-system/assets/style-preferences/timeless-sophisticated.jpg";
 
-/** A field the shopper answers by picking options. include_one_pieces is a yes or no instead. */
+/** A field the shopper answers by picking options. include_one_pieces comes from the bottoms picks. */
 export type PreferenceField = Exclude<keyof StylePreferences, "include_one_pieces">;
 
+const onePieceValues = ["dress", "jumpsuit"] as const;
+
+type OnePieceValue = (typeof onePieceValues)[number];
+
+type BottomsValue = StylePreferences["bottoms"][number];
+
+/** The picks while the shopper edits them. Dress and Jumpsuit are bottoms cards, but the API keeps
+ * them as include_one_pieces. */
+export type PreferenceDraft = Omit<StylePreferences, "include_one_pieces" | "bottoms"> & {
+  bottoms: (BottomsValue | OnePieceValue)[];
+};
+
 /** Any option of any field. A field only offers its own, through `questions`. */
-export type PreferenceValue = StylePreferences[PreferenceField][number];
+export type PreferenceValue = PreferenceDraft[PreferenceField][number];
 
 type FitField = Exclude<PreferenceField, "style">;
 
-export const noPreferences: StylePreferences = {
+export const noPreferences: PreferenceDraft = {
   style: [],
   neckline: [],
   bottoms: [],
   shoes: [],
-  include_one_pieces: true,
 };
-
-export const includeOnePiecesLabel = "Include dresses and jumpsuits";
 
 type Question = {
   readonly name: string;
@@ -51,18 +62,10 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
     prompt: "What describes your style best?",
     subtitle: "You may select multiple",
     options: [
-      { value: "chic_avant_garde", image: chicAvantGardeImage, label: "Chic & avant-garde" },
-      {
-        value: "timeless_sophisticated",
-        image: timelessSophisticatedImage,
-        label: "Timeless & sophisticated",
-      },
-      { value: "colorful_eclectic", image: colorfulEclecticImage, label: "Colorful & eclectic" },
-      {
-        value: "comfortable_relaxed",
-        image: comfortableRelaxedImage,
-        label: "Comfortable & relaxed",
-      },
+      { value: "colorful_electric", image: colorfulElectricImage, label: "Colorful & Electric" },
+      { value: "professional", image: professionalImage, label: "Professional" },
+      { value: "chic_avant_garde", image: chicAvantGardeImage, label: "Chic & Avant-Garde" },
+      { value: "casual", image: casualImage, label: "Casual" },
     ],
   },
   neckline: {
@@ -96,8 +99,10 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
     subtitle: "Which bottoms live in your closet rotation?",
     options: [
       { value: "pants", image: pantsImage, label: "Pants" },
+      { value: "dress", image: dressImage, label: "Dress" },
       { value: "skirt", image: skirtImage, label: "Skirt" },
       { value: "shorts", image: shortsImage, label: "Shorts" },
+      { value: "jumpsuit", image: jumpsuitImage, label: "Jumpsuit" },
     ],
   },
   shoes: {
@@ -119,16 +124,43 @@ export const fitFields: readonly FitField[] = ["neckline", "bottoms", "shoes"];
 export const preferenceFields: readonly PreferenceField[] = ["style", ...fitFields];
 
 export function togglePreference(
-  preferences: StylePreferences,
+  preferences: PreferenceDraft,
   field: PreferenceField,
   value: PreferenceValue,
   pressed: boolean,
-): StylePreferences {
+): PreferenceDraft {
   return {
     ...preferences,
     [field]: pressed
       ? [...preferences[field], value]
       : preferences[field].filter((picked) => picked !== value),
+  };
+}
+
+function isOnePiece(value: PreferenceValue): value is OnePieceValue {
+  return onePieceValues.some((onePiece) => onePiece === value);
+}
+
+/** Saved preferences as picks to edit. include_one_pieces picks both Dress and Jumpsuit. */
+export function draftFromPreferences({
+  include_one_pieces,
+  ...picks
+}: StylePreferences): PreferenceDraft {
+  return {
+    ...picks,
+    bottoms: include_one_pieces ? [...picks.bottoms, ...onePieceValues] : picks.bottoms,
+  };
+}
+
+/** The picks as the API stores them. Dress or Jumpsuit turns include_one_pieces on. */
+export function preferencesFromDraft(draft: PreferenceDraft): StylePreferences {
+  const bottoms = draft.bottoms.filter((value): value is BottomsValue => !isOnePiece(value));
+
+  return {
+    ...draft,
+    bottoms,
+    // No bottoms picked means no preference, which keeps one-pieces in like a missing profile does.
+    include_one_pieces: draft.bottoms.length === 0 || draft.bottoms.some(isOnePiece),
   };
 }
 

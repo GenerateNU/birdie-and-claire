@@ -7,6 +7,7 @@ import {
 import type { OwnedProductResponse } from "@/api/generated/types.gen";
 import { ItemCard, Text } from "@/design-system";
 import { invalidateBirdieAndClaireCatalog } from "@/features/pieces/birdie-and-claire-catalog";
+import { shoppingUrl, STORE_PRODUCT_URL } from "@/lib/shopping-url";
 
 type OwnedPieceCardProps = {
   piece: OwnedProductResponse;
@@ -29,6 +30,10 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
       ]),
   });
 
+  // There's no piece page in the app, so a piece opens on the store, like the outfit page's View
+  // item. A demo or basic piece isn't sold there, so it doesn't open.
+  const storeHandle = piece.source === "birdie_and_claire" ? piece.handle : null;
+
   return (
     <li className="flex flex-col gap-xs">
       <ItemCard
@@ -37,6 +42,16 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
         src={piece.image_url}
         bcStamp
         disabled={removeMutation.isPending}
+        onOpen={
+          storeHandle === null
+            ? undefined
+            : () =>
+                window.open(
+                  shoppingUrl(`${STORE_PRODUCT_URL}/${encodeURIComponent(storeHandle)}`),
+                  "_blank",
+                  "noopener",
+                )
+        }
         menu={{
           label: `Actions for ${piece.title}`,
           actions: [

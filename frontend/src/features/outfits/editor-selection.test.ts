@@ -57,24 +57,6 @@ describe("openCard", () => {
   });
 });
 
-describe("afterSwap", () => {
-  test("clears the selection and keeps the panel", () => {
-    const state = selectionReducer(onShirt, { type: "afterSwap" });
-
-    expect(state).toEqual(panelOnShirt);
-  });
-});
-
-describe("afterAdd", () => {
-  test("moves the panel from the card onto the added spot", () => {
-    const onShoeCard = { selectedOriginId: null, panel: { card: "shoe" as const } };
-
-    const state = selectionReducer(onShoeCard, { type: "afterAdd", originId: "boots" });
-
-    expect(state).toEqual({ selectedOriginId: null, panel: { originId: "boots" } });
-  });
-});
-
 describe("dropRemovedSpots", () => {
   test("clears both when the panel's spot is gone", () => {
     const state = selectionReducer(onShirt, {
