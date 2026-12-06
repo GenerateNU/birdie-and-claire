@@ -23,7 +23,7 @@ const BYTES_PER_PIXEL = 4;
 
 const ALPHA_OFFSET = 3;
 
-// Some basics are cut out already but keep a faint glow around the garment. A pixel this transparent
+// The basics are cut out already, some with a faint glow around the garment. A pixel this transparent
 // counts as background, so the glow doesn't widen the garment's box. Store photos are opaque.
 const FAINT_ALPHA = 16;
 
@@ -53,10 +53,24 @@ export async function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
   // Throws a SecurityError when the host didn't allow the cross-origin read.
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
 
-  clearBackground(pixels);
+  const garment = cutOutPixels(pixels);
+
   context.putImageData(pixels, 0, 0);
 
-  return { url: canvas.toDataURL("image/png"), garment: measureGarment(pixels) };
+  return { url: canvas.toDataURL("image/png"), garment };
+}
+
+/**
+ * Clears the white background of an opaque photo in place and measures where the garment sits. A
+ * photo with transparency is cut out already and keeps every pixel, since clearing near-white from
+ * its edge would erase a white garment too.
+ */
+export function cutOutPixels(pixels: ImageData): GarmentBox {
+  if (!hasTransparency(pixels)) {
+    clearBackground(pixels);
+  }
+
+  return measureGarment(pixels);
 }
 
 function loadPhoto(url: string): Promise<HTMLImageElement> {
@@ -71,13 +85,18 @@ function loadPhoto(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
-  const offset = pixelIndex * BYTES_PER_PIXEL;
-
-  // Already transparent counts too, so photos that are cut out already pass straight through.
-  if (data[offset + ALPHA_OFFSET] <= FAINT_ALPHA) {
-    return true;
+function hasTransparency({ data }: ImageData): boolean {
+  for (let offset = ALPHA_OFFSET; offset < data.length; offset += BYTES_PER_PIXEL) {
+    if (data[offset] <= FAINT_ALPHA) {
+      return true;
+    }
   }
+
+  return false;
+}
+
+function isNearWhite(data: Uint8ClampedArray, pixelIndex: number): boolean {
+  const offset = pixelIndex * BYTES_PER_PIXEL;
 
   return (
     data[offset] > NEAR_WHITE && data[offset + 1] > NEAR_WHITE && data[offset + 2] > NEAR_WHITE
@@ -98,7 +117,7 @@ function clearBackground({ data, width, height }: ImageData) {
   }
 
   for (let pixelIndex = stack.pop(); pixelIndex !== undefined; pixelIndex = stack.pop()) {
-    if (visited[pixelIndex] || !isBackground(data, pixelIndex)) {
+    if (visited[pixelIndex] || !isNearWhite(data, pixelIndex)) {
       continue;
     }
 
@@ -131,7 +150,7 @@ function measureGarment({ data, width, height }: ImageData): GarmentBox {
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * BYTES_PER_PIXEL + ALPHA_OFFSET] > 0) {
+      if (data[(y * width + x) * BYTES_PER_PIXEL + ALPHA_OFFSET] > FAINT_ALPHA) {
         columnCounts[x]++;
         rowCounts[y]++;
       }
