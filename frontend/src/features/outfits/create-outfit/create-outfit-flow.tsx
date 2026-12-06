@@ -275,8 +275,7 @@ export function CreateOutfitFlow() {
           label="Anything else you’d like to tell us"
           hideLabel
           placeholder="Make it cute…"
-          // The endpoint caps custom at 200 characters. Figma's counter shows 250.
-          maxLength={200}
+          maxLength={250}
           value={custom}
           onValueChange={setCustom}
           className="mx-auto w-full max-w-content-sm"
@@ -363,9 +362,8 @@ export function CreateOutfitFlow() {
         >
           <TextArea
             label="Describe the occasion"
-            placeholder="Type here…"
-            // The endpoint caps occasion at 100 characters.
-            maxLength={100}
+            placeholder="Type anything here (i.e. baby shower)"
+            maxLength={250}
             value={customOccasionDraft}
             onValueChange={setCustomOccasionDraft}
           />
