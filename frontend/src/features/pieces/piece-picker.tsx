@@ -155,11 +155,12 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
         }
       >
         {/* A fixed height, so the modal keeps one size whichever tab is open, capped so the modal
-            fits a short screen: 300px is about the modal's header, tabs, buttons, and margin. A
-            scroll box clips on every side, so the padding leaves room for the selected ring and
-            hover outline outside the cards, and the negative margin keeps the grid where Figma
-            puts it. */}
-        <Box className="scrollbar-thin -m-sm h-[min(theme(height.item-grid),100vh-300px)] overflow-y-auto p-sm">
+            fits a short screen: 300px is about the modal's header, tabs, buttons, and margin. It
+            keeps at least a card photo's height, and on a screen too short for that the modal
+            scrolls. A scroll box clips on every side, so the padding leaves room for the selected
+            ring and hover outline outside the cards, and the negative margin keeps the grid where
+            Figma puts it. */}
+        <Box className="scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm">
           <Catalog
             filter={tab.filter}
             isSelected={(product) => isPicked(selection, product)}

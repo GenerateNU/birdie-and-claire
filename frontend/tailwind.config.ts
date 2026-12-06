@@ -158,7 +158,11 @@ export default {
         "logo-onboarding": LogoSize.onboarding.height,
       },
       maxHeight: { "scroll-area": ScrollAreaHeight },
-      minHeight: { "choice-row": ChoiceRowHeight, outfit: OutfitCardSize.imageHeight },
+      minHeight: {
+        "choice-row": ChoiceRowHeight,
+        outfit: OutfitCardSize.imageHeight,
+        "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
+      },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
         "canvas-panel-y": CanvasPanelPadding.y,

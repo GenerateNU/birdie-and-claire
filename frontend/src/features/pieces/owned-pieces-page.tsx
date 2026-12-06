@@ -1,7 +1,7 @@
 import { CoatHangerIcon } from "@phosphor-icons/react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 
 import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -31,6 +31,10 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
   const categoryTab = catalogTabs.find((tab) => tab.value === category);
   const [adding, setAdding] = useState(false);
+  const piecesRef = useRef<HTMLDivElement>(null);
+  // A first save swaps the empty state, and the Add items button that opened the modal, for the
+  // list, so focus goes to the pieces instead of the gone button. Dismissing keeps the default.
+  const closedBySave = useRef(false);
   const savingPieces = useIsMutating({ mutationKey: saveOwnedPiecesMutationKey }) > 0;
 
   return (
@@ -49,7 +53,14 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
           }
         />
       </Box>
-      <OwnedPieces filter={categoryTab?.filter} onAdd={() => setAdding(true)} />
+      <OwnedPieces
+        filter={categoryTab?.filter}
+        piecesRef={piecesRef}
+        onAdd={() => {
+          closedBySave.current = false;
+          setAdding(true);
+        }}
+      />
       <Modal
         open={adding}
         onClose={() => setAdding(false)}
@@ -58,8 +69,14 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
         dismissible
         busy={savingPieces}
         size="lg"
+        finalFocus={() => (closedBySave.current ? piecesRef.current : true)}
       >
-        <PiecePicker onSaved={() => setAdding(false)} />
+        <PiecePicker
+          onSaved={() => {
+            closedBySave.current = true;
+            setAdding(false);
+          }}
+        />
       </Modal>
     </>
   );
@@ -67,12 +84,11 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
 
 type OwnedPiecesProps = {
   filter: CatalogTabFilter | undefined;
+  piecesRef: RefObject<HTMLDivElement | null>;
   onAdd: () => void;
 };
 
-function OwnedPieces({ filter, onAdd }: OwnedPiecesProps) {
-  const piecesRef = useRef<HTMLDivElement>(null);
-
+function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
     usePagination(listCurrentUserPiecesInfiniteOptions({ query: { limit: 20, ...filter } }));
 

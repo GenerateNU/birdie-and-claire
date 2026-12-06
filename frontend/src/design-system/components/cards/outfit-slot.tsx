@@ -6,14 +6,19 @@ import { Button } from "@/design-system/components/buttons/button";
 import { CardImage } from "@/design-system/components/cards/card-image";
 import { Box } from "@/design-system/primitives/box";
 
-type EmptySlotProps = {
+type SlotBaseProps = {
   title: string;
+  /** From lg up, sizes the photo to the cell, down to min-h-outfit-slot-photo, instead of Figma's
+   * height. For a grid whose rows split a fixed height. */
+  fillCell?: boolean;
+};
+
+type EmptySlotProps = SlotBaseProps & {
   piece: null;
   onAdd: () => void;
 };
 
-type FilledSlotProps = {
-  title: string;
+type FilledSlotProps = SlotBaseProps & {
   piece: { src: string | null; bcStamp: boolean };
   onSwap?: () => void;
   /** Adds Hide/Show. Left out where the outfit can't hide pieces yet. */
@@ -23,9 +28,12 @@ type FilledSlotProps = {
 
 type OutfitSlotProps = EmptySlotProps | FilledSlotProps;
 
-/** One piece slot in the outfit editor's panel. Its photo grows or shrinks to fill a taller or shorter cell. */
+/** One piece slot in the outfit editor's panel. Its photo grows to fill a taller cell, and with
+ * `fillCell` shrinks to fit a shorter one. */
 export function OutfitSlot(props: OutfitSlotProps) {
   if (props.piece === null) {
+    const emptyHeight = props.fillCell ? "h-outfit-slot-empty lg:h-0" : "h-outfit-slot-empty";
+
     return (
       <Box className="flex h-full w-outfit-slot flex-col gap-xs border bg-card p-xs text-primary">
         <Box className="shrink-0 truncate text-label-l-strong">{props.title}</Box>
@@ -33,7 +41,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
           type="button"
           aria-label={`Add ${props.title}`}
           onClick={props.onAdd}
-          className="flex h-outfit-slot-empty min-h-0 w-full flex-auto items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring"
+          className={`flex ${emptyHeight} min-h-outfit-slot-photo w-full flex-auto items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring`}
         >
           <PlusIcon size={28} aria-hidden="true" />
         </BaseButton>
@@ -41,7 +49,8 @@ export function OutfitSlot(props: OutfitSlotProps) {
     );
   }
 
-  const { title, piece, onSwap, visibility, selected = false } = props;
+  const { title, piece, onSwap, visibility, selected = false, fillCell = false } = props;
+  const photoHeight = fillCell ? "h-outfit-slot-photo lg:h-0" : "h-outfit-slot-photo";
   const hidden = visibility?.hidden ?? false;
   const outline = selected ? "border-thick border-primary" : "border";
 
@@ -52,7 +61,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
       >
         {title}
       </Box>
-      <Box className="relative h-outfit-slot-photo min-h-0 w-full flex-auto bg-card">
+      <Box className={`relative ${photoHeight} min-h-outfit-slot-photo w-full flex-auto bg-card`}>
         <CardImage
           src={piece.src}
           fit="contain"
