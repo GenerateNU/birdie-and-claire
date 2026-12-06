@@ -30,6 +30,7 @@ import {
   vibeCards,
   weatherConditions,
   weatherTiles,
+  weatherTilesForSetting,
   type SpecificsAnswer,
   type Step,
   type WeatherTile,
@@ -45,7 +46,7 @@ import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 export function CreateOutfitFlow() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("intro");
-  // Set by the Edit buttons on Review and in Event details, so Next or Back on the edited step
+  // Set by the Edit buttons on Review and in Occasion details, so Next or Back on the edited step
   // goes back to Review.
   const [returnToReview, setReturnToReview] = useState(false);
   const [cardOccasion, setCardOccasion] = useState<string | null>(null);
@@ -88,6 +89,22 @@ export function CreateOutfitFlow() {
 
     if (pressed) {
       setCustomOccasion("");
+    }
+  }
+
+  // Indoors hides the condition chips and some tiles, so a hidden pick would still reach the summary
+  // and the API unless it is cleared here.
+  function changeSetting(next: RecommendationSetting) {
+    setSetting(next);
+
+    if (next !== RecommendationSetting.INDOORS) {
+      return;
+    }
+
+    setConditions([]);
+
+    if (!weatherTilesForSetting(next).some((tile) => tile.value === weatherTile)) {
+      setWeatherTile(null);
     }
   }
 
@@ -182,7 +199,7 @@ export function CreateOutfitFlow() {
         next={{ onClick: () => advanceTo("vibe"), disabled: weatherTile === null }}
         onBack={() => goBackTo("questions-intro")}
       >
-        <Box className="flex flex-col items-center gap-lg">
+        <Box className="flex flex-col items-center gap-xl">
           <SegmentedControl
             label="Setting"
             options={[
@@ -190,30 +207,31 @@ export function CreateOutfitFlow() {
               { label: "Indoors", value: RecommendationSetting.INDOORS },
             ]}
             value={setting}
-            onValueChange={setSetting}
+            onValueChange={changeSetting}
           />
           <OptionTileGroup
-            options={weatherTiles}
+            options={weatherTilesForSetting(setting)}
             value={weatherTile}
             onValueChange={setWeatherTile}
           />
-          <Text variant="body-l">Anything else?</Text>
-          <Box className="flex flex-wrap justify-center gap-xs">
-            {weatherConditions.map(({ label, value }) => (
-              <Chip
-                key={value}
-                label={label}
-                selected={conditions.includes(value)}
-                onSelectedChange={(selected) =>
-                  setConditions(
-                    selected
-                      ? [...conditions, value]
-                      : conditions.filter((picked) => picked !== value),
-                  )
-                }
-              />
-            ))}
-          </Box>
+          {setting === RecommendationSetting.OUTDOORS && (
+            <Box className="flex flex-wrap justify-center gap-xs">
+              {weatherConditions.map(({ label, value }) => (
+                <Chip
+                  key={value}
+                  label={label}
+                  selected={conditions.includes(value)}
+                  onSelectedChange={(selected) =>
+                    setConditions(
+                      selected
+                        ? [...conditions, value]
+                        : conditions.filter((picked) => picked !== value),
+                    )
+                  }
+                />
+              ))}
+            </Box>
+          )}
         </Box>
       </StepScreen>
     );
@@ -297,8 +315,7 @@ export function CreateOutfitFlow() {
           label="Anything else you’d like to tell us"
           hideLabel
           placeholder="Make it cute…"
-          // The endpoint caps custom at 200 characters. Figma's counter shows 250.
-          maxLength={200}
+          maxLength={250}
           value={custom}
           onValueChange={setCustom}
           className="mx-auto w-full max-w-content-sm"
@@ -387,9 +404,8 @@ export function CreateOutfitFlow() {
         >
           <TextArea
             label="Describe the occasion"
-            placeholder="Type here…"
-            // The endpoint caps occasion at 100 characters.
-            maxLength={100}
+            placeholder="Type anything here (i.e. baby shower)"
+            maxLength={250}
             value={customOccasionDraft}
             onValueChange={setCustomOccasionDraft}
           />

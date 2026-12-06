@@ -9,6 +9,7 @@ import {
 
 import {
   RecommendationCondition,
+  RecommendationSetting,
   RecommendationVibe,
   RecommendationWeather,
 } from "@/api/generated/types.gen";
@@ -57,6 +58,12 @@ export const weatherTiles: { value: WeatherTile; label: string; subtitle: string
   { value: "cold", label: "Cold", subtitle: "35° - 50°", icon: ThermometerColdIcon },
   { value: "freezing", label: "Freezing", subtitle: "Below 35°", icon: SnowflakeIcon },
 ];
+
+export function weatherTilesForSetting(setting: RecommendationSetting) {
+  return setting === RecommendationSetting.INDOORS
+    ? weatherTiles.filter((tile) => tile.value !== "freezing")
+    : weatherTiles;
+}
 
 // Cool and freezing send the API's nearest values, chilly and cold.
 export const tileToApiWeather: Record<WeatherTile, RecommendationWeather> = {
