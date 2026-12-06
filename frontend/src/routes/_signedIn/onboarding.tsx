@@ -181,14 +181,14 @@ function Onboarding() {
       )}
       <OnboardingStepper stage={step === "style" ? "style" : "fit"} />
 
-      <Box className="flex flex-1 flex-col items-center justify-center gap-lg">
+      <Box className="flex w-full flex-1 flex-col items-center justify-center gap-lg">
         <Box className="flex flex-col items-center gap-sm">
           <Text variant="display">{questions[step].prompt}</Text>
           {questions[step].subtitle !== undefined && (
             <Text variant="heading-m-italic">{questions[step].subtitle}</Text>
           )}
         </Box>
-        <Box className="flex flex-col items-center gap-md">
+        <Box className="flex w-full flex-col items-center gap-md">
           <Text variant="body-l">{preferences[step].length} selected</Text>
           <Cards field={step} preferences={preferences} onToggle={toggle} disabled={saving} />
           {/* Dresses and jumpsuits replace a top and bottom, so the choice sits with the bottoms. */}
@@ -242,8 +242,10 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
   const { options } = questions[field];
   const picked: readonly PreferenceValue[] = preferences[field];
 
+  // Five shoe cards in a row are wider than a 1280px screen. On lg they shrink to stay on one row,
+  // so the step fits the screen height instead of wrapping to a second row.
   return (
-    <Box className="flex flex-wrap justify-center gap-lg">
+    <Box className="flex w-full flex-wrap justify-center gap-lg lg:flex-nowrap">
       {options.map((option) => (
         <ImageOptionCard
           key={option.value}
