@@ -81,7 +81,7 @@ export async function requireAccountStatus(
 }
 
 // supabase-js clears the local session even when the server revoke fails, so the
-// auth listener in main.tsx still redirects to /login. The error only means the refresh token
+// auth listener in main.tsx still redirects to the landing page. The error only means the refresh token
 // may not have been revoked server-side.
 export async function signOut() {
   const { error } = await supabase.auth.signOut();

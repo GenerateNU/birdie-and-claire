@@ -1698,7 +1698,7 @@
       "request": "date_night",
       "style_preferences": {
         "style": [
-          "colorful_eclectic"
+          "colorful_electric"
         ],
         "neckline": [],
         "bottoms": [],
@@ -1767,7 +1767,7 @@
       "request": "workday",
       "style_preferences": {
         "style": [
-          "comfortable_relaxed"
+          "casual"
         ],
         "neckline": [],
         "bottoms": [],
@@ -1831,7 +1831,7 @@
       "request": "funeral",
       "style_preferences": {
         "style": [
-          "colorful_eclectic"
+          "colorful_electric"
         ],
         "neckline": [],
         "bottoms": [],
@@ -1910,7 +1910,7 @@
       "request": "date_night_casual",
       "style_preferences": {
         "style": [
-          "timeless_sophisticated"
+          "professional"
         ],
         "neckline": [],
         "bottoms": [],

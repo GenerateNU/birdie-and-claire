@@ -55,15 +55,13 @@ export function OutfitEditor({
   const toast = useToast();
 
   const draft = useOutfitDraft({ products: initialProducts });
-  const selection = useEditorSelection(draft.items);
+  const selection = useEditorSelection(draft.items, draft.shownItems);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
   const savedRef = useRef(false);
 
-  const showCanvasHint = useCanvasHint({
-    hasPieces: draft.items.length > 0,
-    pieceSelected: selection.selectedOriginId !== null,
-  });
+  const canvasHint = useCanvasHint(draft.shownItems.length > 0);
+  const shownOriginIds = new Set(draft.shownItems.map((item) => item.original.id));
 
   function save(values: SaveOutfitValues) {
     onSave(
@@ -90,6 +88,24 @@ export function OutfitEditor({
     );
   }
 
+  // A pick selects the piece too, but only a selection the user makes, on the canvas or with Swap,
+  // shows they found what the hint teaches. A hidden piece can't be selected, so Swap on one doesn't.
+  function selectPiece(originId: string | null) {
+    selection.select(originId);
+
+    if (originId !== null && shownOriginIds.has(originId)) {
+      canvasHint.markSeen();
+    }
+  }
+
+  function highlightPiece(originId: string | null) {
+    selection.highlight(originId);
+
+    if (originId !== null && shownOriginIds.has(originId)) {
+      canvasHint.markSeen();
+    }
+  }
+
   function pick(product: Product) {
     const panel = selection.panel;
 
@@ -99,13 +115,15 @@ export function OutfitEditor({
 
     if ("card" in panel) {
       draft.add(product);
-      selection.afterAdd(product.id);
+      // The added product is its spot's original, so selecting it moves the panel onto that spot
+      // and the next pick swaps it instead of adding another.
+      selection.select(product.id);
 
       return;
     }
 
     draft.swap(panel.originId, product);
-    selection.afterSwap();
+    selection.select(panel.originId);
   }
 
   // The picker stays open on the emptied card, so the user can pick something else for it.
@@ -146,13 +164,14 @@ export function OutfitEditor({
       <main inert={saving} className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <Box className="min-h-0 min-w-0 flex-1">
           <OutfitCanvas
-            products={draft.items.map((item) => item.product)}
+            products={draft.shownItems.map((item) => item.product)}
             editing={{
               originIdByProductId: new Map(
-                draft.items.map((item) => [item.product.id, item.original.id]),
+                draft.shownItems.map((item) => [item.product.id, item.original.id]),
               ),
+              hiddenProducts: draft.hiddenItems.map((item) => item.product),
               selectedOriginId: selection.selectedOriginId,
-              onSelect: selection.select,
+              onSelect: selectPiece,
               onRemove: draft.remove,
             }}
           >
@@ -164,7 +183,7 @@ export function OutfitEditor({
               disabled
               className="absolute left-md top-md z-10"
             />
-            {showCanvasHint && (
+            {canvasHint.visible && (
               <Text
                 variant="caption"
                 className="pointer-events-none absolute bottom-lg left-1/2 z-10 -translate-x-1/2 text-secondary"
@@ -186,6 +205,8 @@ export function OutfitEditor({
           <EditorPanel
             draft={draft}
             selection={selection}
+            onSelectPiece={selectPiece}
+            onHighlightPiece={highlightPiece}
             suggestionsOutfitId={suggestionsOutfitId}
             onPick={pick}
             onRemove={unpick}
@@ -217,6 +238,8 @@ export function OutfitEditor({
 type EditorPanelProps = {
   draft: ReturnType<typeof useOutfitDraft>;
   selection: ReturnType<typeof useEditorSelection>;
+  onSelectPiece: (originId: string | null) => void;
+  onHighlightPiece: (originId: string | null) => void;
   suggestionsOutfitId: string | null;
   onPick: (product: Product) => void;
   onRemove: (originId: string) => void;
@@ -226,6 +249,8 @@ type EditorPanelProps = {
 function EditorPanel({
   draft,
   selection,
+  onSelectPiece,
+  onHighlightPiece,
   suggestionsOutfitId,
   onPick,
   onRemove,
@@ -238,8 +263,9 @@ function EditorPanel({
         items={draft.items}
         selectedOriginId={selection.selectedOriginId}
         onAdd={selection.openCard}
-        onSwap={selection.select}
-        onHighlight={selection.highlight}
+        onSwap={onSelectPiece}
+        onHighlight={onHighlightPiece}
+        onHiddenChange={draft.setHidden}
       />
     );
   }
