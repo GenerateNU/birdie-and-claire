@@ -15,8 +15,6 @@ type SelectionAction =
   | { type: "select"; originId: string | null }
   | { type: "highlight"; originId: string | null }
   | { type: "openCard"; card: OutfitCard }
-  | { type: "afterSwap" }
-  | { type: "afterAdd"; originId: string }
   | { type: "dropUnavailableSpots"; draftOriginIds: string[]; shownOriginIds: string[] };
 
 const noSelection: SelectionState = { selectedOriginId: null, panel: null };
@@ -36,14 +34,6 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 
     case "openCard":
       return { selectedOriginId: null, panel: { card: action.card } };
-
-    case "afterSwap":
-      return { ...state, selectedOriginId: null };
-
-    // The added product is its spot's original, so the panel moves onto that spot and the next
-    // pick swaps it instead of adding another.
-    case "afterAdd":
-      return { selectedOriginId: null, panel: { originId: action.originId } };
 
     // The panel needs its spot in the draft, and the selection needs its spot shown on the canvas.
     // So Swap on a hidden piece's card opens its picker without selecting it.
@@ -71,8 +61,8 @@ export function selectionReducer(state: SelectionState, action: SelectionAction)
 
 /**
  * Which canvas item is selected, and what the side panel edits. This hook keeps the selection on a
- * shown spot and the panel on a spot in the draft. The panel outlives the selection after a swap or
- * an add, and on a hidden spot, so the user can keep picking for that spot.
+ * shown spot and the panel on a spot in the draft. On a hidden spot the panel outlives the
+ * selection, so the user can keep picking for that spot.
  */
 export function useEditorSelection(items: DraftItem[], shownItems: DraftItem[]) {
   const [state, dispatch] = useReducer(selectionReducer, noSelection);
@@ -97,7 +87,5 @@ export function useEditorSelection(items: DraftItem[], shownItems: DraftItem[]) 
     select: (originId: string | null) => dispatch({ type: "select", originId }),
     highlight: (originId: string | null) => dispatch({ type: "highlight", originId }),
     openCard: (card: OutfitCard) => dispatch({ type: "openCard", card }),
-    afterSwap: () => dispatch({ type: "afterSwap" }),
-    afterAdd: (originId: string) => dispatch({ type: "afterAdd", originId }),
   };
 }

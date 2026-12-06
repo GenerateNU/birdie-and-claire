@@ -27,7 +27,7 @@ type CurrentUserResponse struct {
 }
 
 // Styles are the onboarding Style answers, in onboarding's order.
-var Styles = []string{"chic_avant_garde", "timeless_sophisticated", "colorful_eclectic", "comfortable_relaxed"}
+var Styles = []string{"colorful_electric", "professional", "chic_avant_garde", "casual"}
 
 // StylePreferences are the user's onboarding answers. An empty list means no preference.
 type StylePreferences struct {
