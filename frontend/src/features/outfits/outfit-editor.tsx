@@ -55,13 +55,13 @@ export function OutfitEditor({
   const toast = useToast();
 
   const draft = useOutfitDraft({ products: initialProducts });
-  const selection = useEditorSelection(draft.items);
+  const selection = useEditorSelection(draft.items, draft.shownItems);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
   const savedRef = useRef(false);
 
   const showCanvasHint = useCanvasHint({
-    hasPieces: draft.items.length > 0,
+    hasPieces: draft.shownItems.length > 0,
     pieceSelected: selection.selectedOriginId !== null,
   });
 
@@ -146,11 +146,12 @@ export function OutfitEditor({
       <main inert={saving} className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <Box className="min-h-0 min-w-0 flex-1">
           <OutfitCanvas
-            products={draft.items.map((item) => item.product)}
+            products={draft.shownItems.map((item) => item.product)}
             editing={{
               originIdByProductId: new Map(
-                draft.items.map((item) => [item.product.id, item.original.id]),
+                draft.shownItems.map((item) => [item.product.id, item.original.id]),
               ),
+              hiddenProducts: draft.hiddenItems.map((item) => item.product),
               selectedOriginId: selection.selectedOriginId,
               onSelect: selection.select,
               onRemove: draft.remove,
@@ -240,6 +241,7 @@ function EditorPanel({
         onAdd={selection.openCard}
         onSwap={selection.select}
         onHighlight={selection.highlight}
+        onHiddenChange={draft.setHidden}
       />
     );
   }

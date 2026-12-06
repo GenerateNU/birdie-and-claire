@@ -12,7 +12,10 @@ function readSeen(): boolean {
 
 type CanvasHintState = { hasPieces: boolean; pieceSelected: boolean };
 
-/** Shown until the user first selects a piece, in this browser. Selecting via Swap counts too. */
+/**
+ * Shown until the user first selects a piece, in this browser. Selecting via Swap counts too, except
+ * on a hidden piece, which can't be selected.
+ */
 export function useCanvasHint({ hasPieces, pieceSelected }: CanvasHintState): boolean {
   const [seen, setSeen] = useState(readSeen);
 

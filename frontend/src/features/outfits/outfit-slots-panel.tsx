@@ -13,6 +13,7 @@ type OutfitSlotsPanelProps = {
   onAdd: (card: OutfitCard) => void;
   onSwap: (originId: string) => void;
   onHighlight: (originId: string | null) => void;
+  onHiddenChange: (originId: string, hidden: boolean) => void;
 };
 
 /** One card per piece in the draft, plus an empty card offering an add wherever there's room. */
@@ -22,6 +23,7 @@ export function OutfitSlotsPanel({
   onAdd,
   onSwap,
   onHighlight,
+  onHiddenChange,
 }: OutfitSlotsPanelProps) {
   return (
     <Box className="flex flex-col gap-md lg:h-full">
@@ -36,15 +38,22 @@ export function OutfitSlotsPanel({
           // A jacket fills only the Jacket card, so a draft whose one top is a jacket still offers a Top
           const filled = items.filter((item) => cardFor(item.product) === card);
 
-          const slots = filled.map(({ product, original }) => (
+          const slots = filled.map(({ product, original, hidden }) => (
             <li key={original.id}>
               <OutfitSlot
                 title={title}
                 piece={{ src: product.image_url, bcStamp: product.source === "birdie_and_claire" }}
                 onSwap={() => onSwap(original.id)}
+                visibility={{
+                  hidden,
+                  onHiddenChange: (nextHidden) => onHiddenChange(original.id, nextHidden),
+                }}
                 selection={{
                   selected: original.id === selectedOriginId,
-                  onSelectedChange: (selected) => onHighlight(selected ? original.id : null),
+                  // A hidden piece can't be selected, so its photo offers no tap.
+                  onSelectedChange: hidden
+                    ? undefined
+                    : (selected) => onHighlight(selected ? original.id : null),
                 }}
                 fillCell
               />
