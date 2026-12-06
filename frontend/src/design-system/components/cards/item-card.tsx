@@ -118,11 +118,11 @@ export function ItemCard({
         <IconButton
           icon={TrashSimpleIcon}
           label={`Remove ${name}`}
-          variant="secondary"
+          variant="ghost-destructive"
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="absolute left-xs top-xs"
+          className="absolute left-xs top-xs bg-card"
         />
       )}
       <CardFooter menu={menu} className="gap-xxs">

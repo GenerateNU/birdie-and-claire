@@ -41,6 +41,7 @@ type Question = {
     readonly value: PreferenceValue;
     readonly label: string;
     readonly image: string;
+    readonly description?: string;
   }[];
 };
 
@@ -48,6 +49,7 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
   style: {
     name: "Style",
     prompt: "What describes your style best?",
+    subtitle: "You may select multiple",
     options: [
       { value: "chic_avant_garde", image: chicAvantGardeImage, label: "Chic & avant-garde" },
       {
@@ -68,9 +70,24 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
     prompt: "Pick the necklines you love",
     subtitle: "Which necklines make you feel most like yourself?",
     options: [
-      { value: "high", image: highImage, label: "High" },
-      { value: "modest", image: modestImage, label: "Modest" },
-      { value: "low", image: lowImage, label: "Low" },
+      {
+        value: "high",
+        image: highImage,
+        label: "High",
+        description: "Close to the neck, like a turtleneck or mock neck",
+      },
+      {
+        value: "modest",
+        image: modestImage,
+        label: "Modest",
+        description: "A shallow V with a collar, like a polo",
+      },
+      {
+        value: "low",
+        image: lowImage,
+        label: "Low",
+        description: "Dips lower, like a deep V or scoop",
+      },
     ],
   },
   bottoms: {

@@ -119,9 +119,10 @@ const forcedButtonStates = {
   secondary: { hover: "!bg-hover", pressed: "!bg-pressed" },
   ghost: { hover: "!bg-hover", pressed: "!bg-pressed" },
   destructive: { hover: "!bg-error-hover", pressed: "!bg-error-pressed" },
+  "ghost-destructive": { hover: "!bg-error-subtle", pressed: "!bg-error-subtle" },
 } as const;
 
-const iconButtonVariants = ["primary", "secondary", "ghost"] as const;
+const iconButtonVariants = ["primary", "secondary", "ghost", "ghost-destructive"] as const;
 
 // The serif variants are named for their role, so their type-scale keys differ.
 const textSamples = [
@@ -340,7 +341,9 @@ export function Playground() {
                   <IconButtonRow key={variant} variant={variant} />
                 ))}
               </Box>
-              <Label>IconButton · primary · secondary · ghost, disabled below</Label>
+              <Label>
+                IconButton · primary · secondary · ghost · ghost-destructive, disabled below
+              </Label>
               <Box className="flex items-center gap-md">
                 {iconButtonVariants.map((variant) => (
                   <IconButton
