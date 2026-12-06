@@ -12,8 +12,13 @@ export type GarmentCutout = {
   garment: GarmentBox;
 };
 
-// Store photos are flat-lays on white. A pixel this light in every channel counts as background.
+// Store photos are flat-lays on white or light grey. A pixel this light in every channel can be background.
 const NEAR_WHITE = 232;
+
+// A white garment is near-white too, so background also has to match the photo's top-left pixel, which
+// is the backdrop, to within a JPEG's noise. The catalog sync picks the photo whose edge best matches
+// that pixel (backend/internal/shopify/garment_image.go).
+const BACKDROP_TOLERANCE = 3;
 
 // The cut-out's longest side, in pixels. Enough detail for the outfit canvas, and small enough to
 // cut out quickly.
@@ -24,7 +29,7 @@ const BYTES_PER_PIXEL = 4;
 const ALPHA_OFFSET = 3;
 
 // The basics are cut out already, some with a faint glow around the garment. A pixel this transparent
-// counts as background, so the glow doesn't widen the garment's box. Store photos are opaque.
+// counts as background, so the glow doesn't widen the garment's box.
 const FAINT_ALPHA = 16;
 
 // A row or column needs this many garment pixels to count, so specks of shadow don't stretch the box.
@@ -61,14 +66,11 @@ export async function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
 }
 
 /**
- * Clears the white background of an opaque photo in place and measures where the garment sits. A
- * photo with transparency is cut out already and keeps every pixel, since clearing near-white from
- * its edge would erase a white garment too.
+ * Clears the photo's backdrop in place and measures where the garment sits. A photo that is cut out
+ * already reads back from the canvas with transparent black corners, so nothing in it is cleared.
  */
 export function cutOutPixels(pixels: ImageData): GarmentBox {
-  if (!hasTransparency(pixels)) {
-    clearBackground(pixels);
-  }
+  clearBackground(pixels);
 
   return measureGarment(pixels);
 }
@@ -85,22 +87,19 @@ function loadPhoto(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function hasTransparency({ data }: ImageData): boolean {
-  for (let offset = ALPHA_OFFSET; offset < data.length; offset += BYTES_PER_PIXEL) {
-    if (data[offset] <= FAINT_ALPHA) {
-      return true;
+function isBackground(data: Uint8ClampedArray, pixelIndex: number): boolean {
+  const offset = pixelIndex * BYTES_PER_PIXEL;
+
+  for (let channel = 0; channel < ALPHA_OFFSET; channel++) {
+    const value = data[offset + channel];
+
+    // data[channel] is the top-left pixel. Clearing only touches alpha, so it stays the backdrop colour.
+    if (value <= NEAR_WHITE || Math.abs(value - data[channel]) > BACKDROP_TOLERANCE) {
+      return false;
     }
   }
 
-  return false;
-}
-
-function isNearWhite(data: Uint8ClampedArray, pixelIndex: number): boolean {
-  const offset = pixelIndex * BYTES_PER_PIXEL;
-
-  return (
-    data[offset] > NEAR_WHITE && data[offset + 1] > NEAR_WHITE && data[offset + 2] > NEAR_WHITE
-  );
+  return true;
 }
 
 /** Clears background reachable from the photo's edge, so white inside the garment stays. */
@@ -117,7 +116,7 @@ function clearBackground({ data, width, height }: ImageData) {
   }
 
   for (let pixelIndex = stack.pop(); pixelIndex !== undefined; pixelIndex = stack.pop()) {
-    if (visited[pixelIndex] || !isNearWhite(data, pixelIndex)) {
+    if (visited[pixelIndex] || !isBackground(data, pixelIndex)) {
       continue;
     }
 
