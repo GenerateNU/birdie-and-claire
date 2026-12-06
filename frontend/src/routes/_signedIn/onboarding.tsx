@@ -61,9 +61,10 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
 
   switch (step) {
     case "welcome":
-    case "owns-pieces":
     case "explore-style":
       return null;
+    case "owns-pieces":
+      return "welcome";
     case "add-method":
       return "owns-pieces";
     case "pick-pieces":
@@ -239,6 +240,7 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
         <ImageOptionCard
           key={option.value}
           label={option.label}
+          subtitle={option.description}
           src={option.image}
           pressed={picked.includes(option.value)}
           onPressedChange={(pressed) => onToggle(field, option.value, pressed)}
