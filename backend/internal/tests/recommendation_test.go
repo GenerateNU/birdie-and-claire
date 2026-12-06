@@ -22,6 +22,7 @@ import (
 	"birdie-and-claire/internal/llm/llmtest"
 	"birdie-and-claire/internal/models"
 	"birdie-and-claire/internal/repository"
+	"birdie-and-claire/internal/server"
 	"birdie-and-claire/internal/server/routers"
 	"birdie-and-claire/internal/services"
 	"birdie-and-claire/internal/types"
@@ -73,6 +74,8 @@ type findSimilarCall struct {
 	excludeTags []string
 	niceTags    []string
 	typePicks   []string
+	// set only on a top search under an included jacket
+	excludeSecondaryTypes []models.TopSecondaryType
 	// nil on every recommender search, which keeps every secondary type
 	sameSecondaryTypeAs *uuid.UUID
 	limit               int
@@ -87,7 +90,8 @@ type fakeRank struct {
 // product scores scores[slot] when set, and otherwise 0, except a one-piece's 1, so outfits keep their top and bottom
 // unless a test says otherwise. ranks[slot], when set, gives that slot's products one by one instead. A search for
 // Birdie & Claire products only is answered with birdieAndClaireScores[slot], one product titled
-// "<slot> birdie and claire", or none when it is unset, and is not recorded in calls.
+// "<slot> birdie and claire", or none when it is unset, and is not recorded in calls. FindActiveBirdieAndClaireProducts
+// answers from active.
 type fakeProducts struct {
 	repository.ProductRepository
 	err                   error
@@ -95,6 +99,7 @@ type fakeProducts struct {
 	scores                map[models.ProductSlot]float64
 	ranks                 map[models.ProductSlot][]fakeRank
 	birdieAndClaireScores map[models.ProductSlot]float64
+	active                []models.ProductResponse
 
 	mu    sync.Mutex
 	calls []findSimilarCall
@@ -113,7 +118,8 @@ func (p *fakeProducts) FindSimilar(_ context.Context, params repository.FindSimi
 		return []repository.ScoredProduct{{Product: product, Score: score}}, nil
 	}
 	p.calls = append(p.calls, findSimilarCall{embedding: params.Embedding, slot: params.Slot, excludeTags: params.ExcludeTags,
-		niceTags: params.NiceTags, typePicks: params.TypePicks, sameSecondaryTypeAs: params.SameSecondaryTypeAs, limit: params.Limit})
+		niceTags: params.NiceTags, typePicks: params.TypePicks, sameSecondaryTypeAs: params.SameSecondaryTypeAs,
+		excludeSecondaryTypes: params.ExcludeSecondaryTypes, limit: params.Limit})
 	slot, limit := params.Slot, params.Limit
 	if p.err != nil {
 		return nil, p.err
@@ -140,6 +146,17 @@ func (p *fakeProducts) FindSimilar(_ context.Context, params repository.FindSimi
 		products = append(products, repository.ScoredProduct{Product: product, Score: fake.score})
 	}
 	return products, nil
+}
+
+func (p *fakeProducts) FindActiveBirdieAndClaireProducts(_ context.Context, productIDs []uuid.UUID) ([]models.ProductResponse, error) {
+	found := make([]models.ProductResponse, 0, len(productIDs))
+	for _, id := range productIDs {
+		index := slices.IndexFunc(p.active, func(product models.ProductResponse) bool { return product.ID == id })
+		if index >= 0 {
+			found = append(found, p.active[index])
+		}
+	}
+	return found, nil
 }
 
 func (p *fakeProducts) callsBySlot() map[models.ProductSlot]findSimilarCall {
@@ -173,10 +190,15 @@ func newRecommendationService(answer string, emb *fakeEmbedder, products *fakePr
 	return services.NewRecommendationService(&repository.Repository{Product: products, User: &fakeUsers{}}, &llmtest.Fake{Text: answer}, emb)
 }
 
-// outfitTitles writes "" for a slot the outfit leaves out.
+// outfitTitles writes "" for a slot the outfit leaves out. Without included products an outfit has at most one
+// accessory.
 func outfitTitles(outfit models.RecommendedOutfit) []string {
+	var accessory *models.ProductResponse
+	if len(outfit.Accessories) > 0 {
+		accessory = &outfit.Accessories[0]
+	}
 	var titles []string
-	for _, product := range []*models.ProductResponse{outfit.Top, outfit.Bottom, outfit.OnePiece, outfit.Accessory, outfit.Shoe} {
+	for _, product := range []*models.ProductResponse{outfit.Top, outfit.Bottom, outfit.OnePiece, accessory, outfit.Shoe} {
 		if product == nil {
 			titles = append(titles, "")
 			continue
@@ -765,7 +787,7 @@ func TestRecommendIgnoresTheOnePiecePhraseWhenOnePiecesAreLeftOut(t *testing.T) 
 func recommendationAPI(t *testing.T, model llm.Client, products *fakeProducts, emb *fakeEmbedder) humatest.TestAPI {
 	t.Helper()
 
-	_, api := humatest.New(t)
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
 	routers.RecommendationRoutes(api, types.RouteParams{ServiceParams: &types.ServiceParams{
 		Repository: &repository.Repository{Product: products, User: &fakeUsers{}},
 		LLM:        model,

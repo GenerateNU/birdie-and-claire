@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import type {
+  BirdieAndClaireProductResponse,
   ErrorModel,
   RecommendationResponse,
   RecommendationSetting,
@@ -28,6 +29,7 @@ type ReviewProps = {
   // Comma-separated, or null when no chip or no weather tile was picked.
   conditions: string | null;
   vibe: RecommendationVibe | null;
+  includedProducts: BirdieAndClaireProductResponse[];
   // Empty when the shopper skipped Custom.
   custom: string;
   onEdit: (step: Step) => void;
@@ -42,6 +44,7 @@ export function Review({
   setting,
   conditions,
   vibe,
+  includedProducts,
   custom,
   onEdit,
   onResults,
@@ -60,6 +63,7 @@ export function Review({
         setting,
         conditions,
         vibe,
+        includedProducts.map((product) => product.id),
         custom,
         abortController.current.signal,
       ),
@@ -117,6 +121,7 @@ export function Review({
           occasion={occasion}
           weatherSummary={weatherSummary}
           vibe={vibe}
+          includedProducts={includedProducts}
           custom={custom}
           disabled={recommending}
           onEdit={onEdit}

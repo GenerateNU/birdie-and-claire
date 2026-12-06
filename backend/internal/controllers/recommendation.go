@@ -48,6 +48,10 @@ func (input *RecommendProductsInput) Resolve(huma.Context) []error {
 			problems = append(problems, problem)
 		}
 	}
+
+	if err := checkDuplicateProductIDs(input.Body.IncludeProductIDs); err != nil {
+		problems = append(problems, err)
+	}
 	return problems
 }
 
