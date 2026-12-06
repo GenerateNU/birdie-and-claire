@@ -24,7 +24,7 @@ export function Home() {
         <AppSidebar />
       </Box>
       <main className="min-w-0 flex-1 p-xxxl">
-        <Box className="flex max-w-content-2xl flex-col gap-xxxl">
+        <Box className="flex flex-col gap-xxxl">
           <Box className="flex flex-col">
             <Text variant="display">
               Welcome back
