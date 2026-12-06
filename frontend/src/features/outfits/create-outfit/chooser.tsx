@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, type LinkProps } from "@tanstack/react-router";
 
+import { listOutfitsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import fromABase from "@/design-system/assets/create-outfit/from-a-base.png";
 import fromAnOccasion from "@/design-system/assets/create-outfit/from-an-occasion.png";
 import fromScratch from "@/design-system/assets/create-outfit/from-scratch.png";
@@ -41,6 +43,16 @@ const startOptions: StartOption[] = [
 export function CreateOutfitChooser() {
   const navigate = useNavigate();
 
+  const { data: hasSavedOutfits = false } = useQuery({
+    ...listOutfitsOptions({ query: { limit: 1 } }),
+    select: (page) => page.items.length > 0,
+  });
+
+  // A base needs a saved outfit, so the card stays hidden until one is known to exist.
+  const options = hasSavedOutfits
+    ? startOptions
+    : startOptions.filter((option) => option.to !== "/create-outfit/base");
+
   return (
     <Box className="flex min-h-screen flex-col">
       <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
@@ -55,7 +67,7 @@ export function CreateOutfitChooser() {
         </Box>
         {/* 54px between cards, from Figma. */}
         <ul className="flex flex-wrap justify-center gap-[54px]">
-          {startOptions.map((option) => (
+          {options.map((option) => (
             <li key={option.label}>
               <ImageOptionCard
                 label={option.label}

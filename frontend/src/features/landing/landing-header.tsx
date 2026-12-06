@@ -9,7 +9,7 @@ type LandingHeaderProps = {
 
 export function LandingHeader({ signedIn }: LandingHeaderProps) {
   return (
-    <header className="flex flex-col gap-md border-b bg-card p-md lg:flex-row lg:items-center lg:justify-between lg:px-xxxl lg:py-xxl">
+    <header className="z-10 flex flex-col gap-md border-b bg-card p-md lg:sticky lg:top-0 lg:flex-row lg:items-center lg:justify-between lg:px-xxxl lg:py-xxl">
       <Box className="flex flex-col items-start gap-md lg:flex-row lg:items-center lg:gap-xxxl">
         <Link to="/" className="focus-ring">
           <Logo className="h-logo-header w-logo-header object-cover object-bottom" />
