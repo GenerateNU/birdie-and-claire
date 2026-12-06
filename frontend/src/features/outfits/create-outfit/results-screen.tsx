@@ -23,6 +23,7 @@ import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { defaultOutfitName } from "@/features/outfits/default-outfit-name";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
+import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
 type ResultsScreenProps = {
   occasion: string;
@@ -56,11 +57,16 @@ export function ResultsScreen({
   const pendingSave = useRef<"view" | "edit" | null>(null);
   // The same destination as state, so only the button that was clicked shows it is loading.
   const [savingDestination, setSavingDestination] = useState<"view" | "edit" | null>(null);
+  const leave = useLeaveGuard(savingDestination !== null);
 
   const saveMutation = useMutation({
     ...createOutfitMutation(),
     onSuccess: async (outfit) => {
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
+      // The save is still pending here, so the guard would hold this screen's own move, and a
+      // navigation held during the save is answered with stay before it.
+      leave.allowLeaving();
+      leave.stay();
 
       if (pendingSave.current === "edit") {
         // Awaited so the save stays pending, and the buttons disabled, until the editor has opened.
@@ -70,10 +76,13 @@ export function ResultsScreen({
       }
 
       toast.show({ message: "Outfit Saved!" });
+      void navigate({ to: "/outfits/$outfitId", params: { outfitId: outfit.id }, replace: true });
     },
     onError: () => {
       pendingSave.current = null;
       setSavingDestination(null);
+      // Drops a navigation held during the save, so the user sees the error and can retry or leave.
+      leave.stay();
       toast.show({ message: "Couldn't save the outfit. Try again.", variant: "error" });
     },
   });
@@ -91,28 +100,13 @@ export function ResultsScreen({
 
     pendingSave.current = destination;
     setSavingDestination(destination);
-    saveMutation.mutate(
-      {
-        body: {
-          name: defaultOutfitName(occasion, selectedIndex + 1),
-          tags: suggestedTags,
-          product_ids: outfitPieces(selected).map((piece) => piece.id),
-        },
+    saveMutation.mutate({
+      body: {
+        name: defaultOutfitName(occasion, selectedIndex + 1),
+        tags: suggestedTags,
+        product_ids: outfitPieces(selected).map((piece) => piece.id),
       },
-      {
-        // Callbacks passed to mutate don't run once this screen has unmounted, so a user who left
-        // during the save, such as through the logo, isn't pulled to the outfit afterwards.
-        onSuccess: (outfit) => {
-          if (destination === "view") {
-            void navigate({
-              to: "/outfits/$outfitId",
-              params: { outfitId: outfit.id },
-              replace: true,
-            });
-          }
-        },
-      },
-    );
+    });
   }
 
   return (

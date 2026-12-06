@@ -35,7 +35,11 @@ type OutfitCardProps = {
    */
   image: ReactElement | null;
 } & (
-  | { mode: "browse"; onOpen: () => void; menu?: MenuProps }
+  | ({ mode: "browse"; onOpen: () => void } & (
+      | { showFooter?: true; menu?: MenuProps }
+      // The menu sits in the footer, so a card without one can't take it.
+      | { showFooter: false; menu?: never }
+    ))
   /** `single` picks one outfit and shows only the selected outline; `multi` also shows a checkbox. */
   | {
       mode: "single" | "multi";

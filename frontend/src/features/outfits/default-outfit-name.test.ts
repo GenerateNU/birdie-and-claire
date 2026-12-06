@@ -16,10 +16,10 @@ describe("defaultOutfitName", () => {
     expect(defaultOutfitName("mcDonald's party", 3)).toBe("McDonald's Party Outfit 3");
   });
 
-  test("cuts the whole name to 100 characters after capitalizing", () => {
-    const name = defaultOutfitName("a".repeat(250), 1);
+  test("cuts a long occasion to fit 100 characters and keeps the outfit number", () => {
+    const name = defaultOutfitName("a".repeat(250), 3);
 
     expect(name).toHaveLength(100);
-    expect(name).toBe(`A${"a".repeat(99)}`);
+    expect(name).toBe(`A${"a".repeat(90)} Outfit 3`);
   });
 });

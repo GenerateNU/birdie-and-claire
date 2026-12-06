@@ -59,7 +59,6 @@ export const weatherTiles: { value: WeatherTile; label: string; subtitle: string
   { value: "freezing", label: "Freezing", subtitle: "Below 35°", icon: SnowflakeIcon },
 ];
 
-/** The weather tiles to offer for a setting. Indoors leaves out Freezing. */
 export function weatherTilesForSetting(setting: RecommendationSetting) {
   return setting === RecommendationSetting.INDOORS
     ? weatherTiles.filter((tile) => tile.value !== "freezing")
