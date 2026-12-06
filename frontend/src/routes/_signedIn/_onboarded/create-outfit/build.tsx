@@ -45,6 +45,7 @@ function BuildOutfitPage() {
       <NewOutfitEditor
         initialProducts={seededProducts}
         details={blankDetails}
+        requireChanges={false}
         suggestionsOutfitId={null}
       />
     );
@@ -91,6 +92,7 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
     <NewOutfitEditor
       initialProducts={products}
       details={{ name, description, tags }}
+      requireChanges
       // Suggestions only need an outfit the user owns, so the base answers for the new one.
       suggestionsOutfitId={baseId}
     />
@@ -100,11 +102,17 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
 type NewOutfitEditorProps = {
   initialProducts: Product[];
   details: { name: string; description: string; tags: string[] };
+  requireChanges: boolean;
   suggestionsOutfitId: string | null;
 };
 
 /** The editor over a draft that becomes a new outfit when saved. */
-function NewOutfitEditor({ initialProducts, details, suggestionsOutfitId }: NewOutfitEditorProps) {
+function NewOutfitEditor({
+  initialProducts,
+  details,
+  requireChanges,
+  suggestionsOutfitId,
+}: NewOutfitEditorProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -131,7 +139,7 @@ function NewOutfitEditor({ initialProducts, details, suggestionsOutfitId }: NewO
     <OutfitEditor
       initialProducts={initialProducts}
       details={details}
-      isNew
+      requireChanges={requireChanges}
       suggestionsOutfitId={suggestionsOutfitId}
       saving={createMutation.isPending}
       onSave={save}

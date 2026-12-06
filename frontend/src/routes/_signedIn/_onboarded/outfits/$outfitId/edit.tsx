@@ -105,6 +105,12 @@ function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
       body.product_ids = productIds;
     }
 
+    if (Object.keys(body).length === 0) {
+      onSaved(outfitId);
+
+      return;
+    }
+
     saveMutation.mutate({ path: { id: outfitId }, body }, { onSuccess: () => onSaved(outfitId) });
   }
 
@@ -112,7 +118,7 @@ function EditSavedOutfit({ outfitId, outfit }: EditSavedOutfitProps) {
     <OutfitEditor
       initialProducts={outfit.products}
       details={outfit}
-      isNew={false}
+      requireChanges={false}
       suggestionsOutfitId={outfitId}
       saving={saveMutation.isPending}
       onSave={save}
