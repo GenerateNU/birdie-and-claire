@@ -32,6 +32,23 @@ describe("select", () => {
   });
 });
 
+describe("highlight", () => {
+  test("selects the item and leaves the panel on the slot cards", () => {
+    const state = selectionReducer(nothing, { type: "highlight", originId: "shirt" });
+
+    expect(state).toEqual({ selectedOriginId: "shirt", panel: null });
+  });
+
+  test("null clears the selection", () => {
+    const state = selectionReducer(
+      { selectedOriginId: "shirt", panel: null },
+      { type: "highlight", originId: null },
+    );
+
+    expect(state).toEqual(nothing);
+  });
+});
+
 describe("openCard", () => {
   test("opens the empty card and clears the selection", () => {
     const state = selectionReducer(onShirt, { type: "openCard", card: "jacket" });
@@ -86,6 +103,15 @@ describe("dropRemovedSpots", () => {
     });
 
     expect(state).toBe(onShoeCard);
+  });
+
+  test("clears a highlight whose spot is gone", () => {
+    const state = selectionReducer(
+      { selectedOriginId: "shirt", panel: null },
+      { type: "dropRemovedSpots", remainingOriginIds: ["jeans"] },
+    );
+
+    expect(state).toEqual(nothing);
   });
 
   test("returns the same state while every spot remains", () => {

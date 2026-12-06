@@ -9,14 +9,11 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestDeleteOutfitRemovesItsProductsAndReactionsThenRepeatIsNotFound(t *testing.T) {
+func TestDeleteOutfitRemovesItsProductsThenRepeatIsNotFound(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	repo := repository.NewOutfitRepository(db)
 	outfitID, ownerID := insertTestOutfit(t, db)
-	if _, err := db.ExecContext(ctx, `INSERT INTO outfit_reactions (user_id, outfit_id, kind) VALUES ($1, $2, 'like')`, ownerID, outfitID); err != nil {
-		t.Fatalf("insert reaction: %v", err)
-	}
 
 	if err := repo.Delete(ctx, outfitID, ownerID); err != nil {
 		t.Fatalf("delete: %v", err)
@@ -24,14 +21,12 @@ func TestDeleteOutfitRemovesItsProductsAndReactionsThenRepeatIsNotFound(t *testi
 
 	_, _, err := repo.GetByID(ctx, outfitID, ownerID)
 	wantNotFound(t, err)
-	for _, table := range []string{"outfit_products", "outfit_reactions"} {
-		var leftover int
-		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM `+table+` WHERE outfit_id = $1`, outfitID).Scan(&leftover); err != nil {
-			t.Fatalf("count %s rows: %v", table, err)
-		}
-		if leftover != 0 {
-			t.Fatalf("%d %s rows left after delete, want 0", leftover, table)
-		}
+	var leftover int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM outfit_products WHERE outfit_id = $1`, outfitID).Scan(&leftover); err != nil {
+		t.Fatalf("count outfit_products rows: %v", err)
+	}
+	if leftover != 0 {
+		t.Fatalf("%d outfit_products rows left after delete, want 0", leftover)
 	}
 
 	wantNotFound(t, repo.Delete(ctx, outfitID, ownerID))

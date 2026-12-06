@@ -6,7 +6,10 @@ import type {
   ListCurrentUserPiecesData,
 } from "@/api/generated/types.gen";
 
-type CatalogFilter = Omit<ListBirdieAndClaireProductsData["query"], "limit" | "cursor">;
+export type CatalogFilter = Omit<
+  ListBirdieAndClaireProductsData["query"],
+  "limit" | "cursor" | "q"
+>;
 
 type CatalogTabParam = "slot" | "product_type" | "exclude_product_type";
 

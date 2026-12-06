@@ -38,9 +38,11 @@ const expandedAllSlots = `{"slots":{"top":"pastel blouse","bottom":"linen skirt"
 
 var summerWedding = models.RecommendationRequest{Occasion: "summer wedding"}
 
-// fakeEmbedder returns a vector whose first value is len(phrase), which tells apart phrases of different lengths.
+// fakeEmbedder returns embedding when set, and otherwise a vector whose first value is len(phrase), which tells apart
+// phrases of different lengths.
 type fakeEmbedder struct {
-	err error
+	err       error
+	embedding []float32
 
 	mu      sync.Mutex
 	phrases []string
@@ -52,6 +54,9 @@ func (e *fakeEmbedder) EmbedText(_ context.Context, text string) ([]float32, err
 	e.phrases = append(e.phrases, text)
 	if e.err != nil {
 		return nil, e.err
+	}
+	if e.embedding != nil {
+		return e.embedding, nil
 	}
 	return []float32{float32(len(text))}, nil
 }
@@ -73,14 +78,23 @@ type findSimilarCall struct {
 	limit               int
 }
 
+type fakeRank struct {
+	source models.ProductSource
+	score  float64
+}
+
 // fakeProducts answers FindSimilar with limit products titled "<slot> <rank>", or counts[slot] of them when set. Each
 // product scores scores[slot] when set, and otherwise 0, except a one-piece's 1, so outfits keep their top and bottom
-// unless a test says otherwise.
+// unless a test says otherwise. ranks[slot], when set, gives that slot's products one by one instead. A search for
+// Birdie & Claire products only is answered with birdieAndClaireScores[slot], one product titled
+// "<slot> birdie and claire", or none when it is unset, and is not recorded in calls.
 type fakeProducts struct {
 	repository.ProductRepository
-	err    error
-	counts map[models.ProductSlot]int
-	scores map[models.ProductSlot]float64
+	err                   error
+	counts                map[models.ProductSlot]int
+	scores                map[models.ProductSlot]float64
+	ranks                 map[models.ProductSlot][]fakeRank
+	birdieAndClaireScores map[models.ProductSlot]float64
 
 	mu    sync.Mutex
 	calls []findSimilarCall
@@ -89,25 +103,41 @@ type fakeProducts struct {
 func (p *fakeProducts) FindSimilar(_ context.Context, params repository.FindSimilarParams) ([]repository.ScoredProduct, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if params.Source != nil {
+		score, ok := p.birdieAndClaireScores[params.Slot]
+		if !ok || *params.Source != models.SourceBirdieAndClaire {
+			return nil, nil
+		}
+		product := models.ProductResponse{Product: models.Product{ID: uuid.New(), Title: fmt.Sprintf("%s birdie and claire", params.Slot),
+			Slot: params.Slot, Source: models.SourceBirdieAndClaire, Tags: []string{}}}
+		return []repository.ScoredProduct{{Product: product, Score: score}}, nil
+	}
 	p.calls = append(p.calls, findSimilarCall{embedding: params.Embedding, slot: params.Slot, excludeTags: params.ExcludeTags,
 		niceTags: params.NiceTags, typePicks: params.TypePicks, sameSecondaryTypeAs: params.SameSecondaryTypeAs, limit: params.Limit})
 	slot, limit := params.Slot, params.Limit
 	if p.err != nil {
 		return nil, p.err
 	}
-	count, ok := p.counts[slot]
+	ranks, ok := p.ranks[slot]
 	if !ok {
-		count = limit
+		count, ok := p.counts[slot]
+		if !ok {
+			count = limit
+		}
+		score, ok := p.scores[slot]
+		if !ok && slot == models.SlotOnePiece {
+			score = 1
+		}
+		ranks = make([]fakeRank, count)
+		for rank := range ranks {
+			ranks[rank].score = score
+		}
 	}
-	score, ok := p.scores[slot]
-	if !ok && slot == models.SlotOnePiece {
-		score = 1
-	}
-	products := make([]repository.ScoredProduct, 0, count)
-	for rank := range count {
+	products := make([]repository.ScoredProduct, 0, len(ranks))
+	for rank, fake := range ranks {
 		title := fmt.Sprintf("%s %d", slot, rank+1)
-		product := models.ProductResponse{Product: models.Product{ID: uuid.New(), Title: title, Slot: slot, Tags: []string{}}}
-		products = append(products, repository.ScoredProduct{Product: product, Score: score})
+		product := models.ProductResponse{Product: models.Product{ID: uuid.New(), Title: title, Slot: slot, Source: fake.source, Tags: []string{}}}
+		products = append(products, repository.ScoredProduct{Product: product, Score: fake.score})
 	}
 	return products, nil
 }
@@ -559,6 +589,104 @@ func TestRecommendPicksTheBetterShapeAtEachRank(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestRecommendSwapsInABirdieAndClairePieceWhenEveryPieceIsABasic(t *testing.T) {
+	basic, birdieAndClaire := models.SourceBasic, models.SourceBirdieAndClaire
+	products := &fakeProducts{ranks: map[models.ProductSlot][]fakeRank{
+		models.SlotTop:       {{basic, 0.1}, {birdieAndClaire, 0.3}, {basic, 0.4}},
+		models.SlotBottom:    {{basic, 0}, {basic, 0}, {basic, 0}},
+		models.SlotOnePiece:  {{basic, 1}, {basic, 1}, {basic, 1}},
+		models.SlotAccessory: {{basic, 0}, {basic, 0}, {basic, 0}},
+		models.SlotShoe:      {{basic, 0.1}, {birdieAndClaire, 0.15}, {basic, 0.2}},
+	}}
+
+	response, err := newRecommendationService(expandedAllSlots, &fakeEmbedder{}, products).RecommendProducts(context.Background(), summerWedding)
+	if err != nil {
+		t.Fatalf("Recommend: %v", err)
+	}
+	want := [][]string{
+		{"top 1", "bottom 1", "", "accessory 1", "shoe 2"},
+		{"top 2", "bottom 2", "", "accessory 2", "shoe 2"},
+		{"top 2", "bottom 3", "", "accessory 3", "shoe 3"},
+	}
+	for i, outfit := range response.Outfits {
+		if got := outfitTitles(outfit); !slices.Equal(got, want[i]) {
+			t.Errorf("outfit %d = %q, want %q", i, got, want[i])
+		}
+	}
+}
+
+func TestRecommendLeavesAnOutfitWithABirdieAndClairePieceAlone(t *testing.T) {
+	basic, birdieAndClaire := models.SourceBasic, models.SourceBirdieAndClaire
+	products := &fakeProducts{ranks: map[models.ProductSlot][]fakeRank{
+		models.SlotTop:       {{basic, 0}},
+		models.SlotBottom:    {{birdieAndClaire, 0}},
+		models.SlotOnePiece:  {},
+		models.SlotAccessory: {{basic, 0}},
+		models.SlotShoe:      {{basic, 0.1}, {birdieAndClaire, 0.1}},
+	}}
+
+	response, err := newRecommendationService(expandedAllSlots, &fakeEmbedder{}, products).RecommendProducts(context.Background(), summerWedding)
+	if err != nil {
+		t.Fatalf("Recommend: %v", err)
+	}
+	want := []string{"top 1", "bottom 1", "", "accessory 1", "shoe 1"}
+	if got := outfitTitles(response.Outfits[0]); !slices.Equal(got, want) {
+		t.Errorf("outfit 0 = %q, want %q", got, want)
+	}
+}
+
+func TestRecommendLeavesAnOutfitAloneWhenNoSlotHasABirdieAndClaireOption(t *testing.T) {
+	allBasics := []fakeRank{{models.SourceBasic, 0}, {models.SourceBasic, 0}, {models.SourceBasic, 0}}
+	products := &fakeProducts{ranks: map[models.ProductSlot][]fakeRank{
+		models.SlotTop:       allBasics,
+		models.SlotBottom:    allBasics,
+		models.SlotOnePiece:  {},
+		models.SlotAccessory: allBasics,
+		models.SlotShoe:      allBasics,
+	}}
+
+	response, err := newRecommendationService(expandedAllSlots, &fakeEmbedder{}, products).RecommendProducts(context.Background(), summerWedding)
+	if err != nil {
+		t.Fatalf("Recommend: %v", err)
+	}
+	for i, outfit := range response.Outfits {
+		rank := i + 1
+		want := []string{fmt.Sprintf("top %d", rank), fmt.Sprintf("bottom %d", rank), "", fmt.Sprintf("accessory %d", rank), fmt.Sprintf("shoe %d", rank)}
+		if got := outfitTitles(outfit); !slices.Equal(got, want) {
+			t.Errorf("outfit %d = %q, want %q", i, got, want)
+		}
+	}
+}
+
+func TestRecommendSwapsInAFallbackBirdieAndClairePieceWhenEveryRankedPieceIsABasic(t *testing.T) {
+	allBasics := []fakeRank{{models.SourceBasic, 0.1}, {models.SourceBasic, 0.2}, {models.SourceBasic, 0.3}}
+	products := &fakeProducts{
+		ranks: map[models.ProductSlot][]fakeRank{
+			models.SlotTop:       allBasics,
+			models.SlotBottom:    allBasics,
+			models.SlotOnePiece:  {},
+			models.SlotAccessory: allBasics,
+			models.SlotShoe:      allBasics,
+		},
+		birdieAndClaireScores: map[models.ProductSlot]float64{models.SlotTop: 0.5, models.SlotShoe: 0.35},
+	}
+
+	response, err := newRecommendationService(expandedAllSlots, &fakeEmbedder{}, products).RecommendProducts(context.Background(), summerWedding)
+	if err != nil {
+		t.Fatalf("Recommend: %v", err)
+	}
+	want := [][]string{
+		{"top 1", "bottom 1", "", "accessory 1", "shoe birdie and claire"},
+		{"top 2", "bottom 2", "", "accessory 2", "shoe birdie and claire"},
+		{"top 3", "bottom 3", "", "accessory 3", "shoe birdie and claire"},
+	}
+	for i, outfit := range response.Outfits {
+		if got := outfitTitles(outfit); !slices.Equal(got, want[i]) {
+			t.Errorf("outfit %d = %q, want %q", i, got, want[i])
+		}
 	}
 }
 

@@ -34,13 +34,11 @@ export function PiecesSection({ products, addAllToCartUrl }: PiecesSectionProps)
 
   return (
     <section className="flex flex-col gap-lg">
-      <Box className="px-sm">
-        <SectionHeader
-          title={`${STORE_BRAND} pieces in this outfit`}
-          count={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
-          size="sm"
-        />
-      </Box>
+      <SectionHeader
+        title={`${STORE_BRAND} pieces in this outfit`}
+        count={`${products.length} ${products.length === 1 ? "piece" : "pieces"}`}
+        size="sm"
+      />
       {products.length > 0 && (
         <>
           <ul className="flex flex-col">
@@ -122,12 +120,7 @@ function OutfitPieceRow({ product }: OutfitPieceRowProps) {
       src={product.image_url}
       action={
         product.cart_url === undefined ? undefined : (
-          <ExternalLink
-            href={shoppingUrl(product.cart_url)}
-            variant="primary"
-            size="sm"
-            trailingIcon={ArrowSquareOutIcon}
-          >
+          <ExternalLink href={shoppingUrl(product.cart_url)} variant="primary" size="sm">
             Add to cart
           </ExternalLink>
         )
@@ -137,7 +130,6 @@ function OutfitPieceRow({ product }: OutfitPieceRowProps) {
           href={shoppingUrl(`${STORE_PRODUCT_URL}/${encodeURIComponent(storeHandle)}`)}
           variant="secondary"
           size="sm"
-          trailingIcon={ArrowSquareOutIcon}
         >
           View item
         </ExternalLink>

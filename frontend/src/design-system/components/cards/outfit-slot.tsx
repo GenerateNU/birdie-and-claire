@@ -4,6 +4,7 @@ import { ArrowsLeftRightIcon, EyeIcon, EyeSlashIcon, PlusIcon } from "@phosphor-
 import stamp from "@/design-system/assets/stamp.png";
 import { Button } from "@/design-system/components/buttons/button";
 import { CardImage } from "@/design-system/components/cards/card-image";
+import { CardSelectCover } from "@/design-system/components/cards/card-parts";
 import { Box } from "@/design-system/primitives/box";
 
 type SlotBaseProps = {
@@ -23,7 +24,8 @@ type FilledSlotProps = SlotBaseProps & {
   onSwap?: () => void;
   /** Adds Hide/Show. Left out where the outfit can't hide pieces yet. */
   visibility?: { hidden: boolean; onHiddenChange: (hidden: boolean) => void };
-  selected?: boolean;
+  /** Outlines the slot. With onSelectedChange, the photo toggles it. */
+  selection?: { selected: boolean; onSelectedChange?: (selected: boolean) => void };
 };
 
 type OutfitSlotProps = EmptySlotProps | FilledSlotProps;
@@ -49,7 +51,9 @@ export function OutfitSlot(props: OutfitSlotProps) {
     );
   }
 
-  const { title, piece, onSwap, visibility, selected = false, fillCell = false } = props;
+  const { title, piece, onSwap, visibility, selection, fillCell = false } = props;
+  const selected = selection?.selected ?? false;
+  const onSelectedChange = selection?.onSelectedChange;
   const photoHeight = fillCell ? "h-outfit-slot-photo lg:h-0" : "h-outfit-slot-photo";
   const hidden = visibility?.hidden ?? false;
   const outline = selected ? "border-thick border-primary" : "border";
@@ -72,6 +76,13 @@ export function OutfitSlot(props: OutfitSlotProps) {
             src={stamp}
             alt=""
             className="absolute right-xs top-xs size-stamp-sm mix-blend-multiply"
+          />
+        )}
+        {onSelectedChange && (
+          <CardSelectCover
+            label={`Select ${title}`}
+            pressed={selected}
+            onPressedChange={onSelectedChange}
           />
         )}
       </Box>

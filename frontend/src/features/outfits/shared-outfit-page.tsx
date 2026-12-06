@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 import {
   createOutfitMutation,
-  createOutfitReactionMutation,
   getSharedOutfitOptions,
   listOutfitsInfiniteQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
@@ -195,18 +194,14 @@ function SignedInSaveAction({ outfit, viewerId, sharePath }: SignedInSaveActionP
   return <SaveSharedOutfit key={outfit.id} outfit={outfit} />;
 }
 
-/** Copies the outfit into the viewer's own outfits and counts a save on the original. */
+/** Copies the outfit into the viewer's own outfits. */
 function SaveSharedOutfit({ outfit }: SaveSharedOutfitProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const saveReaction = useMutation(createOutfitReactionMutation());
 
   const copy = useMutation({
     ...createOutfitMutation(),
     onSuccess: () => {
-      // Only feeds the owner's save count, so a failure isn't worth showing. The query client
-      // logs it.
-      saveReaction.mutate({ path: { id: outfit.id }, body: { kind: "save" } });
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
       toast.show({ message: "Saved to your outfits", variant: "success" });
     },

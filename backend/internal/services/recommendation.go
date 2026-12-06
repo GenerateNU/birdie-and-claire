@@ -103,13 +103,15 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 		slots = slices.DeleteFunc(slots, func(slot slotSearch) bool { return slot.name == models.SlotOnePiece })
 	}
 
+	searchParams := make([]repository.FindSimilarParams, len(slots))
 	group, groupCtx := errgroup.WithContext(ctx)
-	for _, slot := range slots {
+	for i, slot := range slots {
 		group.Go(func() error {
-			products, err := s.searchSlot(groupCtx, slot, expandedAnswers.ExcludeTags, expandedAnswers.NiceTags)
+			params, products, err := s.searchSlot(groupCtx, slot, expandedAnswers.ExcludeTags, expandedAnswers.NiceTags)
 			if err != nil {
 				return err
 			}
+			searchParams[i] = params
 			*slot.products = products
 			return nil
 		})
@@ -117,10 +119,25 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	if err := group.Wait(); err != nil {
 		return models.RecommendationResponse{}, err
 	}
+	paramsBySlot := make(map[models.ProductSlot]repository.FindSimilarParams, len(slots))
+	for i, slot := range slots {
+		paramsBySlot[slot.name] = searchParams[i]
+	}
 
 	outfitCount := max(len(tops), len(bottoms), len(onePieces), len(accessories), len(shoes))
 	// non-nil, since a null list would break the response schema
 	outfits := make([]models.RecommendedOutfit, 0, outfitCount)
+	rankedBySlot := map[models.ProductSlot][]repository.ScoredProduct{
+		models.SlotTop:       tops,
+		models.SlotBottom:    bottoms,
+		models.SlotOnePiece:  onePieces,
+		models.SlotAccessory: accessories,
+		models.SlotShoe:      shoes,
+	}
+	fallbackBySlot, err := s.findBestBirdieAndClaireProducts(ctx, rankedBySlot, paramsBySlot)
+	if err != nil {
+		return models.RecommendationResponse{}, err
+	}
 	for rank := range outfitCount {
 		outfit := models.RecommendedOutfit{
 			Accessory: productAt(accessories, rank),
@@ -134,6 +151,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 			outfit.Top = productAt(tops, rank)
 			outfit.Bottom = productAt(bottoms, rank)
 		}
+		includeBirdieAndClairePiece(&outfit, rank, rankedBySlot, fallbackBySlot)
 		outfits = append(outfits, outfit)
 	}
 	return models.RecommendationResponse{ExpandedAnswers: expandedAnswers, Outfits: outfits}, nil
@@ -173,23 +191,119 @@ func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct
 	return onePieceScore < separatesScore
 }
 
-func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch, excludeTags, niceTags []string) ([]repository.ScoredProduct, error) {
+// includeBirdieAndClairePiece gives an outfit with no Birdie & Claire piece the best Birdie & Claire option of the
+// filled slot where that raises the score least, with ties going to the earlier slot in models.ProductSlots. When no
+// filled slot's ranked products include one, the options come from fallbackBySlot instead, and the outfit is left alone
+// if that has none for its filled slots either. The outfit keeps its shape, and the option may already be in another
+// outfit.
+func includeBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, rankedBySlot, fallbackBySlot map[models.ProductSlot][]repository.ScoredProduct) {
+	pieces := map[models.ProductSlot]**models.ProductResponse{
+		models.SlotTop:       &outfit.Top,
+		models.SlotBottom:    &outfit.Bottom,
+		models.SlotOnePiece:  &outfit.OnePiece,
+		models.SlotAccessory: &outfit.Accessory,
+		models.SlotShoe:      &outfit.Shoe,
+	}
+	var filledSlots []models.ProductSlot
+	for _, slot := range models.ProductSlots {
+		piece := *pieces[slot]
+		if piece == nil {
+			continue
+		}
+		if piece.Source == models.SourceBirdieAndClaire {
+			return
+		}
+		filledSlots = append(filledSlots, slot)
+	}
+
+	options := birdieAndClaireOptions(filledSlots, rankedBySlot)
+	if len(options) == 0 {
+		options = birdieAndClaireOptions(filledSlots, fallbackBySlot)
+	}
+
+	var swapSlot **models.ProductResponse
+	var swapIn *models.ProductResponse
+	var smallestGap float64
+	for _, slot := range filledSlots {
+		option, ok := options[slot]
+		if !ok {
+			continue
+		}
+		gap := option.Score - rankedBySlot[slot][rank].Score
+		if swapSlot == nil || gap < smallestGap {
+			swapSlot, swapIn, smallestGap = pieces[slot], &option.Product, gap
+		}
+	}
+	if swapSlot != nil {
+		*swapSlot = swapIn
+	}
+}
+
+// birdieAndClaireOptions maps each of slots to its best Birdie & Claire product in productsBySlot, leaving out a slot
+// that has none.
+func birdieAndClaireOptions(slots []models.ProductSlot, productsBySlot map[models.ProductSlot][]repository.ScoredProduct) map[models.ProductSlot]repository.ScoredProduct {
+	options := make(map[models.ProductSlot]repository.ScoredProduct, len(slots))
+	for _, slot := range slots {
+		if option, ok := bestBirdieAndClaireProduct(productsBySlot[slot]); ok {
+			options[slot] = option
+		}
+	}
+	return options
+}
+
+func bestBirdieAndClaireProduct(ranked []repository.ScoredProduct) (repository.ScoredProduct, bool) {
+	option := slices.IndexFunc(ranked, func(scored repository.ScoredProduct) bool {
+		return scored.Product.Source == models.SourceBirdieAndClaire
+	})
+	if option < 0 {
+		return repository.ScoredProduct{}, false
+	}
+	return ranked[option], true
+}
+
+// findBestBirdieAndClaireProducts reruns the search of each slot that found products but no Birdie & Claire one, for
+// Birdie & Claire products only, and returns the best one per slot. A slot it finds none for is left out.
+func (s *recommendationService) findBestBirdieAndClaireProducts(ctx context.Context, rankedBySlot map[models.ProductSlot][]repository.ScoredProduct,
+	paramsBySlot map[models.ProductSlot]repository.FindSimilarParams,
+) (map[models.ProductSlot][]repository.ScoredProduct, error) {
+	birdieAndClaire := models.SourceBirdieAndClaire
+	bestBySlot := make(map[models.ProductSlot][]repository.ScoredProduct, len(paramsBySlot))
+	for slot, params := range paramsBySlot {
+		ranked := rankedBySlot[slot]
+		if _, ok := bestBirdieAndClaireProduct(ranked); ok || len(ranked) == 0 {
+			continue
+		}
+		params.Source = &birdieAndClaire
+		params.Limit = 1
+		best, err := s.repo.Product.FindSimilar(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		bestBySlot[slot] = best
+	}
+	return bestBySlot, nil
+}
+
+// searchSlot returns the slot's best products and the params that found them.
+func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch, excludeTags, niceTags []string) (repository.FindSimilarParams, []repository.ScoredProduct, error) {
 	embedding, err := s.embedder.EmbedText(ctx, slot.phrase)
 	// a rejected phrase is the model's, not the shopper's, and Modal's detail can quote it
 	if errors.Is(err, errs.ErrInvalidInput) {
-		return nil, fmt.Errorf("embed %s phrase: embedder rejected it", slot.name)
+		return repository.FindSimilarParams{}, nil, fmt.Errorf("embed %s phrase: embedder rejected it", slot.name)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("embed %s phrase: %w", slot.name, err)
+		return repository.FindSimilarParams{}, nil, fmt.Errorf("embed %s phrase: %w", slot.name, err)
 	}
-	return s.repo.Product.FindSimilar(ctx, repository.FindSimilarParams{
+	params := repository.FindSimilarParams{
 		Embedding:   embedding,
 		Slot:        slot.name,
 		ExcludeTags: excludeTags,
 		NiceTags:    niceTags,
 		TypePicks:   slot.typePicks,
 		Limit:       productsPerSlot,
-	})
+	}
+	products, err := s.repo.Product.FindSimilar(ctx, params)
+	return params, products, err
 }
 
 // formatStylePreferences returns the bottoms, shoes and style picks as one line, such as
