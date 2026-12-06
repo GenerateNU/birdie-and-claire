@@ -7,7 +7,11 @@ import {
   createOutfitMutation,
   listOutfitsInfiniteQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
-import type { RecommendationVibe, RecommendationResponse } from "@/api/generated/types.gen";
+import type {
+  BirdieAndClaireProductResponse,
+  RecommendationVibe,
+  RecommendationResponse,
+} from "@/api/generated/types.gen";
 import {
   Box,
   Button,
@@ -30,6 +34,7 @@ type ResultsScreenProps = {
   weatherLabel: string | null;
   weatherSummary: string;
   vibe: RecommendationVibe | null;
+  includedProducts: BirdieAndClaireProductResponse[];
   custom: string;
   outfits: RecommendationResponse["outfits"];
   onEdit: (step: Step) => void;
@@ -42,6 +47,7 @@ export function ResultsScreen({
   weatherLabel,
   weatherSummary,
   vibe,
+  includedProducts,
   custom,
   outfits,
   onEdit,
@@ -136,6 +142,7 @@ export function ResultsScreen({
           occasion={occasion}
           weatherSummary={weatherSummary}
           vibe={vibe}
+          includedProducts={includedProducts}
           custom={custom}
           onEdit={onEdit}
         />
@@ -216,11 +223,15 @@ export function ResultsScreen({
   );
 }
 
-// In the order Figma lists them. A slot with no match is missing from the outfit.
+// In the order Figma lists them, with a jacket first and the accessories last. A one-piece outfit
+// has a top only when the shopper included one to wear under it. A slot with no match is missing
+// from the outfit.
 function outfitPieces(outfit: RecommendationResponse["outfits"][number]) {
   return [
-    ...(outfit.kind === "one_piece" ? [outfit.one_piece] : [outfit.top, outfit.bottom]),
+    outfit.jacket,
+    outfit.top,
+    outfit.kind === "one_piece" ? outfit.one_piece : outfit.bottom,
     outfit.shoe,
-    outfit.accessory,
+    ...outfit.accessories,
   ].flatMap((piece) => (piece === undefined ? [] : [piece]));
 }

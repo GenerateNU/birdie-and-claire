@@ -1,6 +1,7 @@
 package services
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -30,8 +31,9 @@ type slotSearch struct {
 	name   models.ProductSlot
 	phrase string
 	// the shopper's saved picks for this slot's labeled type, such as their necklines for the top
-	typePicks []string
-	products  *[]repository.ScoredProduct
+	typePicks             []string
+	excludeSecondaryTypes []models.TopSecondaryType
+	products              *[]repository.ScoredProduct
 }
 
 type RecommendationService interface {
@@ -53,6 +55,12 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	for _, detail := range request.Details {
 		answers[models.DetailPromptLabels[detail.Key]] = detail.Value
 	}
+
+	included, err := s.findIncludedProducts(ctx, request.IncludeProductIDs)
+	if err != nil {
+		return models.RecommendationResponse{}, err
+	}
+	hasIncluded := len(request.IncludeProductIDs) > 0
 
 	var stylePreferences *models.StylePreferences
 	user, err := s.repo.User.GetByID(ctx, auth.UserID(ctx))
@@ -91,9 +99,14 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 		ExcludeTags: llmExpandedAnswers.ExcludeTags,
 		NiceTags:    llmExpandedAnswers.NiceTags,
 	}
+	var topExcludeSecondaryTypes []models.TopSecondaryType
+	if included.jacket != nil {
+		// the searched top goes under the included jacket
+		topExcludeSecondaryTypes = models.JacketSecondaryTypes
+	}
 	var tops, bottoms, onePieces, accessories, shoes []repository.ScoredProduct
 	slots := []slotSearch{
-		{name: models.SlotTop, phrase: expandedAnswers.Slots.Top, typePicks: necklinePicks, products: &tops},
+		{name: models.SlotTop, phrase: expandedAnswers.Slots.Top, typePicks: necklinePicks, excludeSecondaryTypes: topExcludeSecondaryTypes, products: &tops},
 		{name: models.SlotBottom, phrase: expandedAnswers.Slots.Bottom, typePicks: bottomPicks, products: &bottoms},
 		{name: models.SlotAccessory, phrase: expandedAnswers.Slots.Accessory, products: &accessories},
 		{name: models.SlotShoe, phrase: expandedAnswers.Slots.Shoe, typePicks: shoePicks, products: &shoes},
@@ -102,6 +115,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	if !includeOnePieces {
 		slots = slices.DeleteFunc(slots, func(slot slotSearch) bool { return slot.name == models.SlotOnePiece })
 	}
+	slots = slices.DeleteFunc(slots, func(slot slotSearch) bool { return included.skipsSearch(slot.name) })
 
 	searchParams := make([]repository.FindSimilarParams, len(slots))
 	group, groupCtx := errgroup.WithContext(ctx)
@@ -125,6 +139,10 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 	}
 
 	outfitCount := max(len(tops), len(bottoms), len(onePieces), len(accessories), len(shoes))
+	if hasIncluded {
+		// the included products make one outfit even when every slot went unsearched or matched nothing
+		outfitCount = max(outfitCount, 1)
+	}
 	// non-nil, since a null list would break the response schema
 	outfits := make([]models.RecommendedOutfit, 0, outfitCount)
 	rankedBySlot := map[models.ProductSlot][]repository.ScoredProduct{
@@ -134,27 +152,57 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 		models.SlotAccessory: accessories,
 		models.SlotShoe:      shoes,
 	}
-	fallbackBySlot, err := s.findBestBirdieAndClaireProducts(ctx, rankedBySlot, paramsBySlot)
-	if err != nil {
-		return models.RecommendationResponse{}, err
+	// included products are store pieces, so no outfit with them needs one swapped in from a fallback search
+	var fallbackBySlot map[models.ProductSlot][]repository.ScoredProduct
+	if !hasIncluded {
+		fallbackBySlot, err = s.findBestBirdieAndClaireProducts(ctx, rankedBySlot, paramsBySlot)
+		if err != nil {
+			return models.RecommendationResponse{}, err
+		}
 	}
 	for rank := range outfitCount {
-		outfit := models.RecommendedOutfit{
-			Accessory: productAt(accessories, rank),
-			Shoe:      productAt(shoes, rank),
-		}
-		if wearsOnePiece(rank, tops, bottoms, onePieces) {
-			outfit.Kind = models.OutfitOnePiece
-			outfit.OnePiece = productAt(onePieces, rank)
-		} else {
-			outfit.Kind = models.OutfitSeparates
-			outfit.Top = productAt(tops, rank)
-			outfit.Bottom = productAt(bottoms, rank)
-		}
-		includeBirdieAndClairePiece(&outfit, rank, rankedBySlot, fallbackBySlot)
+		outfit := outfitAt(rank, included, rankedBySlot)
+		swapInBirdieAndClairePiece(&outfit, rank, rankedBySlot, fallbackBySlot)
 		outfits = append(outfits, outfit)
 	}
 	return models.RecommendationResponse{ExpandedAnswers: expandedAnswers, Outfits: outfits}, nil
+}
+
+// outfitAt builds the outfit at rank from every included product and each searched slot's product at that rank.
+func outfitAt(rank int, included includedProducts, rankedBySlot map[models.ProductSlot][]repository.ScoredProduct) models.RecommendedOutfit {
+	tops, bottoms, onePieces := rankedBySlot[models.SlotTop], rankedBySlot[models.SlotBottom], rankedBySlot[models.SlotOnePiece]
+	outfit := models.RecommendedOutfit{
+		Jacket:      included.jacket,
+		Accessories: outfitAccessories(included.accessories, rankedBySlot[models.SlotAccessory], rank),
+		Shoe:        cmp.Or(included.shoe, productAt(rankedBySlot[models.SlotShoe], rank)),
+	}
+	// an included top or bottom leaves the one-piece slot unsearched, so wearsOnePiece is false for it
+	switch {
+	case included.onePiece != nil:
+		outfit.Kind = models.OutfitOnePiece
+		outfit.OnePiece = included.onePiece
+		outfit.Top = included.top
+	case wearsOnePiece(rank, tops, bottoms, onePieces):
+		outfit.Kind = models.OutfitOnePiece
+		outfit.OnePiece = productAt(onePieces, rank)
+	default:
+		outfit.Kind = models.OutfitSeparates
+		outfit.Top = cmp.Or(included.top, productAt(tops, rank))
+		outfit.Bottom = cmp.Or(included.bottom, productAt(bottoms, rank))
+	}
+	return outfit
+}
+
+// outfitAccessories returns the included accessories when there are any, and otherwise the accessory matched at rank,
+// or an empty list when none was. The list is never nil, since null would break the response schema.
+func outfitAccessories(included []models.ProductResponse, matched []repository.ScoredProduct, rank int) []models.ProductResponse {
+	if len(included) > 0 {
+		return included
+	}
+	if rank >= len(matched) {
+		return []models.ProductResponse{}
+	}
+	return []models.ProductResponse{matched[rank].Product}
 }
 
 func productAt(products []repository.ScoredProduct, rank int) *models.ProductResponse {
@@ -191,29 +239,30 @@ func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct
 	return onePieceScore < separatesScore
 }
 
-// includeBirdieAndClairePiece gives an outfit with no Birdie & Claire piece the best Birdie & Claire option of the
+// swapInBirdieAndClairePiece gives an outfit with no Birdie & Claire piece the best Birdie & Claire option of the
 // filled slot where that raises the score least, with ties going to the earlier slot in models.ProductSlots. When no
 // filled slot's ranked products include one, the options come from fallbackBySlot instead, and the outfit is left alone
 // if that has none for its filled slots either. The outfit keeps its shape, and the option may already be in another
 // outfit.
-func includeBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, rankedBySlot, fallbackBySlot map[models.ProductSlot][]repository.ScoredProduct) {
-	pieces := map[models.ProductSlot]**models.ProductResponse{
-		models.SlotTop:       &outfit.Top,
-		models.SlotBottom:    &outfit.Bottom,
-		models.SlotOnePiece:  &outfit.OnePiece,
-		models.SlotAccessory: &outfit.Accessory,
-		models.SlotShoe:      &outfit.Shoe,
+func swapInBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, rankedBySlot, fallbackBySlot map[models.ProductSlot][]repository.ScoredProduct) {
+	if wearsBirdieAndClairePiece(*outfit) {
+		return
+	}
+	// included products are store pieces, so every piece here came from a search, with at most one accessory
+	pieces := map[models.ProductSlot]*models.ProductResponse{
+		models.SlotTop:      outfit.Top,
+		models.SlotBottom:   outfit.Bottom,
+		models.SlotOnePiece: outfit.OnePiece,
+		models.SlotShoe:     outfit.Shoe,
+	}
+	if len(outfit.Accessories) > 0 {
+		pieces[models.SlotAccessory] = &outfit.Accessories[0]
 	}
 	var filledSlots []models.ProductSlot
 	for _, slot := range models.ProductSlots {
-		piece := *pieces[slot]
-		if piece == nil {
-			continue
+		if pieces[slot] != nil {
+			filledSlots = append(filledSlots, slot)
 		}
-		if piece.Source == models.SourceBirdieAndClaire {
-			return
-		}
-		filledSlots = append(filledSlots, slot)
 	}
 
 	options := birdieAndClaireOptions(filledSlots, rankedBySlot)
@@ -221,7 +270,7 @@ func includeBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, ran
 		options = birdieAndClaireOptions(filledSlots, fallbackBySlot)
 	}
 
-	var swapSlot **models.ProductResponse
+	var swapSlot models.ProductSlot
 	var swapIn *models.ProductResponse
 	var smallestGap float64
 	for _, slot := range filledSlots {
@@ -230,13 +279,37 @@ func includeBirdieAndClairePiece(outfit *models.RecommendedOutfit, rank int, ran
 			continue
 		}
 		gap := option.Score - rankedBySlot[slot][rank].Score
-		if swapSlot == nil || gap < smallestGap {
-			swapSlot, swapIn, smallestGap = pieces[slot], &option.Product, gap
+		if swapIn == nil || gap < smallestGap {
+			swapSlot, swapIn, smallestGap = slot, &option.Product, gap
 		}
 	}
-	if swapSlot != nil {
-		*swapSlot = swapIn
+	if swapIn == nil {
+		return
 	}
+	switch swapSlot {
+	case models.SlotTop:
+		outfit.Top = swapIn
+	case models.SlotBottom:
+		outfit.Bottom = swapIn
+	case models.SlotOnePiece:
+		outfit.OnePiece = swapIn
+	case models.SlotShoe:
+		outfit.Shoe = swapIn
+	case models.SlotAccessory:
+		outfit.Accessories = []models.ProductResponse{*swapIn}
+	}
+}
+
+// wearsBirdieAndClairePiece reports whether any of the outfit's pieces, its jacket and every accessory included, is
+// sold in the store.
+func wearsBirdieAndClairePiece(outfit models.RecommendedOutfit) bool {
+	pieces := []*models.ProductResponse{outfit.Jacket, outfit.Top, outfit.Bottom, outfit.OnePiece, outfit.Shoe}
+	for i := range outfit.Accessories {
+		pieces = append(pieces, &outfit.Accessories[i])
+	}
+	return slices.ContainsFunc(pieces, func(piece *models.ProductResponse) bool {
+		return piece != nil && piece.Source == models.SourceBirdieAndClaire
+	})
 }
 
 // birdieAndClaireOptions maps each of slots to its best Birdie & Claire product in productsBySlot, leaving out a slot
@@ -300,7 +373,10 @@ func (s *recommendationService) searchSlot(ctx context.Context, slot slotSearch,
 		ExcludeTags: excludeTags,
 		NiceTags:    niceTags,
 		TypePicks:   slot.typePicks,
-		Limit:       productsPerSlot,
+		SecondaryTypeFilter: models.SecondaryTypeFilter{
+			ExcludeSecondaryTypes: slot.excludeSecondaryTypes,
+		},
+		Limit: productsPerSlot,
 	}
 	products, err := s.repo.Product.FindSimilar(ctx, params)
 	return params, products, err

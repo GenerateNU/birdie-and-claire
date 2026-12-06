@@ -46,7 +46,8 @@ type TopSecondaryType = NonNullable<
   ListBirdieAndClaireProductsData["query"]["secondary_type"]
 >[number];
 
-/** Tops worn as outerwear. The Jacket card holds them and the Top card holds every other top. */
+/** Tops worn as outerwear. The Jacket card holds them and the Top card holds every other top. The
+ * backend's JacketSecondaryTypes lists the same types. */
 export const JACKET_TYPES = [
   "blazer",
   "jacket",
@@ -54,12 +55,36 @@ export const JACKET_TYPES = [
   "poncho",
 ] as const satisfies readonly TopSecondaryType[];
 
-/** One-pieces worn over a top, so adding one keeps every top. */
+/** One-pieces worn over a top, so adding one keeps every top. The backend's
+ * OverlayOnePieceSecondaryTypes lists the same types. */
 export const OVERLAY_DRESS_TYPES: ReadonlySet<Product["secondary_type"]> = new Set([
   "pinafore",
   "slip_dress",
   "overalls",
 ]);
+
+/** Whether two products can't share an outfit, so adding either one clears the other. The recommend
+ * endpoint rejects the same clashes in its included products. */
+export function clashes(added: Product, existing: Product) {
+  if (added.slot === "one_piece") {
+    return clashesWithOnePiece(added, existing);
+  }
+
+  return existing.slot === "one_piece" && clashesWithOnePiece(existing, added);
+}
+
+// A one-piece clears bottoms and one-pieces, and a regular dress (null) also clears plain tops.
+function clashesWithOnePiece(onePiece: Product, other: Product) {
+  if (other.slot === "bottom" || other.slot === "one_piece") {
+    return true;
+  }
+
+  return (
+    other.slot === "top" &&
+    other.secondary_type === null &&
+    !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type)
+  );
+}
 
 /** Which of a slot's products a card holds: all of them, only these types, or every type but these. */
 type CardSecondaryTypes =

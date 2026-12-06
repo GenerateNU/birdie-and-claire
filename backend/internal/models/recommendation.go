@@ -4,11 +4,15 @@ import (
 	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 )
 
 type RecommendationRequest struct {
 	Occasion string                 `json:"occasion" required:"true" minLength:"1" maxLength:"250" doc:"A preset such as \"Workday\" or the shopper's own words"`
 	Details  []RecommendationDetail `json:"details" required:"false" doc:"The shopper's other answers, each key at most once"`
+	// 6 is the most pieces that can share an outfit: a jacket, a top, a bottom or a one-piece worn over the top, a shoe
+	// and two accessories
+	IncludeProductIDs []uuid.UUID `json:"include_product_ids" required:"false" nullable:"false" maxItems:"6" doc:"Active Birdie & Claire products the shopper picked, each worn in every outfit. At most one jacket, top, bottom, one-piece and shoe, and two accessories. A one-piece can't come with a bottom, and a one-piece with no secondary type can't come with a top that has none. Anything else is a 400"`
 }
 
 type RecommendationDetail struct {
@@ -86,7 +90,7 @@ var DetailPromptLabels = map[RecommendationDetailKey]string{
 
 type RecommendationResponse struct {
 	ExpandedAnswers RecommendationExpandedAnswers `json:"expanded_answers"`
-	Outfits         []RecommendedOutfit           `json:"outfits" nullable:"false" doc:"Up to 3 outfits, best first; fewer only when every slot has fewer matching products"`
+	Outfits         []RecommendedOutfit           `json:"outfits" nullable:"false" doc:"Up to 3 outfits, best first; fewer only when every searched slot has fewer matching products. Included products leave their slots unsearched, so when they fill every slot there is exactly one outfit"`
 }
 
 // OutfitKind says which shape a RecommendedOutfit has.
@@ -97,32 +101,37 @@ const (
 	OutfitOnePiece  OutfitKind = "one_piece"
 )
 
-// RecommendedOutfit takes the same rank from each slot's search, so outfit n holds every slot's nth match. Kind says
-// whether it holds a top and bottom or a one-piece, never both. A slot that found fewer than n products is left out,
-// so one empty slot never holds back the others. The spec describes it as SeparatesOutfit or OnePieceOutfit.
+// RecommendedOutfit takes the same rank from each slot's search, so outfit n holds every slot's nth match, and every
+// included product. Kind says whether it holds a top and bottom or a one-piece. A one-piece outfit has a top only when
+// the shopper included one to wear under it. A slot that found fewer than n products is left out, so one empty slot
+// never holds back the others. The spec describes it as SeparatesOutfit or OnePieceOutfit.
 type RecommendedOutfit struct {
-	Kind      OutfitKind       `json:"kind"`
-	Top       *ProductResponse `json:"top,omitzero"`
-	Bottom    *ProductResponse `json:"bottom,omitzero"`
-	OnePiece  *ProductResponse `json:"one_piece,omitzero"`
-	Accessory *ProductResponse `json:"accessory,omitzero"`
-	Shoe      *ProductResponse `json:"shoe,omitzero"`
+	Kind        OutfitKind        `json:"kind"`
+	Jacket      *ProductResponse  `json:"jacket,omitzero"`
+	Top         *ProductResponse  `json:"top,omitzero"`
+	Bottom      *ProductResponse  `json:"bottom,omitzero"`
+	OnePiece    *ProductResponse  `json:"one_piece,omitzero"`
+	Accessories []ProductResponse `json:"accessories"`
+	Shoe        *ProductResponse  `json:"shoe,omitzero"`
 }
 
 // SeparatesOutfit and OnePieceOutfit exist only to describe RecommendedOutfit's two shapes in the spec.
 type SeparatesOutfit struct {
-	Kind      OutfitKind       `json:"kind" enum:"separates"`
-	Top       *ProductResponse `json:"top,omitzero" doc:"Missing when no top matched"`
-	Bottom    *ProductResponse `json:"bottom,omitzero" doc:"Missing when no bottom matched"`
-	Accessory *ProductResponse `json:"accessory,omitzero" doc:"Missing when no accessory matched"`
-	Shoe      *ProductResponse `json:"shoe,omitzero" doc:"Missing when no shoe matched"`
+	Kind        OutfitKind        `json:"kind" enum:"separates"`
+	Jacket      *ProductResponse  `json:"jacket,omitzero" doc:"Only an included jacket; the recommender never searches for one"`
+	Top         *ProductResponse  `json:"top,omitzero" doc:"Missing when no top matched"`
+	Bottom      *ProductResponse  `json:"bottom,omitzero" doc:"Missing when no bottom matched"`
+	Accessories []ProductResponse `json:"accessories" nullable:"false" doc:"The included accessories, or else the matched one; empty when none matched"`
+	Shoe        *ProductResponse  `json:"shoe,omitzero" doc:"Missing when no shoe matched"`
 }
 
 type OnePieceOutfit struct {
-	Kind      OutfitKind       `json:"kind" enum:"one_piece"`
-	OnePiece  *ProductResponse `json:"one_piece" doc:"A dress or jumpsuit in place of the top and bottom"`
-	Accessory *ProductResponse `json:"accessory,omitzero" doc:"Missing when no accessory matched"`
-	Shoe      *ProductResponse `json:"shoe,omitzero" doc:"Missing when no shoe matched"`
+	Kind        OutfitKind        `json:"kind" enum:"one_piece"`
+	Jacket      *ProductResponse  `json:"jacket,omitzero" doc:"Only an included jacket; the recommender never searches for one"`
+	Top         *ProductResponse  `json:"top,omitzero" doc:"Only an included top worn under the one-piece; the recommender never searches for one"`
+	OnePiece    *ProductResponse  `json:"one_piece" doc:"A dress or jumpsuit in place of the top and bottom"`
+	Accessories []ProductResponse `json:"accessories" nullable:"false" doc:"The included accessories, or else the matched one; empty when none matched"`
+	Shoe        *ProductResponse  `json:"shoe,omitzero" doc:"Missing when no shoe matched"`
 }
 
 // Schema makes kind a discriminator, so a generated client can narrow an outfit to one shape.

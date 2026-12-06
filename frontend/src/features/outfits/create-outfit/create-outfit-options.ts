@@ -89,7 +89,9 @@ export const vibeCards = [
   { vibe: RecommendationVibe.CASUAL, label: "Casual", src: casualPhoto },
 ];
 
-export const specificsOptions = [
+export type SpecificsAnswer = "yes" | "no";
+
+export const specificsOptions: { label: string; subtitle: string; value: SpecificsAnswer }[] = [
   { label: "Yes", subtitle: "Bring me to the Birdie & Claire catalog", value: "yes" },
   { label: "No", subtitle: "Continue to styling", value: "no" },
 ];

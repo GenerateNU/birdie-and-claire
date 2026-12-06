@@ -419,3 +419,25 @@ func TestSecondaryTypeEnumMatchesTheSlotLists(t *testing.T) {
 		t.Fatalf("enum = %v with null %v, want the slot lists %v and null", enum, hasNull, lists)
 	}
 }
+
+func TestFindActiveBirdieAndClaireProductsKeepsActiveStoreProductsInRequestOrder(t *testing.T) {
+	db := openTestDB(t)
+	first, _ := insertCartProduct(t, db, models.SourceBirdieAndClaire, true)
+	second, _ := insertCartProduct(t, db, models.SourceBirdieAndClaire, true)
+	inactive, _ := insertCartProduct(t, db, models.SourceBirdieAndClaire, false)
+	basic, _ := insertCartProduct(t, db, models.SourceBasic, true)
+
+	got, err := repository.NewProductRepository(db).FindActiveBirdieAndClaireProducts(context.Background(),
+		[]uuid.UUID{second, inactive, basic, uuid.New(), first})
+	if err != nil {
+		t.Fatalf("FindActiveBirdieAndClaireProducts: %v", err)
+	}
+
+	gotIDs := make([]uuid.UUID, 0, len(got))
+	for _, product := range got {
+		gotIDs = append(gotIDs, product.ID)
+	}
+	if !slices.Equal(gotIDs, []uuid.UUID{second, first}) {
+		t.Errorf("found %v, want the two active store products in request order %v", gotIDs, []uuid.UUID{second, first})
+	}
+}

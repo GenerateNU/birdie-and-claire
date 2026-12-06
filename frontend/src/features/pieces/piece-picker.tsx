@@ -179,6 +179,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
             }
             disabled={saving}
             atLimit={atLimit}
+            markOwned={false}
           />
         </Box>
       </TabBar>
@@ -263,9 +264,21 @@ type CatalogProps = {
   disabled: boolean;
   // Only blocks new pieces: a selected card can still be unselected, and an owned one reselected.
   atLimit: boolean;
+  // Labels the shopper's own pieces "Owned". Add Items leaves it off, since owned pieces start selected there.
+  markOwned: boolean;
 };
 
-function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: CatalogProps) {
+/** One catalog tab's pieces as selectable cards, narrowed by search. Add Items and the occasion
+ * flow's Style Birdie & Claire Items picker both use it. */
+export function Catalog({
+  filter,
+  search,
+  isSelected,
+  onToggle,
+  disabled,
+  atLimit,
+  markOwned,
+}: CatalogProps) {
   const {
     data,
     isPending,
@@ -314,6 +327,7 @@ function Catalog({ filter, search, isSelected, onToggle, disabled, atLimit }: Ca
       <li key={product.id}>
         <ItemCard
           name={product.title}
+          detail={markOwned && product.owned ? "Owned" : undefined}
           src={product.image_url}
           selection={{
             selected: pressed,

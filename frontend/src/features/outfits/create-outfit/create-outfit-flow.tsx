@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import {
   RecommendationSetting,
+  type BirdieAndClaireProductResponse,
   type RecommendationResponse,
   type RecommendationCondition,
   type RecommendationVibe,
@@ -30,9 +31,11 @@ import {
   weatherConditions,
   weatherTiles,
   weatherTilesForSetting,
+  type SpecificsAnswer,
   type Step,
   type WeatherTile,
 } from "@/features/outfits/create-outfit/create-outfit-options";
+import { IncludedProductsPicker } from "@/features/outfits/create-outfit/included-products-picker";
 import { Intro } from "@/features/outfits/create-outfit/intro";
 import { QuestionsIntro } from "@/features/outfits/create-outfit/questions-intro";
 import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
@@ -55,6 +58,9 @@ export function CreateOutfitFlow() {
   // A detail's value is one string, so the chips go out as one comma-separated conditions detail.
   const [conditions, setConditions] = useState<RecommendationCondition[]>([]);
   const [vibe, setVibe] = useState<RecommendationVibe | null>(null);
+  const [specificsAnswer, setSpecificsAnswer] = useState<SpecificsAnswer | null>(null);
+  const [includedProducts, setIncludedProducts] = useState<BirdieAndClaireProductResponse[]>([]);
+  const [pickingProducts, setPickingProducts] = useState(false);
   const [custom, setCustom] = useState("");
   const [outfits, setOutfits] = useState<RecommendationResponse["outfits"]>([]);
 
@@ -123,6 +129,23 @@ export function CreateOutfitFlow() {
     }
 
     setStep(next);
+  }
+
+  function continueFromSpecifics() {
+    if (specificsAnswer === "yes") {
+      setPickingProducts(true);
+
+      return;
+    }
+
+    setIncludedProducts([]);
+    advanceTo("custom");
+  }
+
+  function styleIncludedProducts(products: BirdieAndClaireProductResponse[]) {
+    setIncludedProducts(products);
+    setPickingProducts(false);
+    advanceTo("custom");
   }
 
   function showResults(found: RecommendationResponse["outfits"]) {
@@ -245,17 +268,34 @@ export function CreateOutfitFlow() {
         step="specifics"
         title="Are there any specific Birdie & Claire items you would like to include?"
         description={null}
-        next={null}
+        // Arrow keys select a radio, so the answer waits for Next rather than acting on select.
+        next={{ onClick: continueFromSpecifics, disabled: specificsAnswer === null }}
         onBack={() => goBackTo("vibe")}
       >
         <Box className="mx-auto max-w-content-sm">
-          {/* Yes and No both continue, and the answer isn't sent, until the catalog screen exists. */}
           <ChoiceGroup
             options={specificsOptions}
-            value={null}
-            onValueChange={() => advanceTo("custom")}
+            value={specificsAnswer}
+            onValueChange={setSpecificsAnswer}
           />
         </Box>
+        <Modal
+          open={pickingProducts}
+          onClose={() => setPickingProducts(false)}
+          title="Style Birdie & Claire Items"
+          actions={[]}
+          dismissible
+          size="lg"
+        >
+          {/* The modal keeps its content mounted while it fades out, and reopening then would keep
+              the dismissed picks. Mounting only while open starts each opening from includedProducts. */}
+          {pickingProducts && (
+            <IncludedProductsPicker
+              initialProducts={includedProducts}
+              onStyle={styleIncludedProducts}
+            />
+          )}
+        </Modal>
       </StepScreen>
     );
   }
@@ -293,6 +333,7 @@ export function CreateOutfitFlow() {
         setting={answeredSetting}
         conditions={answeredConditions}
         vibe={vibe}
+        includedProducts={includedProducts}
         custom={custom.trim()}
         onEdit={editFromReview}
         onResults={showResults}
@@ -308,6 +349,7 @@ export function CreateOutfitFlow() {
         weatherLabel={weatherTiles.find((tile) => tile.value === weatherTile)?.label ?? null}
         weatherSummary={weatherSummary}
         vibe={vibe}
+        includedProducts={includedProducts}
         custom={custom.trim()}
         outfits={outfits}
         onEdit={editFromReview}
