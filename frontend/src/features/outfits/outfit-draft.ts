@@ -1,6 +1,6 @@
 import { useReducer } from "react";
 
-import { OVERLAY_DRESS_TYPES, type Product } from "@/features/outfits/outfit-items";
+import { clashes, type Product } from "@/features/outfits/outfit-items";
 
 /**
  * A product in the draft. `original` is the product that first held its spot, when the editor
@@ -31,28 +31,6 @@ export function initialDraft(baseline: Product[]): DraftState {
 
 function edit(state: DraftState, items: DraftItem[]): DraftState {
   return { ...state, items, past: [...state.past, state.items], future: [] };
-}
-
-// Adding or swapping in either side of a clash clears the other.
-function clashes(added: Product, existing: Product) {
-  if (added.slot === "one_piece") {
-    return clashesWithOnePiece(added, existing);
-  }
-
-  return existing.slot === "one_piece" && clashesWithOnePiece(existing, added);
-}
-
-// A one-piece clears bottoms and one-pieces, and a regular dress (null) also clears plain tops.
-function clashesWithOnePiece(onePiece: Product, other: Product) {
-  if (other.slot === "bottom" || other.slot === "one_piece") {
-    return true;
-  }
-
-  return (
-    other.slot === "top" &&
-    other.secondary_type === null &&
-    !OVERLAY_DRESS_TYPES.has(onePiece.secondary_type)
-  );
 }
 
 export function draftReducer(state: DraftState, action: DraftAction): DraftState {

@@ -20,6 +20,7 @@ export async function recommendOutfits(
   setting: RecommendationSetting | null,
   conditions: string | null,
   vibe: RecommendationVibe | null,
+  includeProductIds: string[],
   custom: string,
   signal: AbortSignal,
 ): Promise<RecommendationResponse["outfits"]> {
@@ -47,7 +48,7 @@ export async function recommendOutfits(
   }
 
   const { data: recommendation } = await recommendProducts({
-    body: { occasion, details },
+    body: { occasion, details, include_product_ids: includeProductIds },
     signal,
     throwOnError: true,
   });
