@@ -2,11 +2,7 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import type { Icon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
-import {
-  buttonVariantClasses,
-  type ButtonSize,
-  type ButtonVariant,
-} from "@/design-system/components/buttons/variant";
+import { buttonVariantClasses, type ButtonSize } from "@/design-system/components/buttons/variant";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 const iconButtonBaseClasses = "inline-flex items-center justify-center rounded-none focus-ring";
@@ -19,6 +15,15 @@ const iconButtonSizeClasses = {
 
 const iconButtonIconSize = { md: 20, sm: 16 } as const;
 
+// Figma draws a removable item card's trash as a bare red icon, not Button's filled red block.
+const iconButtonVariantClasses = {
+  primary: buttonVariantClasses.primary,
+  secondary: buttonVariantClasses.secondary,
+  ghost: buttonVariantClasses.ghost,
+  "ghost-destructive":
+    "text-error hover:bg-error-subtle active:bg-error-subtle data-[disabled]:bg-transparent data-[disabled]:text-disabled",
+} as const;
+
 // The rest of the props reach the button, so a Base UI part can render this as its trigger.
 type IconButtonProps = Omit<
   ComponentProps<typeof BaseButton>,
@@ -27,7 +32,7 @@ type IconButtonProps = Omit<
   icon: Icon;
   /** The button's accessible name, since it shows no text. */
   label: string;
-  variant?: Exclude<ButtonVariant, "destructive">;
+  variant?: keyof typeof iconButtonVariantClasses;
   size?: ButtonSize;
   className?: string;
 };
@@ -40,7 +45,7 @@ export function IconButton({
   className,
   ...buttonProps
 }: IconButtonProps) {
-  const buttonClasses = `${iconButtonBaseClasses} ${buttonVariantClasses[variant]} ${iconButtonSizeClasses[size]}`;
+  const buttonClasses = `${iconButtonBaseClasses} ${iconButtonVariantClasses[variant]} ${iconButtonSizeClasses[size]}`;
 
   return (
     <BaseButton
