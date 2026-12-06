@@ -10,7 +10,6 @@ import type { CurrentUserResponse, StylePreferences } from "@/api/generated/type
 import {
   Box,
   CardImage,
-  Checkbox,
   ErrorState,
   ImageOptionCard,
   Modal,
@@ -19,8 +18,9 @@ import {
 } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
 import {
-  includeOnePiecesLabel,
+  draftFromPreferences,
   preferenceFields,
+  preferencesFromDraft,
   questions,
   samePreferences,
   togglePreference,
@@ -84,7 +84,8 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
   const queryClient = useQueryClient();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(saved);
+  const savedPicks = draftFromPreferences(saved);
+  const [draft, setDraft] = useState(savedPicks);
 
   const saveMutation = useMutation({
     ...replaceCurrentUserStylePreferencesMutation(),
@@ -99,7 +100,7 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
   const saving = saveMutation.isPending;
 
   function startEditing() {
-    setDraft(saved);
+    setDraft(savedPicks);
     setEditing(true);
   }
 
@@ -120,11 +121,11 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
       >
         <Box className="flex flex-col gap-md">
           {preferenceFields
-            .filter((field) => saved[field].length > 0)
+            .filter((field) => savedPicks[field].length > 0)
             .map((field) => (
               <Box key={field} className="flex flex-wrap gap-sm">
                 {questions[field].options
-                  .filter((option) => saved[field].some((picked) => picked === option.value))
+                  .filter((option) => savedPicks[field].some((picked) => picked === option.value))
                   .map((option) => (
                     <Box key={option.value} className="flex w-card-xxs flex-col gap-xs">
                       <Box className="h-card-xxs bg-surface">
@@ -158,8 +159,8 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
         {
           label: "Done",
           variant: "primary",
-          onClick: () => saveMutation.mutate({ body: draft }),
-          disabled: samePreferences(draft, saved),
+          onClick: () => saveMutation.mutate({ body: preferencesFromDraft(draft) }),
+          disabled: samePreferences(preferencesFromDraft(draft), saved),
           loading: saving,
         },
       ]}
@@ -185,14 +186,6 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
             ))}
           </Box>
         ))}
-        <Checkbox
-          label={includeOnePiecesLabel}
-          checked={draft.include_one_pieces}
-          onCheckedChange={(checked) =>
-            setDraft((current) => ({ ...current, include_one_pieces: checked }))
-          }
-          disabled={saving}
-        />
       </Box>
     </Modal>
   );
