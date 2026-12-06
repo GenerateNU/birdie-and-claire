@@ -8,7 +8,6 @@ type Repository struct {
 	User           UserRepository
 	Outfit         OutfitRepository
 	Collection     CollectionRepository
-	OutfitReaction OutfitReactionRepository
 	Product        ProductRepository
 	ProductImage   ProductImageRepository
 	ProductVariant ProductVariantRepository
@@ -20,7 +19,6 @@ func New(database *sql.DB) *Repository {
 		User:           NewUserRepository(database),
 		Outfit:         NewOutfitRepository(database),
 		Collection:     NewCollectionRepository(database),
-		OutfitReaction: NewOutfitReactionRepository(database),
 		Product:        NewProductRepository(database),
 		ProductImage:   NewProductImageRepository(database),
 		ProductVariant: NewProductVariantRepository(database),
