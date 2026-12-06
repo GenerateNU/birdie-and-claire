@@ -116,7 +116,7 @@ func listAccounts(ctx context.Context, db *sql.DB, email string) ([]account, err
 
 // deleteAccounts removes exactly the accounts the operator confirmed, by id, so a sign-up that
 // appeared after the listing is never touched. It removes outfits by hand because outfits.user_id
-// has no ON DELETE. Deleting the users row cascades to collections, reactions, and owned products.
+// has no ON DELETE. Deleting the users row cascades to collections and owned products.
 // Nothing links users to auth.users, so that goes last, and it must remove every confirmed
 // account or the whole transaction rolls back.
 func deleteAccounts(ctx context.Context, tx *sql.Tx, ids []string) error {

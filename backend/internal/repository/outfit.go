@@ -201,7 +201,7 @@ func (r *outfitRepository) Update(ctx context.Context, id uuid.UUID, params mode
 }
 
 // Delete returns ErrNotFound for an outfit userID does not own. The outfit's
-// products and reactions go with it through ON DELETE CASCADE.
+// products go with it through ON DELETE CASCADE.
 func (r *outfitRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
 	var deleted uuid.UUID
 	err := r.db.QueryRowContext(ctx, `
