@@ -15,7 +15,7 @@ export const FIRST_NAME_ERROR = "Enter your first name.";
  * Where the signed-in user is in sign-up: no row in our users table yet, an account that
  * hasn't finished the onboarding preference steps, or done.
  */
-export type AccountStatus = "none" | "needs-preferences" | "onboarded";
+type AccountStatus = "none" | "needs-preferences" | "onboarded";
 
 /** The signed-in user. The account status check and every page that shows the user read this one
  * cache entry, so a page load asks the API once. */

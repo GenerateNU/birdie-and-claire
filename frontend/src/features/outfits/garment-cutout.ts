@@ -6,7 +6,7 @@ export type GarmentBox = {
   bottom: number;
 };
 
-export type GarmentCutout = {
+type GarmentCutout = {
   /** PNG data URL, so there's no object URL to revoke. */
   url: string;
   garment: GarmentBox;

@@ -27,7 +27,7 @@ export type CanvasSpot = {
   layer: number;
 };
 
-export type ProductSlot = ProductResponse["slot"];
+type ProductSlot = ProductResponse["slot"];
 
 type SecondaryType = NonNullable<ProductResponse["secondary_type"]>;
 
@@ -203,7 +203,8 @@ export function cardFilter(card: OutfitCard): CardFilter {
 }
 
 // Measured from silhouette.png as drawn on the canvas: centered on x 466, head y 46-150 and about
-// 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743.const TOP: CanvasSpot = {
+// 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743.
+const TOP: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 196,

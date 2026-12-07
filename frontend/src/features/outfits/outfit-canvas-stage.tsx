@@ -35,7 +35,7 @@ export type CanvasVariant = "panel" | "card";
  * crops its sides. The `card` entry's `canvasSize` is the only CSS that reads it. cardCropRange
  * assumes it is at most 1: above that the top and bottom are cut too, and it measures only the sides.
  */
-export const CARD_CANVAS_HEIGHT = 1;
+const CARD_CANVAS_HEIGHT = 1;
 
 /** The x range of the canvas, in canvas pixels, that shows inside a card. `card` is in any one unit. */
 export function cardCropRange(card: { width: number; height: number }) {

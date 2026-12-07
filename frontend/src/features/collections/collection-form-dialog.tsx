@@ -18,7 +18,7 @@ const collectionSchema = z.object({
   description: z.string().trim().pipe(zCreateCollectionInputBody.shape.description.unwrap()),
 });
 
-export type CollectionFormValues = z.infer<typeof collectionSchema>;
+type CollectionFormValues = z.infer<typeof collectionSchema>;
 
 // Typed limits, so the field stops at what the API accepts rather than failing on submit.
 const NAME_MAX_LENGTH = zCreateCollectionInputBody.shape.name.maxLength ?? undefined;
