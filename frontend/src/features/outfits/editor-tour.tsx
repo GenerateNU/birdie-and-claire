@@ -1,88 +1,111 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowUUpLeftIcon, PauseIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
-import { useReducedMotion } from "motion/react";
+import {
+  ArrowUUpLeftIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  PauseIcon,
+  PlayIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { Box, Button, IconButton, Scrim } from "@/design-system";
-import { EditorTourDemo, type TourDemo } from "@/features/outfits/editor-tour-demo";
+import { EditorTourDemo, type TourClick, type TourDemo } from "@/features/outfits/editor-tour-demo";
 
 const CHAPTERS = ["Add", "Swap", "Hide", "Remove"] as const;
 
 type Chapter = (typeof CHAPTERS)[number];
 
-type TourStep = { chapter: Chapter; caption: string; demo: TourDemo };
+type TourStep = { chapter: Chapter; caption: string; demo: TourDemo; click: TourClick };
 
 // From Figma's Help tour frames. Each step shows where the last step's action left the editor, and
-// its caption names the next action.
+// its caption names the next action, which the cursor clicks.
 const TOUR_STEPS: TourStep[] = [
   {
     chapter: "Add",
     caption: "Pick a slot to start. Here, top.",
     demo: { top: "none", bottom: "none", picker: null },
+    click: { label: "Add Top" },
   },
   {
     chapter: "Add",
     caption: "Click a piece to put it on.",
-    demo: { top: "none", bottom: "none", picker: { card: "top", onTop: false } },
+    demo: { top: "none", bottom: "none", picker: { card: "top", onSpot: false } },
+    click: { piece: "top" },
   },
   {
     chapter: "Add",
     caption: "Go back to outfit to see all your slots.",
-    demo: { top: "original", bottom: "none", picker: { card: "top", onTop: true } },
+    demo: { top: "original", bottom: "none", picker: { card: "top", onSpot: true } },
+    click: { label: "Outfit" },
   },
   {
     chapter: "Add",
     caption: "Add bottoms the same way.",
     demo: { top: "original", bottom: "none", picker: null },
+    click: { label: "Add Bottoms" },
   },
   {
     chapter: "Add",
     caption: "Click a pair to put them on.",
-    demo: { top: "original", bottom: "none", picker: { card: "bottom", onTop: false } },
+    demo: { top: "original", bottom: "none", picker: { card: "bottom", onSpot: false } },
+    click: { piece: "bottom" },
   },
   {
     chapter: "Add",
     caption: "Back to outfit.",
-    demo: { top: "original", bottom: "shown", picker: null },
+    demo: { top: "original", bottom: "shown", picker: { card: "bottom", onSpot: true } },
+    click: { label: "Outfit" },
   },
   {
     chapter: "Swap",
     caption: "Swap opens the picker to try a different piece.",
     demo: { top: "original", bottom: "shown", picker: null },
+    click: { label: "Swap Top" },
   },
   {
     chapter: "Swap",
     caption: "Pick another piece and it replaces the old one.",
-    demo: { top: "original", bottom: "shown", picker: { card: "top", onTop: true } },
+    demo: { top: "original", bottom: "shown", picker: { card: "top", onSpot: true } },
+    click: { piece: "otherTop" },
   },
   {
     chapter: "Swap",
     caption: "Back to outfit.",
-    demo: { top: "swapped", bottom: "shown", picker: null },
+    demo: { top: "swapped", bottom: "shown", picker: { card: "top", onSpot: true } },
+    click: { label: "Outfit" },
   },
   {
     chapter: "Hide",
     caption: "Hide a piece to see the outfit without it.",
     demo: { top: "swapped", bottom: "shown", picker: null },
+    click: { label: "Hide Bottoms" },
   },
   {
     chapter: "Hide",
     caption: "Show brings it right back.",
     demo: { top: "swapped", bottom: "hidden", picker: null },
+    click: { label: "Show Bottoms" },
   },
   {
     chapter: "Remove",
     caption: "Open a slot again to change what's in it.",
     demo: { top: "swapped", bottom: "shown", picker: null },
+    click: { label: "Swap Top" },
   },
   {
     chapter: "Remove",
     caption: "Click a checked piece to take it off.",
-    demo: { top: "swapped", bottom: "shown", picker: { card: "top", onTop: true } },
+    demo: { top: "swapped", bottom: "shown", picker: { card: "top", onSpot: true } },
+    click: { piece: "otherTop" },
   },
 ];
 
 const STEP_MS = 3000;
+
+// How long before a step ends the cursor clicks, so the click lands just before the demo changes.
+const CLICK_LEAD_MS = 600;
 
 // Figma's Help tour frame, and the margin kept around it on a window too small for it.
 const TOUR_SIZE = { width: 1017, height: 766 };
@@ -152,18 +175,32 @@ function TourPopup({ onClose }: { onClose: () => void }) {
   const reducedMotion = useReducedMotion();
   const [stepIndex, setStepIndex] = useState(0);
   const [paused, setPaused] = useState(reducedMotion === true);
+  const [clickedStep, setClickedStep] = useState<number | null>(null);
   const step = TOUR_STEPS[stepIndex];
+  const lastStep = TOUR_STEPS.length - 1;
 
-  // Plays through to the last step and holds there.
+  // Plays through to the last step, clicks there once, and holds.
   useEffect(() => {
-    if (paused || stepIndex === TOUR_STEPS.length - 1) {
+    if (paused) {
       return;
     }
 
-    const timer = setTimeout(() => setStepIndex(stepIndex + 1), STEP_MS);
+    const clickTimer = setTimeout(() => setClickedStep(stepIndex), STEP_MS - CLICK_LEAD_MS);
 
-    return () => clearTimeout(timer);
-  }, [paused, stepIndex]);
+    const nextTimer =
+      stepIndex === lastStep ? undefined : setTimeout(() => setStepIndex(stepIndex + 1), STEP_MS);
+
+    return () => {
+      clearTimeout(clickTimer);
+      clearTimeout(nextTimer);
+    };
+  }, [paused, stepIndex, lastStep]);
+
+  // A step the user picks holds still, so they can read it.
+  function stepTo(index: number) {
+    setPaused(true);
+    setStepIndex(index);
+  }
 
   return (
     <Dialog.Popup
@@ -182,8 +219,26 @@ function TourPopup({ onClose }: { onClose: () => void }) {
           </Box>
           <IconButton icon={XIcon} label="Close" variant="ghost" size="sm" onClick={onClose} />
         </Box>
-        <EditorTourDemo demo={step.demo} />
-        <Box className="text-label-m uppercase">{step.caption}</Box>
+        <EditorTourDemo
+          demo={step.demo}
+          click={step.click}
+          clicking={clickedStep === stepIndex && reducedMotion !== true}
+        />
+        {/* One grid cell, so the old caption fades out over the new one instead of beside it. */}
+        <Box className="grid">
+          <AnimatePresence initial={false}>
+            <motion.p
+              key={stepIndex}
+              className="col-start-1 row-start-1 text-label-m uppercase"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion === true ? 0 : 0.3 }}
+            >
+              {step.caption}
+            </motion.p>
+          </AnimatePresence>
+        </Box>
         <Box className="flex items-end justify-between">
           <Box className="flex gap-help-tour-tight">
             {CHAPTERS.map((chapter) => (
@@ -208,8 +263,26 @@ function TourPopup({ onClose }: { onClose: () => void }) {
             />
           </Box>
           <Box className="flex flex-col items-end gap-sm">
-            <Box className="text-label-m text-secondary">
-              {stepIndex + 1} / {TOUR_STEPS.length}
+            <Box className="flex items-center gap-xs">
+              <IconButton
+                icon={CaretLeftIcon}
+                label="Previous step"
+                variant="ghost"
+                size="sm"
+                disabled={stepIndex === 0}
+                onClick={() => stepTo(stepIndex - 1)}
+              />
+              <Box className="text-label-m text-secondary">
+                {stepIndex + 1} / {TOUR_STEPS.length}
+              </Box>
+              <IconButton
+                icon={CaretRightIcon}
+                label="Next step"
+                variant="ghost"
+                size="sm"
+                disabled={stepIndex === lastStep}
+                onClick={() => stepTo(stepIndex + 1)}
+              />
             </Box>
             <Button label="Got it" onClick={onClose} />
           </Box>
