@@ -62,3 +62,9 @@ export function repeatedSearchParam<Item extends z.ZodType>(item: Item) {
       })
   );
 }
+
+/**
+ * A repeated search param of UUIDs, lowercased so they compare equal to the IDs the API returns. A
+ * hand-typed uppercase ID would otherwise filter the list but leave its menu row unchecked.
+ */
+export const uuidsSearchParam = repeatedSearchParam(z.uuid().transform((id) => id.toLowerCase()));
