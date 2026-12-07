@@ -37,13 +37,13 @@ export function OutfitSlot(props: OutfitSlotProps) {
     const emptyHeight = props.fillCell ? "h-outfit-slot-empty lg:h-0" : "h-outfit-slot-empty";
 
     return (
-      <Box className="flex h-full w-outfit-slot flex-col gap-xs border bg-card p-xs text-primary">
+      <Box className="flex h-full w-outfit-slot max-w-full flex-col gap-xs border bg-card p-xs text-primary">
         <Box className="shrink-0 truncate text-label-l-strong">{props.title}</Box>
         <BaseButton
           type="button"
           aria-label={`Add ${props.title}`}
           onClick={props.onAdd}
-          className={`flex ${emptyHeight} min-h-outfit-slot-photo w-full flex-auto items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring`}
+          className={`flex ${emptyHeight} min-h-outfit-slot-photo w-full flex-auto items-center justify-center border border-dashed border-primary bg-surface hover:bg-hover focus-ring motion-safe:transition-colors`}
         >
           <PlusIcon size={28} aria-hidden="true" />
         </BaseButton>
@@ -56,12 +56,15 @@ export function OutfitSlot(props: OutfitSlotProps) {
   const onSelectedChange = selection?.onSelectedChange;
   const photoHeight = fillCell ? "h-outfit-slot-photo lg:h-0" : "h-outfit-slot-photo";
   const hidden = visibility?.hidden ?? false;
-  const outline = selected ? "border-thick border-primary" : "border";
+  // A ring tops the border up when selected, so the slot's content doesn't shift by a pixel.
+  const outline = selected ? "border-primary ring-thick ring-inset ring-current" : "";
 
   return (
-    <Box className={`flex h-full w-outfit-slot flex-col gap-xs bg-card p-xs ${outline}`}>
+    <Box
+      className={`flex h-full w-outfit-slot max-w-full flex-col gap-xs border bg-card p-xs text-primary motion-safe:transition-[border-color,box-shadow] ${outline}`}
+    >
       <Box
-        className={`shrink-0 truncate text-label-l-strong ${hidden ? "text-secondary" : "text-primary"}`}
+        className={`shrink-0 truncate text-label-l-strong motion-safe:transition-colors ${hidden ? "text-secondary" : "text-primary"}`}
       >
         {title}
       </Box>
@@ -69,7 +72,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
         <CardImage
           src={piece.src}
           fit="contain"
-          className={`size-full ${hidden ? "opacity-hidden-piece" : ""}`}
+          className={`size-full ${hidden ? "!opacity-hidden-piece" : ""}`}
         />
         {piece.bcStamp && (
           <img

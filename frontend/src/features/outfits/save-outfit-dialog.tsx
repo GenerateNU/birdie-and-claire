@@ -94,6 +94,7 @@ export function SaveOutfitDialog({
           onClick: () => void form.handleSubmit(),
           disabled: requireChanges && nothingChanged,
           loading: saving,
+          loadingLabel: "Saving…",
         },
       ]}
       dismissible
@@ -106,7 +107,6 @@ export function SaveOutfitDialog({
               label="Outfit name"
               helper={`Up to ${nameSchema.maxLength} characters`}
               maxLength={nameSchema.maxLength ?? undefined}
-              required
               // Also stops Enter from submitting a second save.
               disabled={saving}
               value={field.state.value}

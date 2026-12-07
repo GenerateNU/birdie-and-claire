@@ -4,8 +4,8 @@ import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 type ScreenTransitionProps = {
-  /** Which screen this is. A new key fades the new screen in, scrolls to the top, and moves focus
-   * to its heading, since the button that had focus left with the old screen. */
+  /** Which screen this is. A new key fades the new screen in, scrolls to the top, and, when the
+   * focused control left with the old screen, moves focus to the new screen's heading. */
   screenKey: string;
   /** Layout for the wrapper, such as `flex flex-1 flex-col` inside a flex column. */
   className?: string;
@@ -24,6 +24,11 @@ export function ScreenTransition({ screenKey, className, children }: ScreenTrans
 
     shownKey.current = screenKey;
     window.scrollTo({ top: 0 });
+
+    // Focus stays put when it is still on something, like a canvas garment that opened a panel.
+    if (document.activeElement !== null && document.activeElement !== document.body) {
+      return;
+    }
 
     const heading = screenRef.current?.querySelector<HTMLElement>("h1, h2");
 

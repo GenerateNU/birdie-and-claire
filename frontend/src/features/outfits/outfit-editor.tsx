@@ -1,8 +1,17 @@
 import { QuestionIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
-import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
+import {
+  Box,
+  Button,
+  Modal,
+  PageHeader,
+  ScreenTransition,
+  Skeleton,
+  Text,
+  useToast,
+} from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
@@ -59,11 +68,47 @@ export function OutfitEditor({
   const draft = useOutfitDraft({ products: initialProducts });
   const selection = useEditorSelection(draft.items, draft.shownItems);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  // Save in the leave dialog opens the save dialog once the leave dialog has faded out, so the two
+  // scrims don't stack.
+  const [saveAfterLeaveDialog, setSaveAfterLeaveDialog] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
   const savedRef = useRef(false);
   const tour = useEditorTour();
 
   const canvasHint = useCanvasHint(draft.shownItems.length > 0);
+  const { canUndo, canRedo, undo, redo } = draft;
+
+  // Cmd or Ctrl Z undoes and Shift redoes, as in other editors. Typing in a field keeps the
+  // field's own undo.
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") {
+        return;
+      }
+
+      if (event.target instanceof HTMLElement && event.target.closest("input, textarea")) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (event.shiftKey) {
+        if (canRedo) {
+          redo();
+        }
+
+        return;
+      }
+
+      if (canUndo) {
+        undo();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [canRedo, canUndo, redo, undo]);
   const shownOriginIds = new Set(draft.shownItems.map((item) => item.original.id));
 
   function save(values: SaveOutfitValues) {
@@ -85,7 +130,7 @@ export function OutfitEditor({
         // and a navigation held during the save is answered with stay before the move below.
         leave.allowLeaving();
         leave.stay();
-        toast.show({ message: "Outfit Saved!" });
+        toast.show({ message: "Outfit Saved!", variant: "success" });
         void navigate({ to: "/outfits/$outfitId", params: { outfitId }, replace: true });
       },
     );
@@ -143,13 +188,13 @@ export function OutfitEditor({
 
   // Disabled while saving, so a navigation held mid-save can't leave or open a second save.
   const leaveDialogActions: ComponentProps<typeof Modal>["actions"] = [
-    { label: "Exit", variant: "ghost", onClick: leave.exit, disabled: saving },
+    { label: "Discard edits", variant: "ghost", onClick: leave.exit, disabled: saving },
     {
       label: "Save",
       variant: "primary",
       onClick: () => {
         leave.stay();
-        setSaveDialogOpen(true);
+        setSaveAfterLeaveDialog(true);
       },
       disabled: saving || draft.items.length === 0,
     },
@@ -163,8 +208,12 @@ export function OutfitEditor({
     >
       {/* Side by side from lg up. Narrower than that, the panel would squeeze the canvas to
           nothing, so the panels stack. */}
-      {/* Inert while saving: edits made after the body is sent would be lost when it resets. */}
-      <main inert={saving} className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      {/* Inert while saving: edits made after the body is sent would be lost when it resets. It dims
+          too, so the canvas doesn't look like it stopped responding. */}
+      <main
+        inert={saving}
+        className={`flex min-h-0 flex-1 flex-col motion-safe:transition-opacity lg:flex-row ${saving ? "opacity-disabled" : ""}`}
+      >
         <Box className="min-h-0 min-w-0 flex-1">
           <OutfitCanvas
             products={draft.shownItems.map((item) => item.product)}
@@ -189,9 +238,9 @@ export function OutfitEditor({
             {canvasHint.visible && (
               <Text
                 variant="caption"
-                className="pointer-events-none absolute bottom-lg left-1/2 z-10 -translate-x-1/2 text-secondary"
+                className="pointer-events-none absolute bottom-lg left-1/2 z-10 -translate-x-1/2 animate-fade-in text-secondary"
               >
-                Click a piece to swap or remove it
+                Select a piece to swap or remove it
               </Text>
             )}
             <Box className="absolute right-md top-md z-10">
@@ -204,16 +253,22 @@ export function OutfitEditor({
             </Box>
           </OutfitCanvas>
         </Box>
-        <Box className="h-2/5 overflow-y-auto border-t px-xl py-lg lg:h-auto lg:w-editor-panel lg:shrink-0 lg:border-l lg:border-t-0">
-          <EditorPanel
-            draft={draft}
-            selection={selection}
-            onSelectPiece={selectPiece}
-            onHighlightPiece={highlightPiece}
-            suggestionsOutfitId={suggestionsOutfitId}
-            onPick={pick}
-            onRemove={unpick}
-          />
+        <Box className="h-1/2 overflow-y-auto border-t px-md py-lg md:px-xl lg:h-auto lg:w-editor-panel lg:shrink-0 lg:border-l lg:border-t-0">
+          {/* The slot cards and the picker crossfade as the panel switches between them. */}
+          <ScreenTransition
+            screenKey={selection.panel === null ? "slots" : "picker"}
+            className="lg:h-full"
+          >
+            <EditorPanel
+              draft={draft}
+              selection={selection}
+              onSelectPiece={selectPiece}
+              onHighlightPiece={highlightPiece}
+              suggestionsOutfitId={suggestionsOutfitId}
+              onPick={pick}
+              onRemove={unpick}
+            />
+          </ScreenTransition>
         </Box>
       </main>
       <SaveOutfitDialog
@@ -230,6 +285,12 @@ export function OutfitEditor({
       <Modal
         open={leave.blocked}
         onClose={leave.stay}
+        onClosed={() => {
+          if (saveAfterLeaveDialog) {
+            setSaveAfterLeaveDialog(false);
+            setSaveDialogOpen(true);
+          }
+        }}
         title="You have unsaved outfit edits"
         message="Save your edits before leaving."
         actions={leaveDialogActions}
@@ -316,10 +377,28 @@ function EditorPanel({
   );
 }
 
+/** The editor's canvas and slot panel as placeholders, in the editor's own layout. */
+export function EditorLoading() {
+  return (
+    <Box
+      role="status"
+      aria-label="Loading the outfit"
+      className="flex min-h-0 flex-1 flex-col lg:flex-row"
+    >
+      <Skeleton className="min-h-0 flex-1" />
+      <Box className="grid h-1/2 grid-cols-1 content-start gap-md border-t px-md py-lg sm:grid-cols-2 md:px-xl lg:h-auto lg:w-editor-panel lg:shrink-0 lg:border-l lg:border-t-0">
+        {[0, 1, 2, 3, 4, 5].map((slot) => (
+          <Skeleton key={slot} className="h-outfit-slot-empty w-outfit-slot max-w-full" />
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
 /** Fills the window, so the panels under the header take the height that's left. */
 export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
   return (
-    <Box className="flex h-screen flex-col">
+    <Box className="flex h-dvh flex-col">
       <PageHeader
         title="Edit Outfit"
         logoTo="/"

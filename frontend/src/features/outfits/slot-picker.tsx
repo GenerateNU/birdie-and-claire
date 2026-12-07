@@ -33,6 +33,7 @@ import {
   matchesSearch,
   SEARCH_MAX_LENGTH,
   similarProductsHeading,
+  isSearchPending,
   useProductSearch,
   useSearchedProductPages,
 } from "@/features/pieces/product-search";
@@ -162,7 +163,7 @@ export function SlotPicker({
           {spot === null ? "Add" : "Edit"} {title}
         </Text>
         <Text variant="caption" className="justify-self-end text-secondary">
-          Click an item to {spot === null ? "add" : "swap"}
+          Select an item to {spot === null ? "add" : "swap"}
         </Text>
       </header>
       <SearchField
@@ -172,6 +173,8 @@ export function SlotPicker({
         onValueChange={setTypedSearch}
         maxLength={SEARCH_MAX_LENGTH}
         leadingIcon={MagnifyingGlassIcon}
+        // The search waits for typing to pause, so the field shows it has heard the keystrokes.
+        busy={isSearchPending(typedSearch, search)}
       />
       <Tabs
         tabs={tabs.map((value) => ({
@@ -193,20 +196,11 @@ export function SlotPicker({
             onPickedChange={changePicked}
           />
         )}
-        {tab === "owned" && (
+        {tab !== "suggested" && (
           <SlotProducts
+            key={tab}
             card={card}
-            list="owned"
-            search={search}
-            currentProductId={currentProductId}
-            takenProductIds={takenProductIds}
-            onPickedChange={changePicked}
-          />
-        )}
-        {tab === "catalog" && (
-          <SlotProducts
-            card={card}
-            list="catalog"
+            list={tab}
             search={search}
             currentProductId={currentProductId}
             takenProductIds={takenProductIds}
@@ -361,6 +355,7 @@ function SlotProducts({
     fetchNextPage,
     hasNextPage,
     isFetching,
+    isFetchingNextPage,
     isFetchNextPageError,
     refetch,
   } = useSearchedProductPages(slotProductsQuery(card, list, search));
@@ -372,7 +367,9 @@ function SlotProducts({
   }
 
   if (data === undefined) {
-    return <ErrorState message={copy.loadError} onRetry={() => void refetch()} />;
+    return (
+      <ErrorState message={copy.loadError} onRetry={() => void refetch()} retrying={isFetching} />
+    );
   }
 
   const loaded = data.pages.flatMap((page) => page.items);
@@ -387,8 +384,12 @@ function SlotProducts({
   const exactMatches = products.filter((product) => !product.similar);
   const similarProducts = products.filter((product) => product.similar);
 
+  // While a new search runs, the last results stay, dimmed, so the picker shows it is working.
   return (
-    <>
+    <Box
+      aria-busy={isPlaceholderData}
+      className={`motion-safe:transition-opacity ${isPlaceholderData ? "opacity-disabled" : ""}`}
+    >
       <ItemGrid
         products={exactMatches}
         similar={{
@@ -404,16 +405,13 @@ function SlotProducts({
         currentProductId={currentProductId}
         emptyTitle={emptyListTitle(copy, plural, loaded.length, search)}
         onLoadMore={hasNextPage ? loadMore : undefined}
+        loadingMore={isFetchingNextPage}
         onPickedChange={onPickedChange}
       />
       {isFetchNextPageError && (
-        <ErrorState
-          message={copy.loadMoreError}
-          onRetry={() => void fetchNextPage()}
-          retryLabel="Retry"
-        />
+        <ErrorState message={copy.loadMoreError} onRetry={() => void fetchNextPage()} />
       )}
-    </>
+    </Box>
   );
 }
 
@@ -426,6 +424,7 @@ type ItemGridProps = {
   emptyTitle: string;
   /** Set while more pages remain; called when the end of the grid scrolls into view. */
   onLoadMore?: () => void;
+  loadingMore?: boolean;
   onPickedChange: (product: Product, picked: boolean) => void;
 };
 
@@ -436,6 +435,7 @@ function ItemGrid({
   currentProductId,
   emptyTitle,
   onLoadMore,
+  loadingMore = false,
   onPickedChange,
 }: ItemGridProps) {
   const similarProducts = similar?.products ?? [];
@@ -447,7 +447,7 @@ function ItemGrid({
 
   function card(product: Product) {
     return (
-      <li key={product.id}>
+      <li key={product.id} className="animate-fade-in">
         <ItemCard
           name={product.title}
           detail={detail}
@@ -474,16 +474,21 @@ function ItemGrid({
         </li>
       )}
       {similarProducts.map((product) => card(product))}
-      {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} />}
+      {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} loading={loadingMore} />}
     </ul>
   );
 }
 
 function ItemsLoading({ label }: { label: string }) {
   return (
+    // As many as fill the panel's first rows, each with the name and detail lines a card has.
     <Box role="status" aria-label={label} className="flex flex-wrap gap-md p-card-hover">
-      {[0, 1, 2, 3].map((item) => (
-        <Skeleton key={item} className="h-item-sm w-item-sm" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
+        <Box key={item} className="flex w-item-sm flex-col gap-xs">
+          <Skeleton className="h-item-sm w-full" />
+          <Skeleton className="h-sm w-3/4" />
+          <Skeleton className="h-sm w-1/2" />
+        </Box>
       ))}
     </Box>
   );

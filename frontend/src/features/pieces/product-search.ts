@@ -23,11 +23,18 @@ function words(text: string): string[] {
     .filter((word) => word !== "");
 }
 
+function searchFor(text: string): string | undefined {
+  return text.length >= SEARCH_MIN_LENGTH && words(text).length > 0 ? text : undefined;
+}
+
 /** The q to send, or undefined until the user pauses on something worth searching. */
 export function useProductSearch(typed: string): string | undefined {
-  const search = useDebouncedValue(typed.trim(), SEARCH_DEBOUNCE_MS);
+  return searchFor(useDebouncedValue(typed.trim(), SEARCH_DEBOUNCE_MS));
+}
 
-  return search.length >= SEARCH_MIN_LENGTH && words(search).length > 0 ? search : undefined;
+/** Whether the typed text will change the search once typing pauses. */
+export function isSearchPending(typed: string, search: string | undefined): boolean {
+  return searchFor(typed.trim()) !== search;
 }
 
 /** Matches the way the API's q does, for a list the client already holds. */

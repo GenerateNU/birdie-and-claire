@@ -40,6 +40,7 @@ import {
 import {
   SEARCH_MAX_LENGTH,
   similarProductsHeading,
+  isSearchPending,
   useProductSearch,
   useSearchedProductPages,
 } from "@/features/pieces/product-search";
@@ -162,6 +163,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
             onValueChange={setTypedSearch}
             maxLength={SEARCH_MAX_LENGTH}
             clipStart
+            busy={isSearchPending(typedSearch, search)}
             className="w-full"
           />
         }
@@ -190,7 +192,11 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
         </Box>
       </TabBar>
       {atLimit && (
-        <Text variant="caption" className="text-center text-secondary">
+        <Text
+          variant="caption"
+          role="status"
+          className="animate-fade-in text-center text-secondary"
+        >
           That's the most you can add at once.
         </Text>
       )}
@@ -225,7 +231,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
       >
         <ul className="grid grid-cols-2 gap-lg">
           {pickedPieces(selection, ownedPieces).map((product) => (
-            <li key={product.id}>
+            <li key={product.id} className="animate-fade-in">
               <ItemCard
                 name={product.title}
                 detail={product.owned ? "Owned" : undefined}
@@ -283,7 +289,12 @@ type CatalogProps = {
 };
 
 const catalogLayouts = {
-  fixed: { grid: "grid grid-cols-4 gap-lg", card: "md", skeleton: "h-item-md w-item-md" },
+  // As many card widths as fit, so an iPad-width modal drops a column instead of overlapping cards.
+  fixed: {
+    grid: "grid grid-cols-[repeat(auto-fill,theme(width.item-md))] justify-between gap-lg",
+    card: "md",
+    skeleton: "h-item-md w-item-md",
+  },
   fitsPhones: {
     grid: "grid grid-cols-2 gap-lg sm:grid-cols-4",
     card: "md-fluid",
@@ -312,6 +323,7 @@ export function Catalog({
     fetchNextPage,
     hasNextPage,
     isFetching,
+    isFetchingNextPage,
     isFetchNextPageError,
     refetch,
   } = useSearchedProductPages({ ...filter, q: search, limit: pageSize });
@@ -323,7 +335,13 @@ export function Catalog({
   }
 
   if (!data) {
-    return <ErrorState message="Couldn't load the pieces." onRetry={() => void refetch()} />;
+    return (
+      <ErrorState
+        message="Couldn't load the pieces."
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
   }
 
   const products = data.pages.flatMap((page) => page.items);
@@ -350,7 +368,7 @@ export function Catalog({
     const pressed = isSelected(product);
 
     return (
-      <li key={product.id}>
+      <li key={product.id} className="animate-fade-in">
         <ItemCard
           name={product.title}
           detail={markOwned && product.owned ? "Owned" : undefined}
@@ -366,8 +384,12 @@ export function Catalog({
     );
   }
 
+  // While a new search runs, the last results stay, dimmed, so the picker shows it is working.
   return (
-    <>
+    <Box
+      aria-busy={isPlaceholderData}
+      className={`motion-safe:transition-opacity ${isPlaceholderData ? "opacity-disabled" : ""}`}
+    >
       <ul className={layout.grid}>
         {exactMatches.map((product) => card(product))}
         {similarProducts.length > 0 && (
@@ -378,16 +400,14 @@ export function Catalog({
           </li>
         )}
         {similarProducts.map((product) => card(product))}
-        {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
+        {hasNextPage && (
+          <LoadMoreSentinel as="li" onVisible={loadMore} loading={isFetchingNextPage} />
+        )}
       </ul>
       {isFetchNextPageError && (
-        <ErrorState
-          message="Couldn't load more pieces."
-          onRetry={() => void fetchNextPage()}
-          retryLabel="Retry"
-        />
+        <ErrorState message="Couldn't load more pieces." onRetry={() => void fetchNextPage()} />
       )}
-    </>
+    </Box>
   );
 }
 
@@ -399,7 +419,10 @@ function CatalogLoading({ layout }: CatalogLoadingProps) {
   return (
     <Box role="status" aria-label="Loading pieces" className={layout.grid}>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
-        <Skeleton key={item} className={layout.skeleton} />
+        <Box key={item} className="flex flex-col gap-xs">
+          <Skeleton className={layout.skeleton} />
+          <Skeleton className="h-sm w-3/4" />
+        </Box>
       ))}
     </Box>
   );

@@ -8,8 +8,13 @@ import {
   updateOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse, UpdateOutfitInputBody } from "@/api/generated/types.gen";
-import { EmptyState, ErrorState, Spinner, useToast } from "@/design-system";
-import { EditorFrame, OutfitEditor, type OutfitEditorSave } from "@/features/outfits/outfit-editor";
+import { EmptyState, ErrorState, useToast } from "@/design-system";
+import {
+  EditorFrame,
+  EditorLoading,
+  OutfitEditor,
+  type OutfitEditorSave,
+} from "@/features/outfits/outfit-editor";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { sameTags } from "@/features/outfits/tags-field";
 
@@ -28,7 +33,7 @@ function EditOutfitPage() {
   if (outfitQuery.isPending) {
     return (
       <EditorFrame onSave={ignoreSave} saveDisabled>
-        <Spinner className="m-lg" />
+        <EditorLoading />
       </EditorFrame>
     );
   }
@@ -48,6 +53,7 @@ function EditOutfitPage() {
         <ErrorState
           message="Couldn't load this outfit."
           onRetry={() => void outfitQuery.refetch()}
+          retrying={outfitQuery.isFetching}
           className="p-lg"
         />
       </EditorFrame>

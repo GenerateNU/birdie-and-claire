@@ -8,8 +8,13 @@ import {
   getOutfitQueryKey,
   listOutfitsInfiniteQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
-import { EmptyState, ErrorState, Spinner, useToast } from "@/design-system";
-import { EditorFrame, OutfitEditor, type OutfitEditorSave } from "@/features/outfits/outfit-editor";
+import { EmptyState, ErrorState, useToast } from "@/design-system";
+import {
+  EditorFrame,
+  EditorLoading,
+  OutfitEditor,
+  type OutfitEditorSave,
+} from "@/features/outfits/outfit-editor";
 import type { Product } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { seedProductSchema } from "@/features/outfits/seed-product";
@@ -60,7 +65,7 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
   if (baseQuery.isPending) {
     return (
       <EditorFrame onSave={ignoreSave} saveDisabled>
-        <Spinner className="m-lg" />
+        <EditorLoading />
       </EditorFrame>
     );
   }
@@ -80,6 +85,7 @@ function FromBaseEditor({ baseId }: { baseId: string }) {
         <ErrorState
           message="Couldn't load this outfit."
           onRetry={() => void baseQuery.refetch()}
+          retrying={baseQuery.isFetching}
           className="p-lg"
         />
       </EditorFrame>

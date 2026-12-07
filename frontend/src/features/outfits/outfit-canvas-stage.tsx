@@ -1,5 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import type { CSSProperties, MouseEventHandler, ReactNode } from "react";
+import { useRef, type CSSProperties, type MouseEventHandler, type ReactNode } from "react";
 
 import silhouette from "@/design-system/assets/silhouette.png";
 import { Box } from "@/design-system";
@@ -165,13 +165,23 @@ export function useDrawnGarments(
     })),
   });
 
+  // The last garment drawn in each spot. Spots are constants, so they key the map.
+  const lastDrawnBySpot = useRef(new Map<CanvasSpot, DrawnGarment>());
   const drawnGarments: DrawnGarment[] = [];
 
   for (const [index, { spot, product, photoUrl }] of placedItems.entries()) {
     const cutout = cutouts[index];
 
-    // Drawn once the cut-out settles, so the uncut photo never flashes on the canvas.
+    // Drawn once the cut-out settles, so the uncut photo never flashes on the canvas. Until then a
+    // swap keeps the spot's last garment, so the spot doesn't go empty while the new one is cut
+    // out, and the two crossfade when it's ready.
     if (cutout.isPending) {
+      const previous = lastDrawnBySpot.current.get(spot);
+
+      if (previous !== undefined) {
+        drawnGarments.push(previous);
+      }
+
       continue;
     }
 
@@ -186,6 +196,8 @@ export function useDrawnGarments(
     });
   }
 
+  lastDrawnBySpot.current = new Map(drawnGarments.map((drawn) => [drawn.spot, drawn]));
+
   return drawnGarments;
 }
 
@@ -195,7 +207,7 @@ export function GarmentImage({ drawn }: GarmentImageProps) {
       src={drawn.src}
       alt={drawn.product.title}
       // multiply hides an uncut photo's white background, though the silhouette shows through.
-      className={`absolute max-w-none ${drawn.uncut ? "mix-blend-multiply" : ""}`}
+      className={`absolute max-w-none animate-fade-in ${drawn.uncut ? "mix-blend-multiply" : ""}`}
       style={garmentPlacement(drawn)}
     />
   );

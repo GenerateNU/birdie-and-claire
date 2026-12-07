@@ -1,12 +1,12 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import { z } from "zod";
 
 import { listOutfitsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { ListOutfitsResponse } from "@/api/generated/types.gen";
 import { zUpdateOutfitInputBody } from "@/api/generated/zod.gen";
-import { AutocompleteField, Box, Chip, Text } from "@/design-system";
+import { AutocompleteField, Box, ChipButton, Text } from "@/design-system";
 
 // The body's tags are optional and nullable because a PATCH can leave them out; the field here always has a list.
 export const tagsSchema = zUpdateOutfitInputBody.shape.tags.unwrap().unwrap();
@@ -48,6 +48,7 @@ type TagsFieldProps = {
 
 export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
   const [adding, setAdding] = useState(false);
+  const addTagRef = useRef<HTMLSpanElement>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string>();
 
@@ -125,15 +126,20 @@ export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
       </Box>
       <Box className="flex flex-wrap items-start gap-xs">
         {tags.map((tag) => (
-          <Chip
-            key={tag}
-            label={tag}
-            selected
-            // The chip only ever toggles off, which removes the tag.
-            onSelectedChange={() => removeTag(tag)}
-            trailingIcon={XIcon}
-            disabled={disabled}
-          />
+          <span key={tag} className="animate-fade-in">
+            <ChipButton
+              label={tag}
+              accessibleLabel={`Remove ${tag}`}
+              selected
+              onClick={() => {
+                removeTag(tag);
+                // The removed chip had focus, so it moves to Add tag rather than the page.
+                requestAnimationFrame(() => addTagRef.current?.querySelector("button")?.focus());
+              }}
+              trailingIcon={XIcon}
+              disabled={disabled}
+            />
+          </span>
         ))}
         {adding ? (
           <AutocompleteField
@@ -160,17 +166,18 @@ export function TagsField({ tags, onTagsChange, disabled }: TagsFieldProps) {
           />
         ) : (
           // Styled as a chip in Figma; it opens the field rather than toggling anything.
-          <Chip
-            label="Add Tag"
-            selected={false}
-            onSelectedChange={() => setAdding(true)}
-            leadingIcon={PlusIcon}
-            disabled={disabled}
-          />
+          <span ref={addTagRef} className="animate-fade-in">
+            <ChipButton
+              label="Add Tag"
+              onClick={() => setAdding(true)}
+              leadingIcon={PlusIcon}
+              disabled={disabled}
+            />
+          </span>
         )}
       </Box>
       {!adding && error && (
-        <Text variant="caption" className="text-error">
+        <Text variant="caption" role="alert" className="animate-fade-in text-error">
           {error}
         </Text>
       )}

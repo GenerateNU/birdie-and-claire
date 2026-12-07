@@ -1,4 +1,5 @@
 import { XIcon } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 
 import { Box, IconButton } from "@/design-system";
@@ -12,6 +13,8 @@ import {
   type DrawnGarment,
 } from "@/features/outfits/outfit-canvas-stage";
 import type { Product } from "@/features/outfits/outfit-items";
+
+const MotionBox = motion.create(Box);
 
 /** What the editor needs to select and remove garments. */
 export type CanvasEditing = {
@@ -77,24 +80,28 @@ export function EditableOutfitCanvas({ products, editing, children }: EditableOu
 
   return (
     <CanvasStage controls={children} onClick={clearSelectionOnEmptyClick} variant="panel">
-      {drawnGarments.map((drawn) => {
-        const originId = originIdByProductId.get(drawn.product.id);
+      {/* A removed or swapped garment fades out as its replacement fades in. */}
+      <AnimatePresence initial={false}>
+        {drawnGarments.map((drawn) => {
+          const originId = originIdByProductId.get(drawn.product.id);
 
-        if (originId === undefined) {
-          return <GarmentImage key={drawn.product.id} drawn={drawn} />;
-        }
+          if (originId === undefined) {
+            return <GarmentImage key={drawn.product.id} drawn={drawn} />;
+          }
 
-        return (
-          <SelectableGarment
-            key={drawn.product.id}
-            drawn={drawn}
-            selected={originId === selectedOriginId}
-            onSelect={() => editing.onSelect(originId)}
-          />
-        );
-      })}
+          return (
+            <SelectableGarment
+              key={drawn.product.id}
+              drawn={drawn}
+              selected={originId === selectedOriginId}
+              onSelect={() => editing.onSelect(originId)}
+            />
+          );
+        })}
+      </AnimatePresence>
       {selectedOriginId !== null && selectedGarment !== undefined && (
         <SelectionOverlay
+          key={selectedOriginId}
           drawn={selectedGarment}
           layer={topLayer + 1}
           onRemove={() => editing.onRemove(selectedOriginId)}
@@ -112,7 +119,15 @@ function SelectableGarment({ drawn, selected, onSelect }: SelectableGarmentProps
     // Clicks pass through photos to the garment buttons, so a lower layer's garment stays
     // clickable under a higher layer's transparent edges. The blend goes on the wrapper
     // because the wrapper's z-index would keep the photo from blending with the canvas.
-    <Box className={`pointer-events-none absolute ${blend}`} style={garmentPlacement(drawn)}>
+    // A garment that moves to another spot, like a second top taking the body after the first is
+    // removed, glides there.
+    <MotionBox
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      className={`pointer-events-none absolute motion-safe:transition-[left,top,width] motion-safe:duration-slow ${blend}`}
+      style={garmentPlacement(drawn)}
+    >
       <img src={drawn.src} alt="" className="block w-full max-w-none" />
       <button
         type="button"
@@ -122,7 +137,7 @@ function SelectableGarment({ drawn, selected, onSelect }: SelectableGarmentProps
         className="pointer-events-auto absolute focus-ring"
         style={garmentBox(drawn.garment)}
       />
-    </Box>
+    </MotionBox>
   );
 }
 
@@ -131,7 +146,7 @@ function SelectionOverlay({ drawn, layer, onRemove }: SelectionOverlayProps) {
     // Above every layer, so no garment covers the frame or the X, while the selected garment
     // keeps its place in the stack. The hidden photo gives the overlay the garment's size.
     <Box
-      className="pointer-events-none absolute"
+      className="pointer-events-none absolute animate-fade-in"
       style={{ ...garmentPlacement(drawn), zIndex: layer }}
     >
       <img src={drawn.src} alt="" className="invisible block w-full max-w-none" />

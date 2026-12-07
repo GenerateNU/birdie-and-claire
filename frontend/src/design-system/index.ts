@@ -30,7 +30,7 @@ export { OutfitSlot } from "@/design-system/components/cards/outfit-slot";
 
 export { PieceRow } from "@/design-system/components/cards/piece-row";
 
-export { Chip } from "@/design-system/components/chips/chip";
+export { Chip, ChipButton } from "@/design-system/components/chips/chip";
 
 export { Tag } from "@/design-system/components/chips/tag";
 

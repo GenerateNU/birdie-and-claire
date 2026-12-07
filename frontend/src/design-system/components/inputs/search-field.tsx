@@ -3,6 +3,7 @@ import { XIcon, type Icon } from "@phosphor-icons/react";
 import { useState, type KeyboardEvent } from "react";
 
 import { IconButton } from "@/design-system/components/buttons/icon-button";
+import { Spinner } from "@/design-system/components/status/spinner";
 import {
   fieldBoxClasses,
   fieldFocusRingClasses,
@@ -28,6 +29,8 @@ type SearchFieldProps = {
   clipStart?: boolean;
   /** Bare drops the box, for a search field that sits in a row such as a tab bar. */
   variant?: "boxed" | "bare";
+  /** Shows a spinner while the search for the typed text hasn't answered yet. */
+  busy?: boolean;
   className?: string;
 };
 
@@ -44,6 +47,7 @@ export function SearchField({
   leadingIcon: LeadingIcon,
   clipStart = false,
   variant = "boxed",
+  busy = false,
   className,
 }: SearchFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -96,6 +100,7 @@ export function SearchField({
           </Box>
         )}
       </Box>
+      {busy && <Spinner size="sm" label="Searching…" className="animate-fade-in text-secondary" />}
       {!disabled && !inactive && (
         <IconButton
           icon={XIcon}
