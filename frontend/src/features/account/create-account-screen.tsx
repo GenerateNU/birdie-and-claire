@@ -42,7 +42,9 @@ export function CreateAccountScreen() {
   const form = useForm({
     defaultValues: { first_name: "", last_name: "" },
     validators: { onSubmit: createAccountSchema },
-    onSubmit: ({ value }) => createMutation.mutate({ body: value }),
+    // Awaited, so the form ignores another Enter until the request finishes. Its error shows from
+    // the mutation's own state.
+    onSubmit: ({ value }) => createMutation.mutateAsync({ body: value }).catch(() => undefined),
   });
 
   const headingHome = createMutation.isSuccess || alreadyCreated(createMutation.error);

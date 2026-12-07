@@ -84,11 +84,8 @@ export function AppSidebar() {
     ...(collectionsQuery.data?.items ?? []).map((collection) => ({
       id: collection.id,
       label: collection.name,
-      onClick: () =>
-        void navigate({
-          to: "/profile/collections/$collectionId",
-          params: { collectionId: collection.id },
-        }),
+      to: "/profile/collections/$collectionId" as const,
+      params: { collectionId: collection.id },
       active: Boolean(
         matchRoute({
           to: "/profile/collections/$collectionId",
@@ -133,7 +130,7 @@ export function AppSidebar() {
           {
             label: "Shop Birdie & Claire",
             icon: ArrowSquareOutIcon,
-            onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
+            href: shoppingUrl(STORE_URL),
           },
         ]}
         account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}

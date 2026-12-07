@@ -2,7 +2,7 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import type { Icon } from "@phosphor-icons/react";
 import type { LinkProps } from "@tanstack/react-router";
 
-import { Link } from "@/design-system/components/links/link";
+import { ExternalLink, Link } from "@/design-system/components/links/link";
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
@@ -29,7 +29,11 @@ function stateClasses(level: keyof typeof levelClasses, active: boolean) {
     : "text-label-l text-secondary hover:bg-hover hover:text-primary";
 }
 
-export type NavTarget = { to: LinkProps["to"] } | { onClick: () => void };
+export type NavTarget =
+  | { to: LinkProps["to"]; params?: LinkProps["params"] }
+  /** A page outside the app, opened in a new tab. */
+  | { href: string }
+  | { onClick: () => void };
 
 type NavItemCommon = {
   label: string;
@@ -77,6 +81,7 @@ export function NavItem(props: NavItemProps) {
     return (
       <Link
         to={props.to}
+        params={props.params}
         // Only an exact match lets the router set aria-current, so a parent row stays quiet while
         // its sub item is the current page.
         activeOptions={{ exact: true }}
@@ -86,6 +91,14 @@ export function NavItem(props: NavItemProps) {
       >
         {content}
       </Link>
+    );
+  }
+
+  if ("href" in props) {
+    return (
+      <ExternalLink href={props.href} className={classes} {...collapsedProps}>
+        {content}
+      </ExternalLink>
     );
   }
 
