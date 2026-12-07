@@ -84,7 +84,7 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
   const phase = useReducedMotion() ? "still" : "loop";
 
   return (
-    <Box className="flex min-h-screen flex-col">
+    <Box className="flex min-h-dvh flex-col">
       <PageHeader title={occasion} logoTo="/" actions={null} />
       <MotionBox
         role="status"
@@ -96,7 +96,8 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
         {/* One fixed cell the rack's size, so the rack is what centers and the rail hangs past it. */}
         <Box
           aria-hidden="true"
-          className="grid h-loading-rack w-loading-rack grid-cols-1 grid-rows-1"
+          // The rack and its rail are wider than a phone, so they shrink as one there.
+          className="grid h-loading-rack w-loading-rack grid-cols-1 grid-rows-1 max-sm:scale-75"
         >
           <img src={rack} alt="" className="col-start-1 row-start-1 size-full" />
           <MotionBox
@@ -115,12 +116,12 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
             ))}
           </MotionBox>
         </Box>
-        <Box aria-hidden="true" className="grid justify-items-center">
+        <Box aria-hidden="true" className="grid justify-items-center px-md text-center">
           {lines.map((line) => (
             <MotionBox
               key={line.text}
               variants={line.variants}
-              className="col-start-1 row-start-1 whitespace-nowrap font-serif text-loading-message text-primary"
+              className="col-start-1 row-start-1 font-serif text-loading-message text-primary max-sm:text-heading-m sm:whitespace-nowrap"
             >
               {line.text}
             </MotionBox>

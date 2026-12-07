@@ -119,7 +119,7 @@ export function ResultsScreen({
   }
 
   return (
-    <Box className="flex min-h-screen flex-col">
+    <Box className="flex min-h-dvh flex-col">
       <PageHeader
         title={occasion}
         logoTo="/"

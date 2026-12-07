@@ -268,7 +268,7 @@ const semanticGroups = [
 
 export function Playground() {
   return (
-    <Box className="min-h-screen">
+    <Box className="min-h-dvh">
       <Box className="flex gap-xl px-lg py-xl">
         {/* Wide enough for the longest section title. Not a design measurement, so no token. */}
         <nav className="hidden w-[160px] shrink-0 md:block">

@@ -214,7 +214,7 @@ export default {
         "item-grid": ItemGridHeight,
         // The rest of the screen, at least a card photo tall and at most two rows. On a screen too
         // short for the photo, the modal scrolls.
-        "item-grid-fit": `clamp(${ItemCardSize.md.photoHeight}, 100vh - ${ItemPickerReservedHeight.DEFAULT}, ${ItemGridHeight})`,
+        "item-grid-fit": `clamp(${ItemCardSize.md.photoHeight}, 100dvh - ${ItemPickerReservedHeight.DEFAULT}, ${ItemGridHeight})`,
         "item-grid-fit-phone": `clamp(${ItemCardSize.sm.photoHeight}, 100svh - ${ItemPickerReservedHeight.phone}, ${ItemGridHeight})`,
         "add-tile-lg": AddTileSize.lg.height,
         "add-tile-sm": AddTileSize.sm.height,

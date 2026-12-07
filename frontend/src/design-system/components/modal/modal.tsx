@@ -104,7 +104,7 @@ export function Modal({
           finalFocus={finalFocus}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
           // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
-          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${popupMotionClasses}`}
+          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100dvh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${popupMotionClasses}`}
         >
           <ModalPanel
             title={title}
