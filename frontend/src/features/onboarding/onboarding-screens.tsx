@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { motion, type Variants } from "motion/react";
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
 import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
@@ -8,11 +8,10 @@ import welcomeLeft from "@/design-system/assets/onboarding/welcome-left.jpg";
 import welcomeRight from "@/design-system/assets/onboarding/welcome-right.jpg";
 import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text, TextButton } from "@/design-system";
 import { signOut } from "@/features/account/account";
+import { MotionDuration } from "@/design-system/tokens/motion";
 import { Spacing } from "@/design-system/tokens/spacing";
-import { OnboardingStepper, type OnboardingStage } from "@/features/onboarding/onboarding-stepper";
+import { OnboardingStepper } from "@/features/onboarding/onboarding-stepper";
 import { fitFields, questions } from "@/features/style-preferences/style-preferences";
-
-// The screens after Welcome reuse the landing hero until design exports their photos.
 
 const welcomePhotos = [welcomeLeft, welcomeCenter, welcomeRight];
 
@@ -28,7 +27,7 @@ export function Welcome({ onStart }: WelcomeProps) {
           <CardImage key={photo} src={photo} className="size-full" />
         ))}
       </Box>
-      <Box className="relative flex w-onboarding-card flex-col items-center gap-xxl bg-card px-xxl pb-xxl text-center">
+      <Box className="relative flex w-onboarding-card max-w-full flex-col items-center gap-xxl bg-card px-lg pb-xl text-center sm:px-xxl sm:pb-xxl">
         <Logo className="w-logo-onboarding" />
         <Box className="flex w-full flex-col items-center gap-md">
           <Box className="flex flex-col items-center gap-xs">
@@ -36,11 +35,10 @@ export function Welcome({ onStart }: WelcomeProps) {
               Let's Get To Know You!
             </Text>
             <Text variant="body-l">
-              Enter your preferences and style so the styler can personalize some recommendations!
+              Enter your preferences so the styler can personalize your recommendations!
             </Text>
           </Box>
           <Button label="Start" className="w-full" onClick={onStart} />
-          {/* The way out of onboarding, now that the exit X is gone. */}
           <TextButton label="Sign out" leadingIcon={ArrowLeftIcon} onClick={() => void signOut()} />
         </Box>
       </Box>
@@ -67,19 +65,38 @@ const autoContinueMs = 2000;
 
 type ExploreStyleProps = {
   onContinue: () => void;
+  onBack: () => void;
 };
 
-export function ExploreStyle({ onContinue }: ExploreStyleProps) {
+export function ExploreStyle({ onContinue, onBack }: ExploreStyleProps) {
   const continueOnTimer = useEffectEvent(onContinue);
+  // Any key or press means the shopper is reading or heading back, so the screen stops moving on
+  // by itself.
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
+    if (held) {
+      return;
+    }
+
     const timer = setTimeout(() => continueOnTimer(), autoContinueMs);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [held]);
 
   return (
-    <Page className="flex items-center justify-center">
+    <Page
+      className="relative flex items-center justify-center"
+      onKeyDown={() => setHeld(true)}
+      onPointerDown={() => setHeld(true)}
+    >
+      <Button
+        label="Back"
+        leadingIcon={ArrowLeftIcon}
+        variant="ghost"
+        className="absolute left-md top-md"
+        onClick={onBack}
+      />
       <MotionBox
         className="flex flex-col items-center gap-xxl text-center"
         initial="hidden"
@@ -106,18 +123,18 @@ export function ExploreStyle({ onContinue }: ExploreStyleProps) {
 
 type OwnedPiecesLayoutProps = {
   onBack: (() => void) | null;
-  stage: OnboardingStage;
   children: ReactNode;
 };
 
-export function OwnedPiecesLayout({ onBack, stage, children }: OwnedPiecesLayoutProps) {
+// The screens after Welcome use the landing hero as a stand-in until design exports their photos.
+export function OwnedPiecesLayout({ onBack, children }: OwnedPiecesLayoutProps) {
   return (
     <Page className="flex">
       {/* 73% keeps the stand-in hero's subject centered in the strip. The strip and the answers
           need about 1000px side by side, so narrower screens drop the strip. */}
       <CardImage
         src={hero}
-        className="fixed left-0 top-0 h-screen w-onboarding-photo object-[73%_50%] max-lg:hidden"
+        className="fixed left-0 top-0 h-dvh w-onboarding-photo object-[73%_50%] max-lg:hidden"
       />
       <Box className="relative flex min-w-0 flex-1 flex-col items-center pt-xxxl lg:ml-onboarding-photo">
         {onBack && (
@@ -129,7 +146,7 @@ export function OwnedPiecesLayout({ onBack, stage, children }: OwnedPiecesLayout
             onClick={onBack}
           />
         )}
-        <OnboardingStepper stage={stage} />
+        <OnboardingStepper stage="owned-items" />
         <Box className="flex w-full flex-1 flex-col items-center justify-center">{children}</Box>
       </Box>
     </Page>
@@ -138,20 +155,56 @@ export function OwnedPiecesLayout({ onBack, stage, children }: OwnedPiecesLayout
 
 type ChoiceQuestionProps<T extends string> = {
   heading: ReactNode;
+  /** The question as plain text, which names the choices for screen readers. */
+  label: string;
   options: { value: T; label: string; subtitle?: string }[];
   onSelect: (value: T) => void;
 };
 
+/** A question answered by picking a row, which moves the flow on. */
 export function ChoiceQuestion<T extends string>({
   heading,
+  label,
   options,
   onSelect,
 }: ChoiceQuestionProps<T>) {
+  const [value, setValue] = useState<T | null>(null);
+  const advanceTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
+
+  // The picked row shows as checked for a moment before the screen changes, so the press is
+  // confirmed. Arrow keys move the pick through a radio group without choosing, so they wait for
+  // Space or Enter.
+  function pick(next: T, event: Event) {
+    setValue(next);
+
+    if (event instanceof KeyboardEvent && event.key.startsWith("Arrow")) {
+      return;
+    }
+
+    window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => onSelect(next), MotionDuration.fast);
+  }
+
   return (
     <Box className="flex w-full flex-col items-center gap-xl">
       <Box className="flex flex-col items-center gap-xs text-center">{heading}</Box>
-      <Box className="w-onboarding-choices max-w-full">
-        <ChoiceGroup options={options} value={null} onValueChange={onSelect} hideRadio />
+      <Box
+        className="w-onboarding-choices max-w-full"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && value !== null) {
+            onSelect(value);
+          }
+        }}
+      >
+        <ChoiceGroup
+          accessibleLabel={label}
+          options={options}
+          value={value}
+          onValueChange={pick}
+          hideRadio
+        />
       </Box>
     </Box>
   );

@@ -30,15 +30,19 @@ type ChoiceOption<T extends string> = {
 
 type ChoiceGroupProps<T extends string> = {
   label?: string;
+  /** Names the group for screen readers when no visible `label` does, such as a question above it. */
+  accessibleLabel?: string;
   options: ChoiceOption<T>[];
   value: T | null;
-  onValueChange: (value: T) => void;
+  /** Also gets the event that chose it, so a caller can tell an arrow key from a click. */
+  onValueChange: (value: T, event: Event) => void;
   hideRadio?: boolean;
 };
 
 /** A single choice drawn as stacked full-width rows, for short questions like Yes or No. */
 export function ChoiceGroup<T extends string>({
   label,
+  accessibleLabel,
   options,
   value,
   onValueChange,
@@ -49,14 +53,15 @@ export function ChoiceGroup<T extends string>({
   return (
     <BaseRadioGroup<T | null>
       value={value}
-      onValueChange={(next) => {
+      onValueChange={(next, eventDetails) => {
         // Base UI types the value as T | null to match `value`, but choosing an
         // option always yields one of the options.
         if (next !== null) {
-          onValueChange(next);
+          onValueChange(next, eventDetails.event);
         }
       }}
       aria-labelledby={label ? labelId : undefined}
+      aria-label={label ? undefined : accessibleLabel}
       className="flex flex-col gap-sm"
     >
       {label && (
