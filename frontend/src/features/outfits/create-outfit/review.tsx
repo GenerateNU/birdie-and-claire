@@ -1,5 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
+import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 
 import type {
@@ -10,7 +11,7 @@ import type {
   RecommendationVibe,
   RecommendationWeather,
 } from "@/api/generated/types.gen";
-import { Box, Button, Page, Text, useToast } from "@/design-system";
+import { Box, Button, Page, ScreenTransition, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { delay } from "@/features/outfits/create-outfit/delay";
@@ -27,16 +28,16 @@ import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
 type ReviewProps = {
   occasion: string;
-  // Null when the shopper skipped the questions.
+  /** Null when the shopper skipped the questions. */
   weather: RecommendationWeather | null;
   weatherSummary: string;
-  // Null when the shopper didn't answer the weather question.
+  /** Null when the shopper didn't answer the weather question. */
   setting: RecommendationSetting | null;
-  // Comma-separated, or null when no chip or no weather tile was picked.
+  /** Comma-separated, or null when no chip or no weather tile was picked. */
   conditions: string | null;
   vibe: RecommendationVibe | null;
   includedProducts: BirdieAndClaireProductResponse[];
-  // Empty when the shopper skipped Custom.
+  /** Empty when the shopper skipped Custom. */
   custom: string;
   onEdit: (step: Step) => void;
   onResults: (outfits: RecommendationResponse["outfits"]) => void;
@@ -58,6 +59,8 @@ export function Review({
 }: ReviewProps) {
   const toast = useToast();
   const abortController = useRef(new AbortController());
+  // With reduced motion the loading art stands still, so results show as soon as they arrive.
+  const reducedMotion = useReducedMotion();
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 
@@ -84,7 +87,7 @@ export function Review({
       );
 
       // An empty result goes straight back to Review with a toast, so only results wait.
-      if (outfits.length > 0) {
+      if (outfits.length > 0 && !reducedMotion) {
         await minimumWait;
       }
 
@@ -94,7 +97,7 @@ export function Review({
       if (outfits.length === 0) {
         toast.show({
           message:
-            "Couldn't build a full outfit for that, try changing the weather, vibe or custom details",
+            "Couldn't build a full outfit for that. Try changing the weather, vibe, or custom details.",
           variant: "error",
         });
 
@@ -135,30 +138,44 @@ export function Review({
   }, []);
 
   if (recommendMutation.isPending) {
-    return <LoadingScreen occasion={occasion} />;
+    return (
+      <ScreenTransition screenKey="loading">
+        <LoadingScreen occasion={occasion} />
+      </ScreenTransition>
+    );
   }
 
   return (
-    <Page className="flex flex-col items-center justify-center gap-xl">
-      <Text variant="display">Let’s Review</Text>
-      <Box className="w-full max-w-content-xl">
-        <AnswerList
-          occasion={occasion}
-          weatherSummary={weatherSummary}
-          vibe={vibe}
-          includedProducts={includedProducts}
-          custom={custom}
-          onEdit={onEdit}
+    <ScreenTransition screenKey="review">
+      <Page className="flex flex-col items-center justify-center gap-xl">
+        <Text variant="display" className="max-md:text-heading-l">
+          Let’s Review
+        </Text>
+        <Box className="w-full max-w-content-xl">
+          <AnswerList
+            occasion={occasion}
+            weatherSummary={weatherSummary}
+            vibe={vibe}
+            includedProducts={includedProducts}
+            custom={custom}
+            onEdit={onEdit}
+          />
+        </Box>
+        <Button
+          className="mt-md"
+          label="Create outfits"
+          // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
+          autoFocus={!recommendMutation.isIdle}
+          onClick={() => recommendMutation.mutate()}
         />
-      </Box>
-      <Button
-        className="mt-md"
-        label="Create outfits"
-        // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
-        autoFocus={!recommendMutation.isIdle}
-        onClick={() => recommendMutation.mutate()}
-      />
-      <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
-    </Page>
+        <Button
+          label="Back"
+          variant="ghost"
+          size="sm"
+          leadingIcon={ArrowLeftIcon}
+          onClick={onBack}
+        />
+      </Page>
+    </ScreenTransition>
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   RecommendationSetting,
@@ -19,6 +19,7 @@ import {
   Modal,
   OptionTileGroup,
   Page,
+  ScreenTransition,
   SegmentedControl,
   Text,
   TextArea,
@@ -63,6 +64,8 @@ export function CreateOutfitFlow() {
   const [pickingProducts, setPickingProducts] = useState(false);
   const [custom, setCustom] = useState("");
   const [outfits, setOutfits] = useState<RecommendationResponse["outfits"]>([]);
+  // A modal that moves the flow on waits to close first, so it fades out before its step leaves.
+  const [nextAfterModal, setNextAfterModal] = useState<Step | null>(null);
 
   const chosenOccasion = cardOccasion ?? customOccasion.trim();
   const weather = weatherTile === null ? null : tileToApiWeather[weatherTile];
@@ -117,7 +120,20 @@ export function CreateOutfitFlow() {
     setCustomOccasion(customOccasionDraft.trim());
     setCardOccasion(null);
     setCustomOccasionOpen(false);
-    advanceTo("questions-intro");
+    setNextAfterModal("questions-intro");
+  }
+
+  function advanceAfterModal() {
+    if (nextAfterModal === null) {
+      return;
+    }
+
+    setNextAfterModal(null);
+    advanceTo(nextAfterModal);
+  }
+
+  function withTransition(screen: ReactNode) {
+    return <ScreenTransition screenKey={step}>{screen}</ScreenTransition>;
   }
 
   function advanceTo(next: Step) {
@@ -145,7 +161,7 @@ export function CreateOutfitFlow() {
   function styleIncludedProducts(products: BirdieAndClaireProductResponse[]) {
     setIncludedProducts(products);
     setPickingProducts(false);
-    advanceTo("custom");
+    setNextAfterModal("custom");
   }
 
   function showResults(found: RecommendationResponse["outfits"]) {
@@ -163,35 +179,27 @@ export function CreateOutfitFlow() {
     setStep(target);
   }
 
-  function continueFromOccasion() {
-    if (!canContinue) {
-      return;
-    }
-
-    advanceTo("questions-intro");
-  }
-
   if (step === "intro") {
-    return (
+    return withTransition(
       <Intro
         onStart={() => setStep("occasion")}
         onBack={() => void navigate({ to: "/create-outfit" })}
-      />
+      />,
     );
   }
 
   if (step === "questions-intro") {
-    return (
+    return withTransition(
       <QuestionsIntro
         onStart={() => setStep("weather")}
         onSkip={() => setStep("review")}
         onBack={() => goBackTo("occasion")}
-      />
+      />,
     );
   }
 
   if (step === "weather") {
-    return (
+    return withTransition(
       <StepScreen
         step="weather"
         title="What’s the weather looking like?"
@@ -215,7 +223,7 @@ export function CreateOutfitFlow() {
             onValueChange={setWeatherTile}
           />
           {setting === RecommendationSetting.OUTDOORS && (
-            <Box className="flex flex-wrap justify-center gap-xs">
+            <Box className="flex animate-fade-in flex-wrap justify-center gap-xs">
               {weatherConditions.map(({ label, value }) => (
                 <Chip
                   key={value}
@@ -233,12 +241,12 @@ export function CreateOutfitFlow() {
             </Box>
           )}
         </Box>
-      </StepScreen>
+      </StepScreen>,
     );
   }
 
   if (step === "vibe") {
-    return (
+    return withTransition(
       <StepScreen
         step="vibe"
         title="What vibe describes you best?"
@@ -258,12 +266,12 @@ export function CreateOutfitFlow() {
             />
           ))}
         </Box>
-      </StepScreen>
+      </StepScreen>,
     );
   }
 
   if (step === "specifics") {
-    return (
+    return withTransition(
       <StepScreen
         step="specifics"
         title="Are there any specific Birdie & Claire items you would like to include?"
@@ -282,6 +290,7 @@ export function CreateOutfitFlow() {
         <Modal
           open={pickingProducts}
           onClose={() => setPickingProducts(false)}
+          onClosed={advanceAfterModal}
           title="Style Birdie & Claire Items"
           actions={[]}
           dismissible
@@ -296,17 +305,17 @@ export function CreateOutfitFlow() {
             />
           )}
         </Modal>
-      </StepScreen>
+      </StepScreen>,
     );
   }
 
   if (step === "custom") {
-    return (
+    return withTransition(
       <StepScreen
         step="custom"
         title="Anything else you’d like to tell us?"
         description={
-          "Fine tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to know more."
+          "Fine-tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to know more."
         }
         next={{ onClick: () => advanceTo("review"), disabled: false }}
         onBack={() => goBackTo("specifics")}
@@ -320,12 +329,12 @@ export function CreateOutfitFlow() {
           onValueChange={setCustom}
           className="mx-auto w-full max-w-content-sm"
         />
-      </StepScreen>
+      </StepScreen>,
     );
   }
 
   if (step === "review") {
-    return (
+    return withTransition(
       <Review
         occasion={chosenOccasion}
         weather={weather}
@@ -338,12 +347,12 @@ export function CreateOutfitFlow() {
         onEdit={editFromReview}
         onResults={showResults}
         onBack={() => setStep("custom")}
-      />
+      />,
     );
   }
 
   if (step === "results") {
-    return (
+    return withTransition(
       <ResultsScreen
         occasion={chosenOccasion}
         weatherLabel={weatherTiles.find((tile) => tile.value === weatherTile)?.label ?? null}
@@ -354,14 +363,16 @@ export function CreateOutfitFlow() {
         outfits={outfits}
         onEdit={editFromReview}
         onBack={() => setStep("review")}
-      />
+      />,
     );
   }
 
   if (step === "occasion") {
-    return (
+    return withTransition(
       <Page className="flex flex-col items-center justify-center gap-xl">
-        <Text variant="display">What’s the occasion?</Text>
+        <Text variant="display" className="text-center max-md:text-heading-l">
+          What’s the occasion?
+        </Text>
         <Box className="flex flex-wrap items-start justify-center gap-lg">
           {occasions.map(({ name, src }) => (
             <ImageOptionCard
@@ -378,7 +389,11 @@ export function CreateOutfitFlow() {
           <AddTile title="Something else?" label="Add your own" onClick={openCustomOccasion} />
         </Box>
         <Box className="flex flex-col items-center gap-xs">
-          <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
+          <Button
+            label="Next"
+            disabled={!canContinue}
+            onClick={() => advanceTo("questions-intro")}
+          />
           <Button
             label="Back"
             variant="ghost"
@@ -390,12 +405,13 @@ export function CreateOutfitFlow() {
         <Modal
           open={customOccasionOpen}
           onClose={() => setCustomOccasionOpen(false)}
+          onClosed={advanceAfterModal}
           title="Describe your own occasion"
           dismissible
           actions={[
             { label: "Cancel", variant: "ghost", onClick: () => setCustomOccasionOpen(false) },
             {
-              label: "Confirm",
+              label: "Continue",
               variant: "primary",
               disabled: customOccasionDraft.trim() === "",
               onClick: confirmCustomOccasion,
@@ -404,13 +420,13 @@ export function CreateOutfitFlow() {
         >
           <TextArea
             label="Describe the occasion"
-            placeholder="Type anything here (i.e. baby shower)"
+            placeholder="Type anything here, like a baby shower"
             maxLength={250}
             value={customOccasionDraft}
             onValueChange={setCustomOccasionDraft}
           />
         </Modal>
-      </Page>
+      </Page>,
     );
   }
 

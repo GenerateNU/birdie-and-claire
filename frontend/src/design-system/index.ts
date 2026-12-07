@@ -88,6 +88,8 @@ export { MenuItem } from "@/design-system/components/menu/menu-item";
 
 export { MenuPanel } from "@/design-system/components/menu/menu-panel";
 
+export { ScreenTransition } from "@/design-system/components/motion/screen-transition";
+
 export { Modal } from "@/design-system/components/modal/modal";
 
 export { ModalPanel } from "@/design-system/components/modal/modal-panel";

@@ -7,7 +7,7 @@ type SpinnerProps = {
   className?: string;
 };
 
-const sizeClasses = { sm: "size-sm border-medium", md: "size-md border-thick" } as const;
+const sizeClasses = { sm: "size-md border-medium", md: "size-lg border-thick" } as const;
 
 export function Spinner({ label = "Loading…", size = "md", className }: SpinnerProps) {
   return (

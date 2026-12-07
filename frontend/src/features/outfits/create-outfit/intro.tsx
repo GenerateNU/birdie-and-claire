@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 
-import { Box, Button, ErrorState, Page, Spinner, Text } from "@/design-system";
+import { Box, Button, ErrorState, LoadingPage, Page, Text } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
 
 type IntroProps = {
@@ -17,19 +17,20 @@ export function Intro({ onStart, onBack }: IntroProps) {
   );
 
   if (firstNameQuery.isPending) {
-    return <Spinner />;
+    return <LoadingPage />;
   }
 
   if (firstNameQuery.data === undefined) {
     // Back stays here, so a failed account load doesn't trap the user on this step.
     return (
-      <Box className="flex flex-col items-center gap-md">
+      <Page className="flex flex-col items-center justify-center gap-md">
         <ErrorState
           message="Couldn't load your account."
           onRetry={() => void firstNameQuery.refetch()}
+          retrying={firstNameQuery.isFetching}
         />
         {backButton}
-      </Box>
+      </Page>
     );
   }
 
@@ -37,7 +38,7 @@ export function Intro({ onStart, onBack }: IntroProps) {
     <Page className="flex flex-col">
       <Box className="flex flex-1 flex-col items-center justify-center gap-xl text-center">
         <Box className="flex flex-col gap-xs">
-          <Text variant="display">
+          <Text variant="display" className="max-md:text-heading-l">
             {firstNameQuery.data === "" ? "Hi there!" : `Hi there, ${firstNameQuery.data}!`}
           </Text>
           <Text variant="body-l">Let’s figure out what occasion you need styling for</Text>

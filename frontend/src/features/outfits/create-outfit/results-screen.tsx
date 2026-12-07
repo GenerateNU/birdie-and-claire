@@ -19,6 +19,7 @@ import {
   OutfitCard,
   OutfitSlot,
   PageHeader,
+  ScreenTransition,
   SectionHeader,
   Text,
   useToast,
@@ -56,6 +57,8 @@ export function ResultsScreen({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? undefined : outfits[selectedIndex];
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Edit inside Occasion details waits for the modal to close, so it fades out before the step leaves.
+  const [stepToEdit, setStepToEdit] = useState<Step | null>(null);
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -81,7 +84,7 @@ export function ResultsScreen({
         return;
       }
 
-      toast.show({ message: "Outfit Saved!" });
+      toast.show({ message: "Outfit Saved!", variant: "success" });
       void navigate({ to: "/outfits/$outfitId", params: { outfitId: outfit.id }, replace: true });
     },
     onError: () => {
@@ -131,6 +134,11 @@ export function ResultsScreen({
       <Modal
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
+        onClosed={() => {
+          if (stepToEdit !== null) {
+            onEdit(stepToEdit);
+          }
+        }}
         title="Occasion details"
         size="lg"
         centered
@@ -144,81 +152,101 @@ export function ResultsScreen({
           vibe={vibe}
           includedProducts={includedProducts}
           custom={custom}
-          onEdit={onEdit}
+          onEdit={(step) => {
+            setStepToEdit(step);
+            setDetailsOpen(false);
+          }}
         />
       </Modal>
-      <Box className="relative flex flex-1 flex-col">
+      <main className="relative flex flex-1 flex-col">
         <Button
           label="Back"
           variant="ghost"
           leadingIcon={ArrowLeftIcon}
-          className="absolute left-xxxl top-lg"
+          className="absolute left-md top-lg md:left-xxxl"
           disabled={saveMutation.isPending}
           onClick={selected ? () => setSelectedIndex(null) : onBack}
         />
-        {selectedIndex !== null && selected ? (
-          <Box className="flex flex-1">
-            <Box className="flex flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
-              <Box className="h-outfit-lg w-outfit-lg bg-surface">
-                <OutfitCollage products={outfitPieces(selected)} />
-              </Box>
-              <Box className="flex w-outfit-lg flex-col gap-md">
-                <Button
-                  label="Save outfit"
-                  disabled={saveMutation.isPending}
-                  loading={savingDestination === "view"}
-                  onClick={() => save("view")}
-                />
-                <Button
-                  label="Customize"
-                  variant="secondary"
-                  disabled={saveMutation.isPending}
-                  loading={savingDestination === "edit"}
-                  onClick={() => save("edit")}
-                />
-              </Box>
-            </Box>
-            <Box className="flex flex-col gap-md border-l px-xl py-lg">
-              <SectionHeader title="Outfit details" />
-              <Box className="grid grid-cols-2 gap-md">
-                {outfitPieces(selected).map((piece) => (
-                  <OutfitSlot
-                    key={piece.id}
-                    title={piece.title}
-                    piece={{ src: piece.image_url, bcStamp: piece.source === "birdie_and_claire" }}
+        <ScreenTransition
+          screenKey={selectedIndex === null ? "all" : String(selectedIndex)}
+          className="flex flex-1 flex-col"
+        >
+          {selectedIndex !== null && selected ? (
+            <Box className="flex flex-1 flex-col lg:flex-row">
+              <Box className="flex flex-1 flex-col items-center justify-center gap-xxl px-md pb-xl pt-xxxl md:p-xxxl">
+                <Box className="aspect-[4/5] w-outfit-lg max-w-full bg-surface">
+                  <OutfitCollage products={outfitPieces(selected)} />
+                </Box>
+                <Box className="flex w-outfit-lg max-w-full flex-col gap-md">
+                  <Button
+                    label="Save outfit"
+                    disabled={saveMutation.isPending}
+                    loading={savingDestination === "view"}
+                    loadingLabel="Saving…"
+                    onClick={() => save("view")}
                   />
-                ))}
+                  <Button
+                    label="Customize"
+                    variant="secondary"
+                    disabled={saveMutation.isPending}
+                    loading={savingDestination === "edit"}
+                    loadingLabel="Opening the editor…"
+                    onClick={() => save("edit")}
+                  />
+                </Box>
+              </Box>
+              <Box className="flex flex-col gap-md border-t px-md py-lg md:px-xl lg:border-l lg:border-t-0">
+                <SectionHeader title="Outfit details" />
+                <Box className="grid grid-cols-1 gap-md sm:grid-cols-2">
+                  {outfitPieces(selected).map((piece) => (
+                    <OutfitSlot
+                      key={piece.id}
+                      title={piece.title}
+                      piece={{
+                        src: piece.image_url,
+                        bcStamp: piece.source === "birdie_and_claire",
+                      }}
+                    />
+                  ))}
+                </Box>
               </Box>
             </Box>
-          </Box>
-        ) : (
-          <Box className="flex flex-col items-center gap-xxxl p-xxxl">
-            <Box className="flex flex-col items-center gap-xs text-center">
-              <Text variant="headline">Select your favorite outfit</Text>
-              <Text variant="caption" className="text-secondary">
-                You can finetune it after.
-              </Text>
+          ) : (
+            <Box className="flex flex-col items-center gap-xl px-md pb-xl pt-xxxl md:gap-xxxl md:p-xxxl">
+              <Box className="flex flex-col items-center gap-xs text-center">
+                <Text variant="headline">Select your favorite outfit</Text>
+                <Text variant="caption" className="text-secondary">
+                  You can fine-tune it after.
+                </Text>
+              </Box>
+              <Box className="flex flex-wrap justify-center gap-lg md:gap-xxxl">
+                {outfits.map((outfit, index) => {
+                  // The outfits rise in one after another.
+                  return (
+                    <Box
+                      key={index}
+                      style={{ animationDelay: `${index * 70}ms` }}
+                      className="max-w-full animate-fade-in motion-safe:animate-rise-in"
+                    >
+                      <OutfitCard
+                        // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
+                        key={index}
+                        mode="browse"
+                        size="lg"
+                        showFooter={false}
+                        title={defaultOutfitName(occasion, index + 1)}
+                        src={null}
+                        image={<OutfitCollage products={outfitPieces(outfit)} />}
+                        onOpen={() => setSelectedIndex(index)}
+                      />
+                    </Box>
+                  );
+                })}
+              </Box>
             </Box>
-            <Box className="flex flex-wrap justify-center gap-xxxl">
-              {outfits.map((outfit, index) => {
-                return (
-                  <OutfitCard
-                    // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
-                    key={index}
-                    mode="browse"
-                    size="lg"
-                    showFooter={false}
-                    title={defaultOutfitName(occasion, index + 1)}
-                    src={null}
-                    image={<OutfitCollage products={outfitPieces(outfit)} />}
-                    onOpen={() => setSelectedIndex(index)}
-                  />
-                );
-              })}
-            </Box>
-          </Box>
-        )}
-      </Box>
+          )}
+        </ScreenTransition>
+      </main>
     </Box>
   );
 }
