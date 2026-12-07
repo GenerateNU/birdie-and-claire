@@ -325,23 +325,23 @@ func TestFindSimilarIgnoresShoeAndBottomTypePicks(t *testing.T) {
 		ownIDs := []uuid.UUID{near, far, unlabeled}
 
 		// a positive typePickBonus needs re-measuring first; see docs/Style_Preferences_Design.md
-		without := findSimilarSlotIDs(t, db, slotCase.slot, ownIDs, nil)
-		with := findSimilarSlotIDs(t, db, slotCase.slot, ownIDs, []string{slotCase.pick})
+		without := findSimilarSlotIDs(t, db, ownIDs, repository.FindSimilarParams{Slot: slotCase.slot})
+		with := findSimilarSlotIDs(t, db, ownIDs, repository.FindSimilarParams{Slot: slotCase.slot, TypePicks: []string{slotCase.pick}})
 		if !slices.Equal(without, []uuid.UUID{near, unlabeled, far}) || !slices.Equal(with, without) {
 			t.Errorf("%s: without picks %v, picking %s %v, want both nearest first", slotCase.slot, without, slotCase.pick, with)
 		}
 	}
 }
 
-// findSimilarSlotIDs ranks the whole slot, since the basics share the shoe and bottom slots, and keeps only ownIDs.
-func findSimilarSlotIDs(t *testing.T, db *sql.DB, slot models.ProductSlot, ownIDs []uuid.UUID, typePicks []string) []uuid.UUID {
+// findSimilarSlotIDs ranks the whole slot from queryEmbedding, since the basics share the shoe and bottom slots, and
+// keeps only ownIDs.
+func findSimilarSlotIDs(t *testing.T, db *sql.DB, ownIDs []uuid.UUID, params repository.FindSimilarParams) []uuid.UUID {
 	t.Helper()
 
-	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), repository.FindSimilarParams{
-		Embedding: queryEmbedding, Slot: slot, TypePicks: typePicks, Limit: wholeSlot,
-	})
+	params.Embedding, params.Limit = queryEmbedding, wholeSlot
+	products, err := repository.NewProductRepository(db).FindSimilar(context.Background(), params)
 	if err != nil {
-		t.Fatalf("FindSimilar %s: %v", slot, err)
+		t.Fatalf("FindSimilar %s: %v", params.Slot, err)
 	}
 	var ids []uuid.UUID
 	for _, scored := range products {
@@ -350,6 +350,55 @@ func findSimilarSlotIDs(t *testing.T, db *sql.DB, slot models.ProductSlot, ownID
 		}
 	}
 	return ids
+}
+
+func TestFindSimilarExcludesALabeledType(t *testing.T) {
+	db := openTestDB(t)
+
+	heels, flats, pants, skirt := "heels", "flats", "pants", "skirt"
+	// nil lists encode as JSON null, which the tag lateral can't unnest, so every list is empty instead
+	tags := models.ProductTags{Colors: []string{}, Formality: []string{}, Occasions: []string{}, Season: []string{}, Pattern: []string{}, Fabric: []string{}, Fit: []string{}}
+	pumps := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe,
+		attributes: &models.ProductAttributes{ProductTarget: "women", ShoeType: &heels, Tags: tags}, embedding: productEmbedding(0.1)})
+	loafers := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe,
+		attributes: &models.ProductAttributes{ProductTarget: "women", ShoeType: &flats, Tags: tags}, embedding: productEmbedding(0.15)})
+	unlabeledShoe := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe, embedding: productEmbedding(0.2)})
+	shoes := []uuid.UUID{pumps, loafers, unlabeledShoe}
+	trousers := insertSlotProduct(t, db, testProduct{slot: models.SlotBottom,
+		attributes: &models.ProductAttributes{ProductTarget: "women", BottomType: &pants, Tags: tags}, embedding: productEmbedding(0.1)})
+	miniSkirt := insertSlotProduct(t, db, testProduct{slot: models.SlotBottom,
+		attributes: &models.ProductAttributes{ProductTarget: "women", BottomType: &skirt, Tags: tags}, embedding: productEmbedding(0.15)})
+	bottoms := []uuid.UUID{trousers, miniSkirt}
+
+	if got := findSimilarSlotIDs(t, db, shoes, repository.FindSimilarParams{Slot: models.SlotShoe, ExcludeTags: []string{"heels"}}); !slices.Equal(got, []uuid.UUID{loafers, unlabeledShoe}) {
+		t.Errorf("shoes excluding heels: got %v, want the flats and the unlabeled shoe", got)
+	}
+	if got := findSimilarSlotIDs(t, db, shoes, repository.FindSimilarParams{Slot: models.SlotShoe, ExcludeTags: []string{"boots"}}); !slices.Equal(got, shoes) {
+		t.Errorf("shoes excluding boots: got %v, want every shoe, since none is boots", got)
+	}
+	if got := findSimilarSlotIDs(t, db, bottoms, repository.FindSimilarParams{Slot: models.SlotBottom, ExcludeTags: []string{"heels"}}); !slices.Equal(got, bottoms) {
+		t.Errorf("bottoms excluding heels: got %v, want every bottom", got)
+	}
+}
+
+func TestFindSimilarExcludedTypeBeatsTheSameNiceTag(t *testing.T) {
+	db := openTestDB(t)
+
+	heels, flats := "heels", "flats"
+	tags := models.ProductTags{Colors: []string{}, Formality: []string{}, Occasions: []string{}, Season: []string{}, Pattern: []string{}, Fabric: []string{}, Fit: []string{}}
+	// the flats sit further away, so only the nice tag's bonus can put them first
+	pumps := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe,
+		attributes: &models.ProductAttributes{ProductTarget: "women", ShoeType: &heels, Tags: tags}, embedding: productEmbedding(0.1)})
+	loafers := insertSlotProduct(t, db, testProduct{slot: models.SlotShoe,
+		attributes: &models.ProductAttributes{ProductTarget: "women", ShoeType: &flats, Tags: tags}, embedding: productEmbedding(0.17)})
+	ownIDs := []uuid.UUID{pumps, loafers}
+
+	if got := findSimilarSlotIDs(t, db, ownIDs, repository.FindSimilarParams{Slot: models.SlotShoe, ExcludeTags: []string{"heels"}, NiceTags: []string{"heels"}}); !slices.Equal(got, []uuid.UUID{loafers}) {
+		t.Errorf("heels on both lists: got %v, want only the flats", got)
+	}
+	if got := findSimilarSlotIDs(t, db, ownIDs, repository.FindSimilarParams{Slot: models.SlotShoe, NiceTags: []string{"flats"}}); !slices.Equal(got, []uuid.UUID{loafers, pumps}) {
+		t.Errorf("with nice tag flats: got %v, want the flats first", got)
+	}
 }
 
 func TestFindSimilarMatchesLabeledTags(t *testing.T) {
