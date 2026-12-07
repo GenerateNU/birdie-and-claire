@@ -69,10 +69,9 @@ export function FilterMenu<Value extends string>({
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={MENU_OFFSET_PX} className="z-50">
-          {/* Figma's Filter Dropdown is 238px wide; no token matches. Base UI sets --available-height
-              to the room below the button, so a long list scrolls. */}
+          {/* Base UI sets --available-height to the room below the button, so a long list scrolls. */}
           <BaseMenu.Popup
-            className={`scrollbar-thin flex max-h-[var(--available-height)] w-[238px] flex-col overflow-y-auto ${menuSurfaceClasses}`}
+            className={`scrollbar-thin flex max-h-[var(--available-height)] w-filter-menu flex-col overflow-y-auto ${menuSurfaceClasses}`}
           >
             {/* Select all covers only the options loaded so far. */}
             {/* Base UI focuses the highlighted item, so focus:outline-none drops textLinkClasses'
