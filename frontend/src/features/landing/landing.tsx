@@ -1,8 +1,26 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
+import threadCreate from "@/design-system/assets/landing/thread-create.svg";
+import threadIntro from "@/design-system/assets/landing/thread-intro.svg";
+import threadMain from "@/design-system/assets/landing/thread-main.svg";
+import threadOccasion from "@/design-system/assets/landing/thread-occasion.svg";
+import threadOutro from "@/design-system/assets/landing/thread-outro.svg";
+import threadSaved from "@/design-system/assets/landing/thread-saved.svg";
 import { Box, Link, Text } from "@/design-system";
 import { FeatureSections } from "@/features/landing/feature-sections";
 import { LandingHeader } from "@/features/landing/landing-header";
+
+// The thread behind the feature sections, from Figma's long Features tab frame. Each piece is placed
+// in px from the top left of the xl column, at the SVG's own size, so the column must keep Figma's
+// geometry (LandingFeaturesSize) for the ends to meet the screenshots.
+const THREAD = [
+  { src: threadIntro, left: 100.5, top: 104.4, width: 1114.5, height: 350.1 },
+  { src: threadOccasion, left: 134.3, top: 215.7, width: 183, height: 125 },
+  { src: threadMain, left: -79.1, top: 451.5, width: 1125, height: 1578 },
+  { src: threadCreate, left: 710.1, top: 795.9, width: 307.3, height: 149.5 },
+  { src: threadSaved, left: -23.8, top: 1506, width: 324.2, height: 90.4 },
+  { src: threadOutro, left: 350.4, top: 2485.6, width: 695.5, height: 373.7 },
+];
 
 type LandingProps = {
   signedIn: boolean;
@@ -14,17 +32,34 @@ export function Landing({ signedIn }: LandingProps) {
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
-        <FeatureSections signedIn={signedIn} />
-        <Box className="flex flex-col items-center gap-xxl border-t bg-surface p-md py-xxxl text-center lg:px-xxxl">
-          <Box className="flex flex-col gap-xs">
-            <Text variant="headline">Ready to get started?</Text>
-            <Text variant="body-l">Visualize your next outfit.</Text>
+        <Box className="overflow-x-clip px-md py-xxxl lg:px-xxxl xl:pb-landing-cta">
+          <Box className="relative mx-auto w-full max-w-content-2xl xl:w-landing-features">
+            {THREAD.map((piece) => (
+              // Painted before the relative sections below, so the white gaps Figma cut into the
+              // thread sit under the copy, as they do in Figma.
+              <img
+                key={piece.src}
+                src={piece.src}
+                alt=""
+                width={piece.width}
+                height={piece.height}
+                className="pointer-events-none absolute hidden max-w-none xl:block"
+                style={{ left: piece.left, top: piece.top }}
+              />
+            ))}
+            <FeatureSections signedIn={signedIn} />
+            <Box className="relative mt-xxxl flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between xl:mt-landing-cta xl:px-lg">
+              <Box className="flex flex-col gap-xs">
+                <Text variant="headline">Ready to get started?</Text>
+                <Text variant="body-l">Visualize your next outfit.</Text>
+              </Box>
+              {!signedIn && (
+                <Link to="/login" search={{ mode: "signup" }} variant="primary">
+                  Create account
+                </Link>
+              )}
+            </Box>
           </Box>
-          {!signedIn && (
-            <Link to="/login" search={{ mode: "signup" }} variant="primary">
-              Create account
-            </Link>
-          )}
         </Box>
       </main>
     </Box>

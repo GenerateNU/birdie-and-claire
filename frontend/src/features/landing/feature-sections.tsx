@@ -3,6 +3,7 @@ import slideOccasion from "@/design-system/assets/landing/slide-occasion.png";
 import slideOwned from "@/design-system/assets/landing/slide-owned.png";
 import slideSaved from "@/design-system/assets/landing/slide-saved.png";
 import { Box, Link, Text } from "@/design-system";
+import { joinClasses } from "@/design-system/utils/join-classes";
 
 const SECTIONS = [
   {
@@ -11,7 +12,8 @@ const SECTIONS = [
       "Have an event coming up, but unsure of what to wear? We’ve got you covered. Select or enter what occasion you’re going to and describe additional details to get tailored recommendations.",
     explore: "Explore occasion styling",
     image: slideOccasion,
-    imageAlt: "The review step of a style by occasion request",
+    imageAlt: "The vibe step of a style by occasion request",
+    imageSize: { width: 705, height: 460 },
   },
   {
     title: "Create and edit your own outfit",
@@ -20,6 +22,7 @@ const SECTIONS = [
     explore: "Explore outfit editor",
     image: slideCreate,
     imageAlt: "The outfit editor, with a top being swapped from the catalogue",
+    imageSize: { width: 674, height: 458 },
   },
   {
     title: "Look back at outfits you’ve saved",
@@ -28,6 +31,7 @@ const SECTIONS = [
     explore: "Explore collections",
     image: slideSaved,
     imageAlt: "Saved outfits grouped into collections",
+    imageSize: { width: 705, height: 460 },
   },
   {
     title: "Add Birdie & Claire items you own",
@@ -35,7 +39,8 @@ const SECTIONS = [
       "Add Birdie & Claire items that you already own to your wardrobe and find new ways to style them.",
     explore: "Explore catalogue",
     image: slideOwned,
-    imageAlt: "The page for adding Birdie & Claire clothes you own",
+    imageAlt: "Picking Birdie & Claire clothes you own",
+    imageSize: { width: 703, height: 460 },
   },
 ];
 
@@ -45,16 +50,22 @@ type FeatureSectionsProps = {
 
 export function FeatureSections({ signedIn }: FeatureSectionsProps) {
   return (
-    <Box id="features" className="flex flex-col lg:scroll-mt-landing-header">
-      {SECTIONS.map((section) => (
+    <Box
+      id="features"
+      className="relative flex flex-col gap-xxxl lg:scroll-mt-landing-header xl:gap-landing-features"
+    >
+      {SECTIONS.map((section, index) => (
         <Box
           key={section.title}
-          className="mx-auto flex w-full max-w-content-2xl flex-col gap-xl p-md lg:flex-row lg:items-center lg:gap-xxxl lg:p-xxxl"
+          className={joinClasses(
+            "flex flex-col gap-xl xl:h-landing-feature xl:flex-row xl:items-center xl:gap-xxxl",
+            index % 2 === 1 ? "xl:flex-row-reverse" : undefined,
+          )}
         >
-          <Box className="flex max-w-content-sm flex-col items-start gap-xxl">
+          <Box className="flex flex-col items-start gap-xxl xl:min-w-0 xl:flex-1">
             <Box className="flex flex-col gap-xs">
-              <Text variant="display-section">{section.title}</Text>
-              <Text variant="body-l">{section.description}</Text>
+              <Text variant="headline">{section.title}</Text>
+              <Text variant="body-m">{section.description}</Text>
             </Box>
             {!signedIn && (
               <Link to="/login" search={{ mode: "signup" }} variant="primary">
@@ -62,10 +73,14 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
               </Link>
             )}
           </Box>
+          {/* A 2x export with its drop shadow baked in. No width class: one would override the
+              width attribute and render it at its 2x pixel size. */}
           <img
             src={section.image}
             alt={section.imageAlt}
-            className="w-full min-w-0 shadow-modal lg:flex-1"
+            width={section.imageSize.width}
+            height={section.imageSize.height}
+            className="min-w-0 xl:self-start"
           />
         </Box>
       ))}

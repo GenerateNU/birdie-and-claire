@@ -32,6 +32,7 @@ import {
   HomeProductCardSize,
   ItemCardSize,
   ItemGridHeight,
+  LandingFeaturesSize,
   LogoSize,
   MenuWidth,
   ModalImageWidth,
@@ -118,6 +119,7 @@ export default {
         "logo-sidebar": LogoSize.sidebar.width,
         "logo-header": LogoSize.header.width,
         "logo-onboarding": LogoSize.onboarding.width,
+        "landing-features": LandingFeaturesSize.width,
         ...Object.fromEntries(
           Object.entries(OnboardingWidth).map(([key, value]) => [`onboarding-${key}`, value]),
         ),
@@ -125,8 +127,12 @@ export default {
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
         ),
       },
-      margin: { "onboarding-photo": OnboardingWidth.photo, "card-hover": CardHoverOutlineWidth },
-      gap: { "outfit-row": OutfitGridRowGap },
+      margin: {
+        "onboarding-photo": OnboardingWidth.photo,
+        "card-hover": CardHoverOutlineWidth,
+        "landing-cta": LandingFeaturesSize.ctaGap,
+      },
+      gap: { "outfit-row": OutfitGridRowGap, "landing-features": LandingFeaturesSize.sectionGap },
       maxWidth: {
         "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
@@ -163,6 +169,7 @@ export default {
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
         "logo-onboarding": LogoSize.onboarding.height,
+        "landing-feature": LandingFeaturesSize.sectionHeight,
       },
       maxHeight: { "scroll-area": ScrollAreaHeight },
       minHeight: {
@@ -178,6 +185,7 @@ export default {
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
+        "landing-cta": LandingFeaturesSize.ctaGap,
       },
       // An anchor jump stops this far down, so the sticky header doesn't cover the section.
       scrollMargin: { "landing-header": landingHeaderHeight },
