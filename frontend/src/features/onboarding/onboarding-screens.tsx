@@ -22,7 +22,7 @@ type WelcomeProps = {
 
 export function Welcome({ onStart }: WelcomeProps) {
   return (
-    <Page className="relative flex items-center justify-center">
+    <Page className="relative flex items-center justify-center overflow-hidden">
       <Box className="absolute inset-0 grid grid-cols-3">
         {welcomePhotos.map((photo) => (
           <CardImage key={photo} src={photo} className="size-full" />

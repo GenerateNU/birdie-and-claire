@@ -1,4 +1,4 @@
-import { ArrowRightIcon, PlusIcon, SidebarSimpleIcon, type Icon } from "@phosphor-icons/react";
+import { GearIcon, PlusIcon, SidebarSimpleIcon, type Icon } from "@phosphor-icons/react";
 import type { LinkProps } from "@tanstack/react-router";
 
 import stamp from "@/design-system/assets/stamp.png";
@@ -52,7 +52,7 @@ export function Sidebar({
   return (
     <nav
       aria-label="Sidebar"
-      className={`flex h-full flex-col gap-lg border-r bg-background px-md py-lg ${
+      className={`flex h-full flex-col gap-lg overflow-x-hidden whitespace-nowrap border-r bg-background px-md py-lg motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out ${
         collapsed ? "w-sidebar-collapsed items-center" : "w-sidebar"
       }`}
     >
@@ -153,7 +153,7 @@ function AccountLink({ account, collapsed }: AccountLinkProps) {
             <Box className="truncate text-label-l-strong">{name}</Box>
             <Box className="truncate text-body-s text-secondary">{detail}</Box>
           </Box>
-          <ArrowRightIcon size={16} aria-hidden="true" />
+          <GearIcon size={16} aria-hidden="true" />
         </>
       )}
     </Link>

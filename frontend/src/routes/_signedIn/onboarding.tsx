@@ -53,9 +53,10 @@ function isPreferenceField(step: OnboardingStep): step is PreferenceField {
 
 const lastField = fieldOrder[fieldOrder.length - 1];
 
-// The moves the Figma prototype animates. It snaps on every other move, Bottoms to Shoes and Back
-// included, and onboarding matches it on purpose.
+// The moves the Figma prototype animates, plus Welcome to the first question. It snaps on every
+// other move, Bottoms to Shoes and Back included, and onboarding matches it on purpose.
 const crossfadedMoves: [from: OnboardingStep, to: OnboardingStep][] = [
+  ["welcome", "owns-pieces"],
   ["owns-pieces", "add-method"],
   ["owns-pieces", "explore-style"],
   ["pick-pieces", "explore-style"],
