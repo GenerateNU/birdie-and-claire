@@ -135,7 +135,7 @@ func TestSharedOutfitShowsDescriptionAndTags(t *testing.T) {
 func TestShareLinksToFrontendPageAndCreditsOwner(t *testing.T) {
 	db := openTestDB(t)
 	outfitID, ownerID := insertTestOutfit(t, db)
-	if _, err := db.Exec(`UPDATE users SET name = 'Birdie' WHERE id = $1`, ownerID); err != nil {
+	if _, err := db.Exec(`UPDATE users SET first_name = 'Lok Ye', last_name = 'Young' WHERE id = $1`, ownerID); err != nil {
 		t.Fatalf("name owner: %v", err)
 	}
 	service := services.NewOutfitService(repository.New(db), "")
@@ -152,8 +152,19 @@ func TestShareLinksToFrontendPageAndCreditsOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get shared outfit: %v", err)
 	}
-	if outfit.OwnerID != ownerID || outfit.OwnerName != "Birdie" {
-		t.Fatalf("owner = %s %q, want %s %q", outfit.OwnerID, outfit.OwnerName, ownerID, "Birdie")
+	if outfit.OwnerID != ownerID || outfit.OwnerName != "Lok Ye Young" {
+		t.Fatalf("owner = %s %q, want %s %q", outfit.OwnerID, outfit.OwnerName, ownerID, "Lok Ye Young")
+	}
+
+	if _, err := db.Exec(`UPDATE users SET last_name = '' WHERE id = $1`, ownerID); err != nil {
+		t.Fatalf("clear last name: %v", err)
+	}
+	outfit, err = service.GetShared(context.Background(), outfitID)
+	if err != nil {
+		t.Fatalf("get shared outfit: %v", err)
+	}
+	if outfit.OwnerName != "Lok Ye" {
+		t.Fatalf("owner name without a last name = %q, want %q", outfit.OwnerName, "Lok Ye")
 	}
 }
 

@@ -7,11 +7,15 @@ import (
 	"strings"
 	"testing"
 
+	"birdie-and-claire/internal/config"
 	"birdie-and-claire/internal/controllers"
 	"birdie-and-claire/internal/models"
+	"birdie-and-claire/internal/repository"
+	"birdie-and-claire/internal/server"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/google/uuid"
 )
 
 type userProbeInput struct {
@@ -20,42 +24,51 @@ type userProbeInput struct {
 
 type userProbeOutput struct {
 	Body struct {
-		Name string `json:"name"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
 	}
 }
 
 func userProbe(t *testing.T) humatest.TestAPI {
 	t.Helper()
 
-	_, api := humatest.New(t)
+	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
 	huma.Register(api, huma.Operation{
 		OperationID: "user-probe",
 		Method:      http.MethodPost,
 		Path:        "/probe",
 	}, func(_ context.Context, input *userProbeInput) (*userProbeOutput, error) {
 		output := &userProbeOutput{}
-		output.Body.Name = input.Body.Name
+		output.Body.FirstName = input.Body.FirstName
+		output.Body.LastName = input.Body.LastName
 		return output, nil
 	})
 
 	return api
 }
 
-func TestCreateUserName(t *testing.T) {
+func TestCreateUserNames(t *testing.T) {
 	tests := []struct {
-		name       string
-		body       map[string]any
-		wantStatus int
-		wantName   string
+		name          string
+		body          map[string]any
+		wantStatus    int
+		wantFirstName string
+		wantLastName  string
 	}{
-		{name: "empty", body: map[string]any{"name": ""}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "whitespace only", body: map[string]any{"name": "   "}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "non-breaking spaces only", body: map[string]any{"name": "  "}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "plain", body: map[string]any{"name": "Claire"}, wantStatus: http.StatusOK, wantName: "Claire"},
-		{name: "surrounding whitespace is trimmed", body: map[string]any{"name": "  Julie  "}, wantStatus: http.StatusOK, wantName: "Julie"},
-		{name: "maximum 100 characters", body: map[string]any{"name": strings.Repeat("n", 100)}, wantStatus: http.StatusOK, wantName: strings.Repeat("n", 100)},
-		{name: "above maximum 101 characters", body: map[string]any{"name": strings.Repeat("n", 101)}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "missing", body: map[string]any{}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "empty first name", body: map[string]any{"first_name": ""}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "whitespace only first name", body: map[string]any{"first_name": "   "}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "non-breaking spaces only first name", body: map[string]any{"first_name": "\u00a0\u00a0"}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "missing first name", body: map[string]any{"last_name": "Young"}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "first name only", body: map[string]any{"first_name": "Claire"}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
+		{name: "empty last name", body: map[string]any{"first_name": "Claire", "last_name": ""}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
+		{name: "whitespace only last name", body: map[string]any{"first_name": "Claire", "last_name": "   "}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
+		{name: "multi-word first name is kept whole", body: map[string]any{"first_name": "Lok Ye", "last_name": "Young"}, wantStatus: http.StatusOK, wantFirstName: "Lok Ye", wantLastName: "Young"},
+		{name: "multi-word last name is kept whole", body: map[string]any{"first_name": "Julie", "last_name": "van der Berg"}, wantStatus: http.StatusOK, wantFirstName: "Julie", wantLastName: "van der Berg"},
+		{name: "surrounding whitespace is trimmed", body: map[string]any{"first_name": "  Lok Ye  ", "last_name": "  Young  "}, wantStatus: http.StatusOK, wantFirstName: "Lok Ye", wantLastName: "Young"},
+		{name: "maximum 100 characters", body: map[string]any{"first_name": strings.Repeat("n", 100), "last_name": strings.Repeat("n", 100)}, wantStatus: http.StatusOK, wantFirstName: strings.Repeat("n", 100), wantLastName: strings.Repeat("n", 100)},
+		{name: "first name above maximum 101 characters", body: map[string]any{"first_name": strings.Repeat("n", 101)}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "last name above maximum 101 characters", body: map[string]any{"first_name": "Claire", "last_name": strings.Repeat("n", 101)}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "old name field", body: map[string]any{"name": "Claire"}, wantStatus: http.StatusUnprocessableEntity},
 	}
 
 	for _, test := range tests {
@@ -68,16 +81,36 @@ func TestCreateUserName(t *testing.T) {
 				return
 			}
 
-			var echoed struct {
-				Name string `json:"name"`
-			}
-			if err := json.Unmarshal(response.Body.Bytes(), &echoed); err != nil {
+			var echoed userProbeOutput
+			if err := json.Unmarshal(response.Body.Bytes(), &echoed.Body); err != nil {
 				t.Fatalf("decode body %s: %v", response.Body, err)
 			}
-			if echoed.Name != test.wantName {
-				t.Fatalf("name = %q, want %q", echoed.Name, test.wantName)
+			if echoed.Body.FirstName != test.wantFirstName || echoed.Body.LastName != test.wantLastName {
+				t.Fatalf("names = %q, %q, want %q, %q", echoed.Body.FirstName, echoed.Body.LastName, test.wantFirstName, test.wantLastName)
 			}
 		})
+	}
+}
+
+func TestCreateUserStoresNamesAsGiven(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	users := repository.NewUserRepository(db)
+
+	for _, test := range []struct{ firstName, lastName string }{{"Lok Ye", "Young"}, {"Claire", ""}} {
+		id := uuid.New()
+		t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM users WHERE id = $1`, id) })
+
+		if _, err := users.CreateUser(ctx, id, test.firstName, test.lastName); err != nil {
+			t.Fatalf("create user: %v", err)
+		}
+		stored, err := users.GetByID(ctx, id)
+		if err != nil {
+			t.Fatalf("get user: %v", err)
+		}
+		if stored.FirstName != test.firstName || stored.LastName != test.lastName {
+			t.Fatalf("stored names = %q, %q, want %q, %q", stored.FirstName, stored.LastName, test.firstName, test.lastName)
+		}
 	}
 }
 

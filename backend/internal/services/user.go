@@ -14,7 +14,7 @@ import (
 type UserService interface {
 	GetUser(ctx context.Context) (models.CurrentUserResponse, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (models.UserResponse, error)
-	CreateUser(ctx context.Context, name string) (models.UserResponse, error)
+	CreateUser(ctx context.Context, firstName, lastName string) (models.UserResponse, error)
 	ReplaceStylePreferences(ctx context.Context, preferences models.StylePreferences) (models.CurrentUserResponse, error)
 }
 
@@ -31,7 +31,7 @@ func (s *userService) GetUser(ctx context.Context) (models.CurrentUserResponse, 
 	if err != nil {
 		return models.CurrentUserResponse{}, err
 	}
-	return models.CurrentUserResponse{UserResponse: models.UserResponse{ID: user.ID, Name: user.Name}, StylePreferences: user.StylePreferences}, nil
+	return models.CurrentUserResponse{UserResponse: models.UserResponse{ID: user.ID, FirstName: user.FirstName, LastName: user.LastName}, StylePreferences: user.StylePreferences}, nil
 }
 
 func (s *userService) GetUserByID(ctx context.Context, id uuid.UUID) (models.UserResponse, error) {
@@ -39,17 +39,17 @@ func (s *userService) GetUserByID(ctx context.Context, id uuid.UUID) (models.Use
 	if err != nil {
 		return models.UserResponse{}, err
 	}
-	return models.UserResponse{ID: user.ID, Name: user.Name}, nil
+	return models.UserResponse{ID: user.ID, FirstName: user.FirstName, LastName: user.LastName}, nil
 }
 
-func (s *userService) CreateUser(ctx context.Context, name string) (models.UserResponse, error) {
+func (s *userService) CreateUser(ctx context.Context, firstName, lastName string) (models.UserResponse, error) {
 	id := auth.UserID(ctx)
-	user, err := s.repo.User.CreateUser(ctx, id, name)
+	user, err := s.repo.User.CreateUser(ctx, id, firstName, lastName)
 	if err != nil {
 		return models.UserResponse{}, err
 	}
 	log.Debug(ctx, "created user", "user", id)
-	return models.UserResponse{ID: user.ID, Name: user.Name}, nil
+	return models.UserResponse{ID: user.ID, FirstName: user.FirstName, LastName: user.LastName}, nil
 }
 
 func (s *userService) ReplaceStylePreferences(ctx context.Context, preferences models.StylePreferences) (models.CurrentUserResponse, error) {
@@ -58,5 +58,5 @@ func (s *userService) ReplaceStylePreferences(ctx context.Context, preferences m
 	if err != nil {
 		return models.CurrentUserResponse{}, err
 	}
-	return models.CurrentUserResponse{UserResponse: models.UserResponse{ID: user.ID, Name: user.Name}, StylePreferences: user.StylePreferences}, nil
+	return models.CurrentUserResponse{UserResponse: models.UserResponse{ID: user.ID, FirstName: user.FirstName, LastName: user.LastName}, StylePreferences: user.StylePreferences}, nil
 }
