@@ -51,16 +51,13 @@ type FeatureSectionsProps = {
 
 export function FeatureSections({ signedIn }: FeatureSectionsProps) {
   return (
-    <Box
-      id="features"
-      className="relative flex flex-col gap-landing-features lg:scroll-mt-landing-header"
-    >
+    <Box className="relative flex flex-col gap-landing-features">
       {SECTIONS.map((section, index) => (
         <Box
           key={section.title}
           data-thread="section"
           className={joinClasses(
-            "flex flex-col gap-xl lg:flex-row lg:items-center lg:gap-xxxl",
+            "reveal-on-scroll flex flex-col gap-xl lg:snap-center lg:flex-row lg:items-center lg:gap-xxxl",
             index % 2 === 1 ? "lg:flex-row-reverse" : undefined,
           )}
         >

@@ -23,7 +23,7 @@ const MAX_LOOP_SIZE = 24;
 const CLEARANCE = 6;
 
 // How far the run down the gutter sways either side.
-const WAVE_SWAY = 10;
+const WAVE_SWAY = 28;
 
 // Figma's heart, from the thread in the Features tab frame, measured from where the thread arrives.
 // It climbs into the right lobe, dips to the notch, rounds the left lobe, crosses itself at the
@@ -262,7 +262,16 @@ function curveTo(from: Point, to: Point, gutter?: Gutter, heartScale?: number) {
     return `C ${point({ x: from.x, y: from.y + bend })} ${arrivalControl(to, bend, heartScale)} ${point(to)}`;
   }
 
-  const out = { x: gutter.x, y: Math.max(gutter.clearY, from.y + CLEARANCE) };
+  // Starting right of the copy, as from the first heart's tail, it can drop as it swings in. From
+  // over the copy it has to reach the gutter in the gap above it.
+  const startsBeside = from.x >= gutter.x;
+  const reach = Math.min(120, Math.max(0, to.y - from.y) / 3);
+
+  const out = {
+    x: gutter.x,
+    y: startsBeside ? from.y + reach : Math.max(gutter.clearY, from.y + CLEARANCE),
+  };
+
   const drop = (out.y - from.y) / 2;
   const swoop = Math.min(120, Math.max(0, to.y - out.y) / 3);
   const back = { x: gutter.x, y: Math.max(out.y, to.y - swoop) };
@@ -277,7 +286,7 @@ function curveTo(from: Point, to: Point, gutter?: Gutter, heartScale?: number) {
 // A gentle S down the gutter, so the long straight run reads as thread rather than a rule.
 function wave(from: Point, to: Point) {
   const third = (to.y - from.y) / 3;
-  const sway = Math.min(WAVE_SWAY, third / 4);
+  const sway = Math.min(WAVE_SWAY, third / 3);
 
   return `C ${point({ x: from.x + sway, y: from.y + third })} ${point({ x: to.x - sway, y: to.y - third })} ${point(to)}`;
 }

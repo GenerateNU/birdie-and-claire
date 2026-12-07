@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 import plugin from "tailwindcss/plugin";
 
 import { AvatarSize } from "./src/design-system/tokens/avatar-size";
@@ -60,6 +61,8 @@ import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
+
+const { screens } = defaultTheme;
 
 // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
 const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
@@ -256,6 +259,23 @@ export default {
             fontDisplay: "swap",
           },
         },
+        // The landing page snaps each feature section to the middle of the screen, below the sticky
+        // header, when a scroll stops near one. Only at lg: stacked sections on a phone are tall
+        // enough that snapping fights the thumb. :has scopes it to the page that has them.
+        {
+          [`@media (min-width: ${screens.lg})`]: {
+            "html:has([data-scroll-snap='landing'])": {
+              scrollSnapType: "y proximity",
+              scrollPaddingTop: landingHeaderHeight,
+            },
+          },
+        },
+        {
+          "@keyframes reveal-on-scroll": {
+            from: { opacity: "0", transform: `translateY(${Spacing.xl})` },
+            to: { opacity: "1", transform: "none" },
+          },
+        },
         {
           body: {
             backgroundColor: BackgroundColor.background,
@@ -288,6 +308,17 @@ export default {
           textAlign: "left",
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
+        // Fades and lifts an element in as it scrolls into view, driven by the scroll itself. Where
+        // scroll-driven animations aren't supported, or motion is reduced, it simply shows.
+        "@supports (animation-timeline: view())": {
+          "@media (prefers-reduced-motion: no-preference)": {
+            ".reveal-on-scroll": {
+              animation: "reveal-on-scroll linear both",
+              animationTimeline: "view()",
+              animationRange: "entry 10% cover 35%",
+            },
+          },
+        },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",

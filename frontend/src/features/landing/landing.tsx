@@ -3,6 +3,7 @@ import heroPhoto from "@/design-system/assets/landing/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
 import { FeatureSections } from "@/features/landing/feature-sections";
 import { FeatureThread } from "@/features/landing/feature-thread";
+import { featuresScroll } from "@/features/landing/features-scroll";
 import { LandingHeader } from "@/features/landing/landing-header";
 import { useParallax } from "@/features/landing/use-parallax";
 
@@ -16,11 +17,15 @@ export function Landing({ signedIn }: LandingProps) {
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
-        <Box className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:px-xxxl">
+        <Box
+          id="features"
+          data-scroll-snap="landing"
+          className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:scroll-mt-landing-header lg:px-xxxl"
+        >
           <Box className="relative mx-auto w-full max-w-landing-features">
             <FeatureThread />
             <FeatureSections signedIn={signedIn} />
-            <Box className="relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg">
+            <Box className="reveal-on-scroll relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg">
               <Box data-thread="cta-copy" className="flex flex-col gap-xs">
                 <Text variant="headline" className="max-lg:text-heading-m">
                   Ready to get started?
@@ -48,7 +53,7 @@ function Hero({ signedIn }: HeroProps) {
   const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, scale: 1.12 });
 
   return (
-    <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:px-xxxl">
+    <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:snap-start lg:px-xxxl">
       <img
         ref={photoRef}
         src={heroPhoto}
@@ -71,6 +76,7 @@ function Hero({ signedIn }: HeroProps) {
           <Link
             to="/"
             hash="features"
+            hashScrollIntoView={featuresScroll()}
             variant="secondary"
             trailingIcon={ArrowRightIcon}
             className="focus-visible:outline-focus-inverse"
