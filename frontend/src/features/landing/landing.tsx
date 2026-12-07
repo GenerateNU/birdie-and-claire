@@ -16,13 +16,15 @@ export function Landing({ signedIn }: LandingProps) {
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
-        <Box className="overflow-x-clip px-md py-xxxl lg:px-xxxl xl:pb-landing-cta">
-          <Box className="relative mx-auto w-full max-w-content-2xl xl:w-landing-features">
+        <Box className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:px-xxxl">
+          <Box className="relative mx-auto w-full max-w-landing-features">
             <FeatureThread />
             <FeatureSections signedIn={signedIn} />
-            <Box className="relative mt-xxxl flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between xl:mt-landing-cta xl:px-lg">
+            <Box className="relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg">
               <Box data-thread="cta-copy" className="flex flex-col gap-xs">
-                <Text variant="headline">Ready to get started?</Text>
+                <Text variant="headline" className="max-lg:text-heading-m">
+                  Ready to get started?
+                </Text>
                 <Text variant="body-l">Visualize your next outfit.</Text>
               </Box>
               {!signedIn && (
@@ -56,7 +58,9 @@ function Hero({ signedIn }: HeroProps) {
       <Box className="absolute inset-0 bg-photo-overlay" />
       <Box className="relative flex w-full flex-col items-center gap-xxl">
         <Box className="flex max-w-content-xl flex-col items-center gap-xs text-center">
-          <Text variant="display">Meet Birdie & Claire’s closet curator</Text>
+          <Text variant="display" className="max-lg:text-heading-l">
+            Meet Birdie & Claire’s closet curator
+          </Text>
           <Text variant="body-l">
             A personalized digital look-book that helps you visualize outfit ideas: create your own
             outfits from scratch, get occasion-based styling, and save outfits you love to look back

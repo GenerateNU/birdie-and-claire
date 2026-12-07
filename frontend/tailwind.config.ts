@@ -121,7 +121,6 @@ export default {
         "logo-sidebar": LogoSize.sidebar.width,
         "logo-header": LogoSize.header.width,
         "logo-onboarding": LogoSize.onboarding.width,
-        "landing-features": LandingFeaturesSize.width,
         "loading-rack": LoadingRackSize.width,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).map(([key, box]) => [`loading-shirt-${key}`, box.width]),
@@ -151,6 +150,7 @@ export default {
         "loading-lines": LoadingRackSize.linesGap,
       },
       maxWidth: {
+        "landing-features": LandingFeaturesSize.width,
         "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
@@ -186,7 +186,6 @@ export default {
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
         "logo-onboarding": LogoSize.onboarding.height,
-        "landing-feature": LandingFeaturesSize.sectionHeight,
         "loading-rack": LoadingRackSize.height,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).map(([key, box]) => [`loading-shirt-${key}`, box.height]),
@@ -207,6 +206,7 @@ export default {
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
         "landing-cta": LandingFeaturesSize.ctaGap,
+        "landing-features": LandingFeaturesSize.top,
       },
       // An anchor jump stops this far down, so the sticky header doesn't cover the section.
       scrollMargin: { "landing-header": landingHeaderHeight },

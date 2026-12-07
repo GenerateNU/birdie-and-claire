@@ -11,15 +11,75 @@ type Rect = { left: number; top: number; width: number; height: number };
 // copy it is getting past.
 type Gutter = { x: number; clearY: number };
 
-const HEART_SIZE = 28;
+// The column width the thread's sizes come from: Figma's 1040px feature column.
+const DESIGN_WIDTH = 1040;
 
-// How far past the content's right edge the thread runs when it has to pass beside copy.
-const GUTTER = 8;
+// How far past the copy the thread runs when it passes beside it.
+const GUTTER = 24;
 
 const MAX_LOOP_SIZE = 24;
 
 // How far above the copy the thread finishes swinging out to the gutter.
 const CLEARANCE = 6;
+
+// How far the run down the gutter sways either side.
+const WAVE_SWAY = 10;
+
+// Figma's heart, from the thread in the Features tab frame, measured from where the thread arrives.
+// It climbs into the right lobe, dips to the notch, rounds the left lobe, crosses itself at the
+// tip, and leaves as a tail curling down. At scale 1 it is about 66px wide.
+const HEART: [Point, Point, Point][] = [
+  [
+    { x: 30, y: -22.8 },
+    { x: 29.6, y: -33.9 },
+    { x: 24.6, y: -39.9 },
+  ],
+  [
+    { x: 18.9, y: -46.7 },
+    { x: 7.2, y: -47.9 },
+    { x: 1.1, y: -40.4 },
+  ],
+  [
+    { x: -4.7, y: -33.4 },
+    { x: -3.7, y: -32 },
+    { x: -5.4, y: -30.9 },
+  ],
+  [
+    { x: -5.7, y: -30 },
+    { x: -8.7, y: -43.1 },
+    { x: -15.4, y: -47.4 },
+  ],
+  [
+    { x: -25.4, y: -53.9 },
+    { x: -35.4, y: -47.4 },
+    { x: -35.9, y: -37.9 },
+  ],
+  [
+    { x: -36.4, y: -28.4 },
+    { x: -27.8, y: -13.8 },
+    { x: -17.4, y: -3.4 },
+  ],
+  [
+    { x: -3.9, y: 11.1 },
+    { x: 7.6, y: 16.6 },
+    { x: 22, y: 26.6 },
+  ],
+  [
+    { x: 40, y: 39.1 },
+    { x: 59, y: 73.3 },
+    { x: 40.5, y: 98.9 },
+  ],
+];
+
+const HEART_TAIL = HEART[HEART.length - 1][2];
+
+// How far the left lobe reaches left of the arrival point, and how far below it the thread crosses.
+const HEART_LEFT = -36.4;
+
+const HEART_CROSSING_DEPTH = 27;
+
+// The direction the thread comes into the heart from: down and to the left of where it arrives.
+const HEART_APPROACH = { x: -84, y: 64 };
 
 /**
  * A hand-drawn style thread behind the landing feature sections. It starts at a heart above the
@@ -83,26 +143,40 @@ function threadPath(container: HTMLElement) {
 
   if (sections.length === 0 || !ctaCopy) return undefined;
 
+  const width = container.offsetWidth;
+  const scale = Math.min(1, Math.max(0.55, width / DESIGN_WIDTH));
   const ctaButton = container.querySelector<HTMLElement>("[data-thread='cta']");
   const endCopy = rectWithin(ctaCopy, container);
   const endTarget = ctaButton ? rectWithin(ctaButton, container) : endCopy;
-  const gutterX = container.offsetWidth + GUTTER;
 
-  const startTip = { x: container.offsetWidth - HEART_SIZE, y: -CLEARANCE * 3 };
-  const commands = [`M ${point(startTip)}`, heart(startTip, -1)];
-  let current = startTip;
+  function gutterBeside(copy: Rect): Gutter {
+    return { x: Math.min(width + GUTTER / 3, right(copy) + GUTTER), clearY: copy.top - CLEARANCE };
+  }
+
+  // The first heart sits in the room above the first section's top right corner, its tail
+  // dropping into it.
+  const startHeart = {
+    x: width - HEART_TAIL.x * scale,
+    y: -HEART_CROSSING_DEPTH * scale - CLEARANCE,
+  };
+
+  const leadIn = {
+    x: startHeart.x + HEART_APPROACH.x * scale,
+    y: startHeart.y + HEART_APPROACH.y * scale * 0.5,
+  };
+
+  const commands = [`M ${point(leadIn)}`, arriveAt(leadIn, startHeart, scale)];
+  let current = heart(commands, startHeart, scale);
 
   sections.forEach((section, index) => {
     const imageCenter = center(section.image);
-    const besideCopy = isAbove(section.copy, section.image);
-    const gutter = besideCopy ? { x: gutterX, clearY: section.copy.top - CLEARANCE } : undefined;
+    const gutter = isAbove(section.copy, section.image) ? gutterBeside(section.copy) : undefined;
     commands.push(curveTo(current, imageCenter, gutter));
     current = imageCenter;
 
     const next = sections[index + 1];
     const nextTop = next ? Math.min(next.copy.top, next.image.top) : endCopy.top;
     const gapTop = bottom(section.image);
-
     const gap = nextTop - gapTop;
 
     // High in the gap, so a stacked layout still has room to swing out to the gutter below it.
@@ -115,14 +189,21 @@ function threadPath(container: HTMLElement) {
     current = loopAt;
   });
 
-  const endTip = {
-    x: endTarget.left + endTarget.width + HEART_SIZE,
-    y: endTarget.top + endTarget.height / 2 + HEART_SIZE / 2,
+  // The last heart sits above and right of the button, its tail curling down to the button's side.
+  // When the copy is stacked above the button, the heart moves right of the copy so it doesn't
+  // cover it.
+  const passesCopy = ctaButton !== null && isAbove(endCopy, endTarget);
+  const besideButton = right(endTarget) + GUTTER / 2 - HEART_TAIL.x * scale;
+  const besideCopy = right(endCopy) + GUTTER - HEART_LEFT * scale;
+
+  const endHeart = {
+    x: passesCopy ? Math.max(besideButton, besideCopy) : besideButton,
+    y: center(endTarget).y - HEART_TAIL.y * scale,
   };
 
-  const passesCopy = ctaButton !== null && isAbove(endCopy, endTarget);
-  const endGutter = passesCopy ? { x: gutterX, clearY: endCopy.top - CLEARANCE } : undefined;
-  commands.push(curveTo(current, endTip, endGutter), heart(endTip, 1));
+  const endGutter = passesCopy ? gutterBeside(endCopy) : undefined;
+  commands.push(curveTo(current, endHeart, endGutter, scale));
+  heart(commands, endHeart, scale);
 
   return commands.join(" ");
 }
@@ -167,25 +248,51 @@ function point({ x, y }: Point) {
   return `${x.toFixed(1)},${y.toFixed(1)}`;
 }
 
-// Leaves and arrives heading straight down. With a gutter, it swoops out past the right edge, runs
-// down beside the copy, and swoops back in to the target, so it never crosses text.
-function curveTo(from: Point, to: Point, gutter?: Gutter) {
-  if (gutter === undefined) {
-    const bend = (to.y - from.y) / 2;
+function right(rect: Rect) {
+  return rect.left + rect.width;
+}
 
-    return `C ${point({ x: from.x, y: from.y + bend })} ${point({ x: to.x, y: to.y - bend })} ${point(to)}`;
+// Leaves heading straight down. It arrives heading straight down too, or, given a heart scale,
+// climbing up and right into the heart the way Figma's thread does. With a gutter, it swoops out
+// to the side, runs down beside the copy, and swoops back in, so it never crosses text.
+function curveTo(from: Point, to: Point, gutter?: Gutter, heartScale?: number) {
+  if (gutter === undefined) {
+    const bend = Math.abs(to.y - from.y) / 2;
+
+    return `C ${point({ x: from.x, y: from.y + bend })} ${arrivalControl(to, bend, heartScale)} ${point(to)}`;
   }
 
-  const out = { x: gutter.x, y: gutter.clearY };
+  const out = { x: gutter.x, y: Math.max(gutter.clearY, from.y + CLEARANCE) };
   const drop = (out.y - from.y) / 2;
-  const swoop = Math.min(120, (to.y - out.y) / 3);
-  const back = { x: gutter.x, y: to.y - swoop };
+  const swoop = Math.min(120, Math.max(0, to.y - out.y) / 3);
+  const back = { x: gutter.x, y: Math.max(out.y, to.y - swoop) };
 
   return [
     `C ${point({ x: from.x, y: from.y + drop })} ${point({ x: gutter.x, y: out.y - drop })} ${point(out)}`,
-    `L ${point(back)}`,
-    `C ${point({ x: gutter.x, y: to.y })} ${point({ x: to.x + swoop, y: to.y })} ${point(to)}`,
+    wave(out, back),
+    `C ${point({ x: gutter.x, y: back.y + swoop })} ${arrivalControl(to, swoop, heartScale)} ${point(to)}`,
   ].join(" ");
+}
+
+// A gentle S down the gutter, so the long straight run reads as thread rather than a rule.
+function wave(from: Point, to: Point) {
+  const third = (to.y - from.y) / 3;
+  const sway = Math.min(WAVE_SWAY, third / 4);
+
+  return `C ${point({ x: from.x + sway, y: from.y + third })} ${point({ x: to.x - sway, y: to.y - third })} ${point(to)}`;
+}
+
+function arrivalControl(to: Point, bend: number, heartScale?: number) {
+  if (heartScale === undefined) return point({ x: to.x, y: to.y - bend });
+
+  return point({
+    x: to.x + HEART_APPROACH.x * heartScale,
+    y: to.y + HEART_APPROACH.y * heartScale,
+  });
+}
+
+function arriveAt(from: Point, to: Point, scale: number) {
+  return `C ${point(from)} ${arrivalControl(to, 0, scale)} ${point(to)}`;
 }
 
 // A teardrop curl to the right, like a cursive l, that ends where it started, still heading down.
@@ -202,17 +309,13 @@ function loop(space: number) {
   ].join(" ");
 }
 
-// A heart drawn from its bottom tip around both lobes and back. lean tilts the tail out of it.
-function heart(tip: Point, lean: 1 | -1) {
-  const size = HEART_SIZE;
+// Draws Figma's heart from where the thread arrives and returns where its tail ends.
+function heart(commands: string[], arrival: Point, scale: number) {
+  const at = ({ x, y }: Point) => point({ x: arrival.x + x * scale, y: arrival.y + y * scale });
 
-  const at = (dx: number, dy: number) =>
-    point({ x: tip.x + dx * size, y: tip.y - size + dy * size });
+  for (const [first, second, end] of HEART) {
+    commands.push(`C ${at(first)} ${at(second)} ${at(end)}`);
+  }
 
-  return [
-    `C ${at(0.1, 0.7)} ${at(0.6, 0.5)} ${at(0.5, 0.15)}`,
-    `C ${at(0.45, -0.1)} ${at(0.1, -0.1)} ${at(0, 0.25)}`,
-    `C ${at(-0.1, -0.1)} ${at(-0.45, -0.1)} ${at(-0.5, 0.15)}`,
-    `C ${at(-0.6, 0.5)} ${at(-0.1, 0.7)} ${at(0.05 * lean, 1)}`,
-  ].join(" ");
+  return { x: arrival.x + HEART_TAIL.x * scale, y: arrival.y + HEART_TAIL.y * scale };
 }

@@ -96,15 +96,16 @@ export const OutfitCardSize = {
 // The home hero's height and the photo's width (`h-hero`, `w-hero-photo`), from Figma.
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;
 
-// The landing page's feature sections at xl and up, from Figma's long Features tab frame: the
-// column (`w-landing-features`), each section's height (`h-landing-feature`), the space between
-// sections (`gap-landing-features`), and the space above the closing call to action
-// (`mt-landing-cta`). The thread drawn behind the sections is positioned against these.
+// The landing page's feature sections, from Figma's long Features tab frame: the widest the column
+// gets (`max-w-landing-features`), the room above the first section for the thread's heart
+// (`pt-landing-features`), the space between sections (`gap-landing-features`), and the
+// space above the closing call to action (`mt-landing-cta`, `pb-landing-cta`). The gaps are
+// Figma's at its 1512px frame and shrink with the viewport so the thread still has room to curl.
 export const LandingFeaturesSize = {
   width: "1040px",
-  sectionHeight: "452px",
-  sectionGap: "224px",
-  ctaGap: "334px",
+  top: "clamp(64px, 8vw, 112px)",
+  sectionGap: "clamp(48px, 15vw, 224px)",
+  ctaGap: "clamp(48px, 22vw, 334px)",
 } as const;
 
 // A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width
