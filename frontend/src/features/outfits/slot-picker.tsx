@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { suggestOutfitItemsOptions } from "@/api/generated/@tanstack/react-query.gen";
+import type { ListBirdieAndClaireProductsData } from "@/api/generated/types.gen";
 import {
   Box,
   Button,
@@ -82,6 +83,24 @@ const SUGGESTION_LIMIT = 30;
 const SUGGESTIONS_STALE_MS = 5 * 60 * 1000;
 
 const PAGE_SIZE = 24;
+
+/** The query behind a card's owned or catalog list. The editor's help tour reads the same one, so
+ * its demo shows pieces the picker lists. */
+export function slotProductsQuery(
+  card: OutfitCard,
+  list: ProductList,
+  search: string | undefined,
+): ListBirdieAndClaireProductsData["query"] {
+  const filter = cardFilter(card);
+
+  return {
+    ...filter,
+    slot: [filter.slot],
+    owned_only: list === "owned",
+    q: search,
+    limit: PAGE_SIZE,
+  };
+}
 
 /** Picks a product for one card of the outfit: a swap for a filled spot, or an add for an empty card. */
 export function SlotPicker({
@@ -334,7 +353,6 @@ function SlotProducts({
   onPickedChange,
 }: SlotProductsProps) {
   const copy = PRODUCT_LIST_COPY[list];
-  const filter = cardFilter(card);
 
   const {
     data,
@@ -345,13 +363,7 @@ function SlotProducts({
     isFetching,
     isFetchNextPageError,
     refetch,
-  } = useSearchedProductPages({
-    ...filter,
-    slot: [filter.slot],
-    owned_only: list === "owned",
-    q: search,
-    limit: PAGE_SIZE,
-  });
+  } = useSearchedProductPages(slotProductsQuery(card, list, search));
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 

@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
+import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
 import { cardFor, type Product } from "@/features/outfits/outfit-items";
@@ -12,6 +13,7 @@ import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save
 import { SlotPicker } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useCanvasHint } from "@/features/outfits/use-canvas-hint";
+import { useEditorTour } from "@/features/outfits/use-editor-tour";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
 /** What the editor hands its caller to save. */
@@ -59,6 +61,7 @@ export function OutfitEditor({
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const leave = useLeaveGuard(draft.isDirty);
   const savedRef = useRef(false);
+  const tour = useEditorTour();
 
   const canvasHint = useCanvasHint(draft.shownItems.length > 0);
   const shownOriginIds = new Set(draft.shownItems.map((item) => item.original.id));
@@ -180,7 +183,7 @@ export function OutfitEditor({
               variant="ghost"
               size="sm"
               leadingIcon={QuestionIcon}
-              disabled
+              onClick={tour.show}
               className="absolute left-md top-md z-10"
             />
             {canvasHint.visible && (
@@ -231,6 +234,7 @@ export function OutfitEditor({
         message="Save your edits before leaving."
         actions={leaveDialogActions}
       />
+      <EditorTour open={tour.open} onClose={tour.close} />
     </EditorFrame>
   );
 }
