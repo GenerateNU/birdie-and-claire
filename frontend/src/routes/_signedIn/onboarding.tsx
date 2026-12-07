@@ -1,7 +1,8 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { replaceCurrentUserStylePreferencesMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { Box, Button, ImageOptionCard, Modal, Page, Text } from "@/design-system";
@@ -52,6 +53,18 @@ function isPreferenceField(step: OnboardingStep): step is PreferenceField {
 
 const lastField = fieldOrder[fieldOrder.length - 1];
 
+// The moves the Figma prototype animates, plus Welcome to the first question. It snaps on every
+// other move, Bottoms to Shoes and Back included, and onboarding matches it on purpose.
+const crossfadedMoves: [from: OnboardingStep, to: OnboardingStep][] = [
+  ["welcome", "owns-pieces"],
+  ["owns-pieces", "add-method"],
+  ["owns-pieces", "explore-style"],
+  ["pick-pieces", "explore-style"],
+  ["explore-style", "style"],
+  ["style", "neckline"],
+  ["neckline", "bottoms"],
+];
+
 function previousStep(step: OnboardingStep): OnboardingStep | null {
   if (isPreferenceField(step)) {
     const index = fieldOrder.indexOf(step);
@@ -91,6 +104,32 @@ function Onboarding() {
 
   const back = previousStep(step);
 
+  // The steps share one route, so the browser would keep the last step's scroll position, and a
+  // phone that scrolled down to Next would open the next step partway down. A layout effect moves
+  // it before the paint, and inside a crossfade before the browser snapshots the new step.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  function goTo(next: OnboardingStep) {
+    const crossfades = crossfadedMoves.some(([from, to]) => from === step && to === next);
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!crossfades || prefersReducedMotion || !("startViewTransition" in document)) {
+      setStep(next);
+
+      return;
+    }
+
+    // The browser blends a snapshot of the old screen into the new one, so parts both screens share
+    // stay still. flushSync puts the new screen in the DOM before the browser snapshots it. The
+    // browser calls this a frame later, so a Back click in between has already moved off `step`,
+    // and this leaves it there.
+    document.startViewTransition(() =>
+      flushSync(() => setStep((current) => (current === step ? next : current))),
+    );
+  }
+
   function toggle(field: PreferenceField, value: PreferenceValue, pressed: boolean) {
     setPreferences((current) => togglePreference(current, field, value, pressed));
   }
@@ -102,7 +141,7 @@ function Onboarding() {
       return;
     }
 
-    setStep(fieldOrder[fieldOrder.indexOf(field) + 1]);
+    goTo(fieldOrder[fieldOrder.indexOf(field) + 1]);
   }
 
   function nextButtonLabel(field: PreferenceField) {
@@ -114,31 +153,37 @@ function Onboarding() {
   }
 
   if (step === "welcome") {
-    return <Welcome onStart={() => setStep("owns-pieces")} />;
+    return <Welcome onStart={() => goTo("owns-pieces")} />;
   }
 
   if (step === "explore-style") {
-    return <ExploreStyle onContinue={() => setStep("style")} />;
+    return <ExploreStyle onContinue={() => goTo("style")} />;
   }
 
   if (!isPreferenceField(step)) {
     return (
-      <OwnedPiecesLayout onBack={back === null ? null : () => setStep(back)} stage="owned-items">
+      <OwnedPiecesLayout onBack={back === null ? null : () => goTo(back)} stage="owned-items">
         {step === "owns-pieces" && (
           <ChoiceQuestion
-            heading={<Text variant="heading-l">Do you own any Birdie & Claire clothes?</Text>}
+            heading={
+              <Text variant="heading-l" className="max-sm:text-heading-m">
+                Do you own any Birdie & Claire clothes?
+              </Text>
+            }
             options={[
               { value: "add-method", label: "Yes, I'm an existing customer!" },
               { value: "explore-style", label: "No, I'm new!" },
             ]}
-            onSelect={setStep}
+            onSelect={goTo}
           />
         )}
         {(step === "add-method" || step === "pick-pieces") && (
           <ChoiceQuestion
             heading={
               <>
-                <Text variant="display">Welcome back!</Text>
+                <Text variant="display" className="max-sm:text-heading-l">
+                  Welcome back!
+                </Text>
                 <Text variant="heading-m">Add your Birdie & Claire items</Text>
               </>
             }
@@ -149,12 +194,12 @@ function Onboarding() {
                 subtitle: "Bring me to the Birdie & Claire catalog",
               },
             ]}
-            onSelect={setStep}
+            onSelect={goTo}
           />
         )}
         <Modal
           open={step === "pick-pieces"}
-          onClose={() => setStep("add-method")}
+          onClose={() => goTo("add-method")}
           title="Add Items"
           subtitle="You can always add more items in settings later!"
           actions={[]}
@@ -162,7 +207,7 @@ function Onboarding() {
           busy={savingPieces}
           size="lg"
         >
-          <PiecePicker onSaved={() => setStep("explore-style")} />
+          <PiecePicker onSaved={() => goTo("explore-style")} fitsPhones />
         </Modal>
       </OwnedPiecesLayout>
     );
@@ -175,16 +220,18 @@ function Onboarding() {
           label="Back"
           leadingIcon={ArrowLeftIcon}
           variant="ghost"
-          className="absolute left-md top-md"
+          className="absolute left-md top-md max-sm:static max-sm:self-start"
           disabled={saving}
-          onClick={() => setStep(back)}
+          onClick={() => goTo(back)}
         />
       )}
       <OnboardingStepper stage={step === "style" ? "style" : "fit"} />
 
       <Box className="flex w-full flex-1 flex-col items-center justify-center gap-lg">
-        <Box className="flex flex-col items-center gap-sm">
-          <Text variant="display">{questions[step].prompt}</Text>
+        <Box className="flex flex-col items-center gap-sm text-center">
+          <Text variant="display" className="max-sm:text-heading-l">
+            {questions[step].prompt}
+          </Text>
           {questions[step].subtitle !== undefined && (
             <Text variant="heading-m-italic">{questions[step].subtitle}</Text>
           )}
@@ -235,7 +282,7 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
   // Five shoe cards in a row are wider than a 1280px screen. On lg they shrink to stay on one row,
   // so the step fits the screen height instead of wrapping to a second row.
   return (
-    <Box className="flex w-full flex-wrap justify-center gap-lg lg:flex-nowrap">
+    <Box className="grid w-full grid-cols-2 gap-lg sm:flex sm:flex-wrap sm:justify-center lg:flex-nowrap">
       {options.map((option) => (
         <ImageOptionCard
           key={option.value}
@@ -244,7 +291,7 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
           src={option.image}
           pressed={picked.includes(option.value)}
           onPressedChange={(pressed) => onToggle(field, option.value, pressed)}
-          size="lg"
+          size="lg-fluid"
           selection="multi"
           fit={field === "style" ? "cover" : "contain"}
           disabled={disabled}

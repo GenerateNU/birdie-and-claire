@@ -32,6 +32,16 @@ const sizeClasses = {
     checkBox: "size-control",
     checkIconSize: 12,
   },
+  // md from the sm breakpoint up, narrowing to its grid cell when four md cards don't fit across, as
+  // on a tablet. On phones it fills its cell, with sm's photo height, so two fit across a modal.
+  "md-fluid": {
+    card: "w-full sm:w-item-md sm:max-w-full",
+    photo: "h-item-sm sm:h-item-md",
+    name: "text-label-l-strong",
+    stamp: "size-stamp-md",
+    checkBox: "size-lg",
+    checkIconSize: 16,
+  },
   xs: {
     card: "w-item-xs",
     photo: "h-item-xs",

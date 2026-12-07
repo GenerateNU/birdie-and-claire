@@ -56,11 +56,15 @@ const pageSize = 24;
 
 type PiecePickerProps = {
   onSaved: () => void;
+  /** Lays the picker out for phones and tablets: the tab bar stacked, the catalog's phone and
+   * tablet grid, and the buttons stacked on a phone. Only onboarding sets it, so My Pieces keeps
+   * its layout. */
+  fitsPhones?: boolean;
 };
 
 /** Picks the catalog pieces the shopper owns and saves the change. Pieces they already own start
  * selected, and unselecting one removes it. Onboarding and My Pieces both open it in the Add Items modal. */
-export function PiecePicker({ onSaved }: PiecePickerProps) {
+export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
   const [showingSelectedItems, setShowingSelectedItems] = useState(false);
@@ -147,6 +151,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
         value={tab.value}
         onValueChange={setTabValue}
         disabled={saving}
+        stackOnPhones={fitsPhones}
         trailing={
           <SearchField
             variant="bare"
@@ -162,12 +167,12 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
         }
       >
         {/* A fixed height, so the modal keeps one size whichever tab is open, capped so the modal
-            fits a short screen: 300px is about the modal's header, tabs, buttons, and margin. It
-            keeps at least a card photo's height, and on a screen too short for that the modal
-            scrolls. A scroll box clips on every side, so the padding leaves room for the selected
-            ring and hover outline outside the cards, and the negative margin keeps the grid where
-            Figma puts it. */}
-        <Box className="scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm">
+            fits a short screen. A scroll box clips on every side, so the padding leaves room for the
+            selected ring and hover outline outside the cards, and the negative margin keeps the grid
+            where Figma puts it. */}
+        <Box
+          className={`scrollbar-thin -m-sm h-item-grid-fit overflow-y-auto p-sm ${fitsPhones ? "max-sm:h-item-grid-fit-phone" : ""}`}
+        >
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
@@ -180,6 +185,7 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
             disabled={saving}
             atLimit={atLimit}
             markOwned={false}
+            fitsPhones={fitsPhones}
           />
         </Box>
       </TabBar>
@@ -188,7 +194,14 @@ export function PiecePicker({ onSaved }: PiecePickerProps) {
           That's the most you can add at once.
         </Text>
       )}
-      <Box className="flex justify-end gap-sm">
+      {/* Too wide side by side on a phone, so fitsPhones stacks them there with Add on top. */}
+      <Box
+        className={
+          fitsPhones
+            ? "flex flex-col-reverse gap-sm sm:flex-row sm:justify-end"
+            : "flex justify-end gap-sm"
+        }
+      >
         <Button
           label={`${selectedCount} ${selectedCount === 1 ? "Item" : "Items"} Selected`}
           variant="secondary"
@@ -266,7 +279,17 @@ type CatalogProps = {
   atLimit: boolean;
   // Labels the shopper's own pieces "Owned". Add Items leaves it off, since owned pieces start selected there.
   markOwned: boolean;
+  fitsPhones?: boolean;
 };
+
+const catalogLayouts = {
+  fixed: { grid: "grid grid-cols-4 gap-lg", card: "md", skeleton: "h-item-md w-item-md" },
+  fitsPhones: {
+    grid: "grid grid-cols-2 gap-lg sm:grid-cols-4",
+    card: "md-fluid",
+    skeleton: "h-item-sm w-full sm:h-item-md sm:w-item-md sm:max-w-full",
+  },
+} as const;
 
 /** One catalog tab's pieces as selectable cards, narrowed by search. Add Items and the occasion
  * flow's Style Birdie & Claire Items picker both use it. */
@@ -278,7 +301,10 @@ export function Catalog({
   disabled,
   atLimit,
   markOwned,
+  fitsPhones = false,
 }: CatalogProps) {
+  const layout = catalogLayouts[fitsPhones ? "fitsPhones" : "fixed"];
+
   const {
     data,
     isPending,
@@ -293,7 +319,7 @@ export function Catalog({
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
-    return <CatalogLoading />;
+    return <CatalogLoading layout={layout} />;
   }
 
   if (!data) {
@@ -304,7 +330,7 @@ export function Catalog({
 
   // An empty placeholder is the last search's answer, not this one's.
   if (isPlaceholderData && products.length === 0) {
-    return <CatalogLoading />;
+    return <CatalogLoading layout={layout} />;
   }
 
   if (products.length === 0) {
@@ -329,6 +355,7 @@ export function Catalog({
           name={product.title}
           detail={markOwned && product.owned ? "Owned" : undefined}
           src={product.image_url}
+          size={layout.card}
           selection={{
             selected: pressed,
             onSelectedChange: (nextPressed) => onToggle(product, nextPressed),
@@ -341,10 +368,10 @@ export function Catalog({
 
   return (
     <>
-      <ul className="grid grid-cols-4 gap-lg">
+      <ul className={layout.grid}>
         {exactMatches.map((product) => card(product))}
         {similarProducts.length > 0 && (
-          <li className="col-span-4">
+          <li className="col-span-full">
             <Text variant="caption" className="text-secondary">
               {similarProductsHeading("pieces", search, exactMatches.length > 0)}
             </Text>
@@ -364,11 +391,15 @@ export function Catalog({
   );
 }
 
-function CatalogLoading() {
+type CatalogLoadingProps = {
+  layout: (typeof catalogLayouts)[keyof typeof catalogLayouts];
+};
+
+function CatalogLoading({ layout }: CatalogLoadingProps) {
   return (
-    <Box role="status" aria-label="Loading pieces" className="grid grid-cols-4 gap-lg">
+    <Box role="status" aria-label="Loading pieces" className={layout.grid}>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
-        <Skeleton key={item} className="h-item-md w-item-md" />
+        <Skeleton key={item} className={layout.skeleton} />
       ))}
     </Box>
   );

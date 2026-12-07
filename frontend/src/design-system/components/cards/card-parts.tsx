@@ -11,13 +11,17 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 // still. They rely on the card's root carrying `group` and `relative`, and they leave hover out of
 // a disabled card by not being rendered.
 
+// The Figma prototype fades a card's hover look in and out over 0.15s.
+const hoverFadeClasses =
+  "motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out";
+
 /** The light outline around a hovered card. */
 export function CardHoverOutline() {
   return (
     <Box
       data-card-hover
       aria-hidden="true"
-      className="pointer-events-none absolute inset-card-hover border opacity-0 group-hover:opacity-100"
+      className={`pointer-events-none absolute inset-card-hover border opacity-0 group-hover:opacity-100 ${hoverFadeClasses}`}
     />
   );
 }
@@ -28,7 +32,7 @@ export function CardWash() {
     <Box
       data-card-wash
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 bg-background opacity-0 group-hover:opacity-wash"
+      className={`pointer-events-none absolute inset-0 bg-background opacity-0 group-hover:opacity-wash ${hoverFadeClasses}`}
     />
   );
 }
@@ -75,7 +79,7 @@ export function CardCheckBox({
     : "border-primary bg-card";
 
   const showOnHover = hoverOnly && !checked;
-  const hoverClasses = showOnHover ? "opacity-0 group-hover:opacity-100" : "";
+  const hoverClasses = showOnHover ? `opacity-0 group-hover:opacity-100 ${hoverFadeClasses}` : "";
 
   return (
     <Box
