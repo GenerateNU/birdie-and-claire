@@ -4,6 +4,7 @@ import slideOwned from "@/design-system/assets/landing/slide-owned.png";
 import slideSaved from "@/design-system/assets/landing/slide-saved.png";
 import { Box, Link, Text } from "@/design-system";
 import { joinClasses } from "@/design-system/utils/join-classes";
+import { useParallax } from "@/features/landing/use-parallax";
 
 const SECTIONS = [
   {
@@ -57,12 +58,16 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
       {SECTIONS.map((section, index) => (
         <Box
           key={section.title}
+          data-thread="section"
           className={joinClasses(
             "flex flex-col gap-xl xl:h-landing-feature xl:flex-row xl:items-center xl:gap-xxxl",
             index % 2 === 1 ? "xl:flex-row-reverse" : undefined,
           )}
         >
-          <Box className="flex flex-col items-start gap-xxl xl:min-w-0 xl:flex-1">
+          <Box
+            data-thread="copy"
+            className="flex flex-col items-start gap-xxl xl:min-w-0 xl:flex-1"
+          >
             <Box className="flex flex-col gap-xs">
               <Text variant="headline">{section.title}</Text>
               <Text variant="body-m">{section.description}</Text>
@@ -73,17 +78,33 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
               </Link>
             )}
           </Box>
-          {/* A 2x export with its drop shadow baked in. No width class: one would override the
-              width attribute and render it at its 2x pixel size. */}
-          <img
-            src={section.image}
-            alt={section.imageAlt}
-            width={section.imageSize.width}
-            height={section.imageSize.height}
-            className="min-w-0 xl:self-start"
-          />
+          <FeatureImage {...section} />
         </Box>
       ))}
     </Box>
+  );
+}
+
+type FeatureImageProps = {
+  image: string;
+  imageAlt: string;
+  imageSize: { width: number; height: number };
+};
+
+function FeatureImage({ image, imageAlt, imageSize }: FeatureImageProps) {
+  const ref = useParallax<HTMLImageElement>({ strength: 0.04, maxShift: 16 });
+
+  // A 2x export with its drop shadow baked in. No width class at xl: one would override the width
+  // attribute and render it at its 2x pixel size.
+  return (
+    <img
+      ref={ref}
+      data-thread="image"
+      src={image}
+      alt={imageAlt}
+      width={imageSize.width}
+      height={imageSize.height}
+      className="min-w-0 max-xl:w-full xl:self-start"
+    />
   );
 }
