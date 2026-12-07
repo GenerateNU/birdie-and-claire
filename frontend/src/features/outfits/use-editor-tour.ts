@@ -1,29 +1,30 @@
 import { useEffect, useState } from "react";
 
+import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
+
 const STORAGE_KEY = "outfit-editor-tour-seen";
 
-function readSeen(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
+// The editor fades in first, so a first-visit tour doesn't open on the same frame as the page.
+const FIRST_VISIT_DELAY_MS = 400;
 
 /** Open on the first visit to the editor in this browser, and whenever `show` is called. */
 export function useEditorTour() {
-  const [open, setOpen] = useState(() => !readSeen());
+  const [open, setOpen] = useState(false);
 
-  // Seen once it opens, so a reload partway through doesn't show it again.
   useEffect(() => {
-    if (!open) {
+    if (readStoredFlag(STORAGE_KEY)) {
       return;
     }
 
-    try {
-      localStorage.setItem(STORAGE_KEY, "true");
-    } catch {
-      // Storage can be blocked, so the tour opens again on the next visit.
+    const timer = setTimeout(() => setOpen(true), FIRST_VISIT_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Seen once it opens, so a reload partway through doesn't show it again.
+  useEffect(() => {
+    if (open) {
+      storeFlag(STORAGE_KEY, true);
     }
   }, [open]);
 

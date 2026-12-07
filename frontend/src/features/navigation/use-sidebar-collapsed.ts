@@ -1,20 +1,14 @@
 import { useSyncExternalStore } from "react";
 
+import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
+
 const STORAGE_KEY = "sidebar-collapsed";
 
 // One store for every AppSidebar. Home and the _nav layout each mount their own, so state kept in
 // the component would reset when the user moves between them.
 const listeners = new Set<() => void>();
 
-function readStored(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-let collapsed = readStored();
+let collapsed = readStoredFlag(STORAGE_KEY);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -26,12 +20,7 @@ function subscribe(listener: () => void) {
 
 function toggle() {
   collapsed = !collapsed;
-
-  try {
-    localStorage.setItem(STORAGE_KEY, String(collapsed));
-  } catch {
-    // Storage can be blocked, and the sidebar still works for this visit.
-  }
+  storeFlag(STORAGE_KEY, collapsed);
 
   listeners.forEach((listener) => listener());
 }

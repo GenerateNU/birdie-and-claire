@@ -1,28 +1,16 @@
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "outfit-canvas-hint-seen";
+import { readStoredFlag, storeFlag } from "@/lib/stored-flag";
 
-function readSeen(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
+const STORAGE_KEY = "outfit-canvas-hint-seen";
 
 /** Shown while the outfit has pieces, until `markSeen` is called once in this browser. */
 export function useCanvasHint(hasPieces: boolean) {
-  const [seen, setSeen] = useState(readSeen);
+  const [seen, setSeen] = useState(() => readStoredFlag(STORAGE_KEY));
 
   useEffect(() => {
-    if (!seen) {
-      return;
-    }
-
-    try {
-      localStorage.setItem(STORAGE_KEY, "true");
-    } catch {
-      // Storage can be blocked, so the hint comes back on the next visit.
+    if (seen) {
+      storeFlag(STORAGE_KEY, true);
     }
   }, [seen]);
 
