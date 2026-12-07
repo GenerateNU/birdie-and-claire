@@ -12,6 +12,7 @@ import type {
 } from "@/api/generated/types.gen";
 import { Box, Button, Page, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
+import { LoadingScreen } from "@/features/outfits/create-outfit/loading-screen";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import {
   isRateLimited,
@@ -103,8 +104,6 @@ export function Review({
     },
   });
 
-  const recommending = recommendMutation.isPending;
-
   useEffect(() => {
     // StrictMode mounts twice, and the first unmount aborts the controller, so make a fresh one.
     abortController.current = new AbortController();
@@ -112,6 +111,10 @@ export function Review({
     // Leaving the page cancels a pending request, so it can't open the results afterwards.
     return () => abortController.current.abort();
   }, []);
+
+  if (recommendMutation.isPending) {
+    return <LoadingScreen occasion={occasion} />;
+  }
 
   return (
     <Page className="flex flex-col items-center justify-center gap-xl">
@@ -123,25 +126,17 @@ export function Review({
           vibe={vibe}
           includedProducts={includedProducts}
           custom={custom}
-          disabled={recommending}
           onEdit={onEdit}
         />
       </Box>
       <Button
         className="mt-md"
         label="Create outfits"
-        loading={recommending}
-        loadingLabel="Styling your outfit…"
+        // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
+        autoFocus={!recommendMutation.isIdle}
         onClick={() => recommendMutation.mutate()}
       />
-      <Button
-        label="Back"
-        variant="ghost"
-        size="sm"
-        leadingIcon={ArrowLeftIcon}
-        // Leaving aborts a pending request, so Back is never disabled.
-        onClick={onBack}
-      />
+      <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
     </Page>
   );
 }
