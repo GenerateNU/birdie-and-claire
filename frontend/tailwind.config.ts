@@ -196,7 +196,7 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, theme }) => {
       // An array, because an object can hold only one "@font-face" key.
       addBase([
         {
@@ -230,6 +230,14 @@ export default {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
             color: TextColor.primary,
+          },
+        },
+        // Onboarding's crossfade between steps, timed like the Figma prototype's. It's the app's
+        // only view transition.
+        {
+          "::view-transition-old(root), ::view-transition-new(root)": {
+            animationDuration: theme("transitionDuration.300"),
+            animationTimingFunction: theme("transitionTimingFunction.out"),
           },
         },
       ]);

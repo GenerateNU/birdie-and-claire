@@ -16,10 +16,11 @@ type OnboardingStepperProps = {
 
 export function OnboardingStepper({ stage }: OnboardingStepperProps) {
   return (
-    <Box className="mx-auto w-onboarding-stepper">
+    <Box className="mx-auto w-onboarding-stepper max-w-full">
       <ProgressStepper
         steps={stepLabels}
         currentStep={stages.findIndex((entry) => entry.stage === stage)}
+        shrinkToFit
       />
     </Box>
   );

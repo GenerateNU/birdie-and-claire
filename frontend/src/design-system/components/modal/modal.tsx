@@ -24,6 +24,10 @@ type DismissProps =
     }
   | { dismissible?: false; busy?: never };
 
+// 0.3s is how long the Figma prototype takes to open the Add Items window.
+const fadeClasses =
+  "motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0";
+
 type ModalProps = DismissProps & {
   open: boolean;
   onClose: () => void;
@@ -78,18 +82,14 @@ export function Modal({
       }}
     >
       <ModalParts.Portal>
-        <ModalParts.Backdrop
-          render={
-            <Scrim className="fixed inset-0 motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0" />
-          }
-        />
+        <ModalParts.Backdrop render={<Scrim className={`fixed inset-0 ${fadeClasses}`} />} />
         <ModalParts.Popup
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
           finalFocus={finalFocus}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
           // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
-          className="fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"
+          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${fadeClasses}`}
         >
           <ModalPanel
             title={title}

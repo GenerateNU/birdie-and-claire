@@ -6,6 +6,15 @@ import { Box } from "@/design-system/primitives/box";
 const tabClasses =
   "flex items-center justify-center border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:border-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
 
+const layoutClasses = {
+  row: { row: "flex items-center gap-lg border-b", list: "flex gap-lg", tab: tabClasses },
+  stacked: {
+    row: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",
+    list: "flex gap-lg overflow-x-auto border-b sm:overflow-visible sm:border-b-0",
+    tab: `${tabClasses} shrink-0`,
+  },
+};
+
 type TabBarOption<T extends string> = {
   label: string;
   value: T;
@@ -18,6 +27,9 @@ type TabBarProps<T extends string> = {
   disabled: boolean;
   /** Fills the rest of the tab row and shares its underline, such as a search field. */
   trailing: ReactNode;
+  /** On phones, puts the tabs on their own underlined line that scrolls sideways, with the
+   * trailing control below. */
+  stackOnPhones?: boolean;
   children: ReactNode;
 };
 
@@ -29,8 +41,11 @@ export function TabBar<T extends string>({
   onValueChange,
   disabled,
   trailing,
+  stackOnPhones = false,
   children,
 }: TabBarProps<T>) {
+  const layout = layoutClasses[stackOnPhones ? "stacked" : "row"];
+
   return (
     <BaseTabs.Root
       value={value}
@@ -38,14 +53,14 @@ export function TabBar<T extends string>({
       onValueChange={(next) => onValueChange(next as T)}
       className="flex flex-col gap-lg"
     >
-      <Box className="flex items-center gap-lg border-b">
-        <BaseTabs.List className="flex gap-lg">
+      <Box className={layout.row}>
+        <BaseTabs.List className={layout.list}>
           {tabs.map(({ label, value: tabValue }) => (
             <BaseTabs.Tab
               key={tabValue}
               value={tabValue}
               disabled={disabled}
-              className={tabClasses}
+              className={layout.tab}
             >
               {label}
             </BaseTabs.Tab>
