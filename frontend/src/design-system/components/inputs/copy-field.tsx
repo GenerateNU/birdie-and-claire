@@ -12,7 +12,8 @@ const COPIED_MS = 1500;
 type CopyFieldProps = {
   label: string;
   value: string;
-  onCopy: () => void;
+  /** Copies the value, resolving true once it is on the clipboard. */
+  onCopy: () => Promise<boolean>;
   className?: string;
 };
 
@@ -40,15 +41,14 @@ export function CopyField({ label, value, onCopy, className }: CopyFieldProps) {
         onFocus={(event) => event.currentTarget.select()}
         className="min-w-0 flex-1 border border-primary bg-card px-sm text-label-m text-primary outline-none focus-ring"
       />
-      {/* The icon swaps to a check for a moment, at the same width, so the press shows it worked. */}
+      {/* The icon swaps to a check for a moment, at the same width, once the copy has worked. */}
       <Button
         label={copied ? "Copied" : "Copy"}
         variant="secondary"
         size="sm"
         leadingIcon={copied ? CheckIcon : CopyIcon}
         onClick={() => {
-          onCopy();
-          setCopied(true);
+          void onCopy().then(setCopied);
         }}
       />
     </Box>

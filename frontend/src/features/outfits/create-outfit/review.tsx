@@ -1,6 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { useReducedMotion } from "motion/react";
+
 import { useEffect, useRef } from "react";
 
 import type {
@@ -25,6 +25,7 @@ import {
   recommendOutfits,
 } from "@/features/outfits/create-outfit/recommend-outfits";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 type ReviewProps = {
   occasion: string;
@@ -60,7 +61,7 @@ export function Review({
   const toast = useToast();
   const abortController = useRef(new AbortController());
   // With reduced motion the loading art stands still, so results show as soon as they arrive.
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 

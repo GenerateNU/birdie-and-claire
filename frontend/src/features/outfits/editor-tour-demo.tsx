@@ -1,5 +1,5 @@
 import { CursorIcon, QuestionIcon } from "@phosphor-icons/react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { Box, Button, Spinner } from "@/design-system";
@@ -10,6 +10,7 @@ import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SlotPicker, slotProductsQuery } from "@/features/outfits/slot-picker";
 import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useSearchedProductPages } from "@/features/pieces/product-search";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 /** What the demo editor shows at one step of the tour. */
 export type TourDemo = {
@@ -185,7 +186,7 @@ type TourCursorProps = { target: TargetBox; clicking: boolean };
 /** A pointer that glides to the target and, while `clicking`, presses it: the pointer dips, a ring
  * ripples out from its tip, and the target darkens for a moment. */
 function TourCursor({ target, clicking }: TourCursorProps) {
-  const reducedMotion = useReducedMotion() === true;
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <>

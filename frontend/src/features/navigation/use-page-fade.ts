@@ -1,8 +1,9 @@
 import { useRouterState } from "@tanstack/react-router";
-import { useAnimate, useReducedMotion } from "motion/react";
+import { useAnimate } from "motion/react";
 import { useEffect, useRef } from "react";
 
 import { MotionDuration } from "@/design-system/tokens/motion";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 /** Fades a page's content in, with a small rise, each time the path changes. Put the returned ref
  * on the content beside the sidebar, so the sidebar itself holds still. */
@@ -13,7 +14,7 @@ export function usePageFade<T extends HTMLElement>() {
 
   const previousPathname = useRef(pathname);
   const [scope, animate] = useAnimate<T>();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (pathname === previousPathname.current) {

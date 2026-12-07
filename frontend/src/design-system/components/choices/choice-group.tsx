@@ -34,8 +34,7 @@ type ChoiceGroupProps<T extends string> = {
   accessibleLabel?: string;
   options: ChoiceOption<T>[];
   value: T | null;
-  /** Also gets the event that chose it, so a caller can tell an arrow key from a click. */
-  onValueChange: (value: T, event: Event) => void;
+  onValueChange: (value: T) => void;
   hideRadio?: boolean;
 };
 
@@ -53,11 +52,11 @@ export function ChoiceGroup<T extends string>({
   return (
     <BaseRadioGroup<T | null>
       value={value}
-      onValueChange={(next, eventDetails) => {
+      onValueChange={(next) => {
         // Base UI types the value as T | null to match `value`, but choosing an
         // option always yields one of the options.
         if (next !== null) {
-          onValueChange(next, eventDetails.event);
+          onValueChange(next);
         }
       }}
       aria-labelledby={label ? labelId : undefined}

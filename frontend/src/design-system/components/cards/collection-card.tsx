@@ -43,7 +43,7 @@ export function CollectionCard(props: CollectionCardProps) {
   const [main = null, top = null, bottom = null] = props.images;
 
   return (
-    <Box className="group relative flex w-collection flex-col gap-sm text-primary">
+    <Box className="group relative flex w-collection max-w-full flex-col gap-sm text-primary">
       <Box className="relative flex h-collection gap-xxs">
         <CollageSlot src={main} className="w-collage-main shrink-0" />
         <Box className="flex flex-1 flex-col gap-xxs">

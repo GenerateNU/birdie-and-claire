@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 
 import beigeLongSleeve from "@/design-system/assets/loading/beige-long-sleeve.png";
 import creamTee from "@/design-system/assets/loading/cream-tee.png";
@@ -20,6 +20,7 @@ import {
   thirdShirtArrives,
   thirdShirtLeaves,
 } from "@/features/outfits/create-outfit/loading-screen-motion";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const MotionBox = motion.create(Box);
 
@@ -81,7 +82,7 @@ type LoadingScreenProps = {
 
 export function LoadingScreen({ occasion }: LoadingScreenProps) {
   // MotionConfig's reducedMotion only drops transforms, and the fades would keep looping.
-  const phase = useReducedMotion() ? "still" : "loop";
+  const phase = usePrefersReducedMotion() ? "still" : "loop";
 
   return (
     <Box className="flex min-h-dvh flex-col">

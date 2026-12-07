@@ -7,12 +7,13 @@ import {
   PlayIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { Box, Button, IconButton, Scrim, scrimMotionClasses, Text } from "@/design-system";
 import { MotionDuration, MotionEasing } from "@/design-system/tokens/motion";
 import { EditorTourDemo, type TourClick, type TourDemo } from "@/features/outfits/editor-tour-demo";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const CHAPTERS = ["Add", "Swap", "Hide", "Remove"] as const;
 
@@ -138,9 +139,9 @@ export function EditorTour({ open, onClose }: EditorTourProps) {
 
 // Mounted only while open, so the tour starts over from step 1 each time.
 function TourPopup({ onClose }: { onClose: () => void }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const [stepIndex, setStepIndex] = useState(0);
-  const [paused, setPaused] = useState(reducedMotion === true);
+  const [paused, setPaused] = useState(reducedMotion);
   // Bumped by Replay and the chapter buttons, so starting the step already showing still restarts it.
   const [playCount, setPlayCount] = useState(0);
   const [clickedStep, setClickedStep] = useState<number | null>(null);
@@ -166,7 +167,7 @@ function TourPopup({ onClose }: { onClose: () => void }) {
 
   // Turning reduced motion on mid-tour stops the autoplay too.
   useEffect(() => {
-    if (reducedMotion === true) {
+    if (reducedMotion) {
       setPaused(true);
     }
   }, [reducedMotion]);
@@ -182,7 +183,7 @@ function TourPopup({ onClose }: { onClose: () => void }) {
     setStepIndex(index);
     setClickedStep(null);
     setPlayCount((count) => count + 1);
-    setPaused(reducedMotion === true);
+    setPaused(reducedMotion);
   }
 
   const finished = stepIndex === lastStep && clickedStep === lastStep;
@@ -208,7 +209,7 @@ function TourPopup({ onClose }: { onClose: () => void }) {
         <EditorTourDemo
           demo={step.demo}
           click={step.click}
-          clicking={clickedStep === stepIndex && reducedMotion !== true}
+          clicking={clickedStep === stepIndex && !reducedMotion}
         />
         {/* A step the user picks is read out. Autoplay steps aren't, so they don't talk over the
             reader. */}
@@ -226,7 +227,7 @@ function TourPopup({ onClose }: { onClose: () => void }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{
-                duration: reducedMotion === true ? 0 : MotionDuration.slow / 1000,
+                duration: reducedMotion ? 0 : MotionDuration.slow / 1000,
                 ease: MotionEasing,
               }}
             >

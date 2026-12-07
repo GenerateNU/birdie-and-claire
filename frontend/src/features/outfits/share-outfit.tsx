@@ -68,11 +68,15 @@ export function ShareOutfitDialog({ outfit, open, onClose, onClosed }: ShareOutf
     try {
       await navigator.clipboard.writeText(url);
       toast.show({ message: "Link copied", variant: "success" });
+
+      return true;
     } catch {
       toast.show({
         message: "Couldn't copy the link. Select it and copy it yourself.",
         variant: "error",
       });
+
+      return false;
     }
   }
 
@@ -153,7 +157,7 @@ export function ShareOutfitDialog({ outfit, open, onClose, onClosed }: ShareOutf
     >
       {shareLink !== null && (
         <Box className="flex animate-fade-in flex-col gap-lg">
-          <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
+          <CopyField label="Share link" value={shareLink} onCopy={() => copyLink(shareLink)} />
           <ul className="flex justify-center gap-md">
             {SHARE_TARGETS.map(({ name, Icon }) => (
               <li key={name}>

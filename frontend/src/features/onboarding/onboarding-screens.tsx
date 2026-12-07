@@ -169,32 +169,45 @@ export function ChoiceQuestion<T extends string>({
   onSelect,
 }: ChoiceQuestionProps<T>) {
   const [value, setValue] = useState<T | null>(null);
+  // Read in the click that follows a change, before the state update renders.
+  const valueRef = useRef<T | null>(null);
   const advanceTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
-  // The picked row shows as checked for a moment before the screen changes, so the press is
-  // confirmed. Arrow keys move the pick through a radio group without choosing, so they wait for
-  // Space or Enter.
-  function pick(next: T, event: Event) {
+  function choose(next: T) {
+    valueRef.current = next;
     setValue(next);
+  }
 
-    if (event instanceof KeyboardEvent && event.key.startsWith("Arrow")) {
+  // Moves on after the picked row has shown as checked for a moment, so the press is confirmed.
+  function advance() {
+    const picked = valueRef.current;
+
+    if (picked === null) {
       return;
     }
 
     window.clearTimeout(advanceTimer.current);
-    advanceTimer.current = window.setTimeout(() => onSelect(next), MotionDuration.fast);
+    advanceTimer.current = window.setTimeout(() => onSelect(picked), MotionDuration.fast);
   }
 
+  // Choosing and moving on are separate. Arrow keys only choose: Base UI selects with a synthetic
+  // click on the hidden input, whose detail is 0. A pointer click moves on even on the row already
+  // checked, so a step reopens after Back; Space and Enter move on from the keyboard.
   return (
     <Box className="flex w-full flex-col items-center gap-xl">
       <Box className="flex flex-col items-center gap-xs text-center">{heading}</Box>
       <Box
         className="w-onboarding-choices max-w-full"
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && value !== null) {
-            onSelect(value);
+        onClick={(event) => {
+          if (event.detail > 0) {
+            advance();
+          }
+        }}
+        onKeyUp={(event) => {
+          if (event.key === " " || event.key === "Enter") {
+            advance();
           }
         }}
       >
@@ -202,7 +215,7 @@ export function ChoiceQuestion<T extends string>({
           accessibleLabel={label}
           options={options}
           value={value}
-          onValueChange={pick}
+          onValueChange={choose}
           hideRadio
         />
       </Box>

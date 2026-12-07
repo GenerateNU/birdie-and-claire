@@ -45,7 +45,7 @@ export function CollectionsPage() {
       return (
         <Box role="status" aria-label="Loading your collections" className="flex flex-wrap gap-lg">
           {[0, 1, 2].map((card) => (
-            <Box key={card} className="flex w-collection flex-col gap-sm">
+            <Box key={card} className="flex w-collection max-w-full flex-col gap-sm">
               <Skeleton className="h-collection w-full" />
               <Skeleton className="h-md w-1/2" />
               <Skeleton className="h-sm w-1/4" />
@@ -89,7 +89,7 @@ export function CollectionsPage() {
         ref={listRef}
         tabIndex={-1}
         aria-label="Collections"
-        className="grid grid-cols-[repeat(auto-fill,theme(width.collection))] justify-between gap-lg focus-ring"
+        className="grid grid-cols-[repeat(auto-fill,min(theme(width.collection),100%))] justify-between gap-lg focus-ring"
       >
         <AnimatePresence initial={false}>
           {collections.map((collection) => (

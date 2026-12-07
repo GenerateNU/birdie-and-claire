@@ -1509,7 +1509,11 @@ function CopyFieldExamples() {
       <CopyField
         label="Share link"
         value="https://birdieandclaire.com/s/yFSfg921"
-        onCopy={() => setCopies((count) => count + 1)}
+        onCopy={async () => {
+          setCopies((count) => count + 1);
+
+          return true;
+        }}
       />
       <Label>copied {copies} times</Label>
     </Box>

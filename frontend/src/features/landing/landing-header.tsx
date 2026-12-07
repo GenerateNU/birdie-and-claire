@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Box, ExternalLink, Link, Logo } from "@/design-system";
 import { featuresScroll } from "@/features/landing/features-scroll";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const navItemClasses =
   "text-label-m uppercase underline-offset-4 hover:underline focus-ring motion-safe:transition-colors";
@@ -12,6 +13,7 @@ type LandingHeaderProps = {
 };
 
 export function LandingHeader({ signedIn }: LandingHeaderProps) {
+  const reduceMotion = usePrefersReducedMotion();
   // The sticky header casts a shadow once the page scrolls under it.
   const [scrolled, setScrolled] = useState(false);
 
@@ -61,7 +63,7 @@ export function LandingHeader({ signedIn }: LandingHeaderProps) {
         <Link
           to="/"
           hash="features"
-          hashScrollIntoView={featuresScroll()}
+          hashScrollIntoView={featuresScroll(reduceMotion)}
           className={navItemClasses}
         >
           Features
