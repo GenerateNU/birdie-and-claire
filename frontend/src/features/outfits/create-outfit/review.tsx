@@ -18,12 +18,16 @@ import {
   LoadingScreen,
   preloadLoadingScreenImages,
 } from "@/features/outfits/create-outfit/loading-screen";
-import { loadingScreenMinimumMs } from "@/features/outfits/create-outfit/loading-screen-motion";
 import {
   isRateLimited,
   recommendOutfits,
 } from "@/features/outfits/create-outfit/recommend-outfits";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
+
+// The loading screen stays up for a random 5 to 10 seconds, even when the outfits come back sooner.
+function loadingScreenMs() {
+  return 5000 + Math.random() * 5000;
+}
 
 type ReviewProps = {
   occasion: string;
@@ -68,7 +72,7 @@ export function Review({
   const recommendMutation = useMutation({
     mutationFn: async () => {
       const signal = abortController.current.signal;
-      const minimumWait = delay(loadingScreenMinimumMs, signal);
+      const minimumWait = delay(loadingScreenMs(), signal);
       // A failed or empty request returns before anything awaits the wait, and leaving aborts it.
       minimumWait.catch(() => undefined);
 

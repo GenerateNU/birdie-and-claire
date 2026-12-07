@@ -63,11 +63,13 @@ export function Sidebar({
         collapsed ? "w-sidebar-collapsed items-center" : "w-sidebar"
       }`}
     >
+      {/* Expanded, the button lines up with the bottom of the box: the logo's text sits low in its
+          image, under the stamp, so the box's middle is above the text. */}
       <Box
         className={
           collapsed
             ? "flex flex-col items-center gap-sm"
-            : "flex items-center justify-between gap-sm pl-sm pr-xxs"
+            : "flex items-end justify-between gap-sm pl-sm pr-xxs"
         }
       >
         <Link to={logoTo} className="focus-ring">
