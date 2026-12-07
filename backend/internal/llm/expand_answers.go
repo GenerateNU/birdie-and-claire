@@ -27,6 +27,14 @@ type expandAnswersInput struct {
 	HasStylePreferences bool               `json:"has_style_preferences"`
 	StyleValues         []string           `json:"style_values"`
 	TagVocabulary       models.ProductTags `json:"tag_vocabulary"`
+	TypeVocabulary      typeVocabulary     `json:"type_vocabulary"`
+}
+
+// typeVocabulary lists the labeled type values the shopper can rule out, keyed like the product attributes.
+type typeVocabulary struct {
+	ShoeType     []string `json:"shoe_type"`
+	BottomType   []string `json:"bottom_type"`
+	NecklineType []string `json:"neckline_type"`
 }
 
 // ExpandAnswers takes answers keyed by their prompt label, and stylePreferences as one line built from fixed option
@@ -55,6 +63,11 @@ func ExpandAnswers(ctx context.Context, client Client, answers map[string]string
 			HasStylePreferences: stylePreferences != "",
 			StyleValues:         models.Styles,
 			TagVocabulary:       models.ProductTagValues,
+			TypeVocabulary: typeVocabulary{
+				ShoeType:     models.ShoeTypes,
+				BottomType:   models.BottomTypes,
+				NecklineType: models.NecklineTypes,
+			},
 		},
 	}
 	for range expandAnswersAttempts {

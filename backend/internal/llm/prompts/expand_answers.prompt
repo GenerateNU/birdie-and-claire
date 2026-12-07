@@ -20,6 +20,9 @@ exclude_tags are things the shopper must never be shown, such as "white" for a w
 Products are labeled with the tag values below, so a tag from these lists matches the most products. Use a listed value, written exactly as it appears, whenever one says what you mean, such as date_night rather than "date night":
 {{json tag_vocabulary}}
 
+Products also carry one type value. A type in exclude_tags removes every product with that type, in any slot. Use these exact values for what the shopper rules out by style of shoe, bottom, or neckline, such as heels for "no heels" or "no pumps", sandals for "no open toes", and high for "nothing high-necked". "Flats only" rules out every other shoe type:
+{{json type_vocabulary}}
+
 Write every tag in lowercase, one or two words each, with at most 10 tags in each list. When you are not sure, return an empty array rather than guessing.
 {{role "user"}}
 BEGIN SHOPPER INPUT

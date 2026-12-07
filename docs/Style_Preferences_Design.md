@@ -8,7 +8,7 @@ This is the design for using shoppers' saved style preferences in recommendation
 Personalization happens in two places:
 
 1. In the prompt, the recommender sends the shopper's saved shoes and bottoms picks to `expand_answers`, with one line telling the model that the occasion comes first. The model writes the picks into its search phrases where they fit. This works with today's data.
-2. In the ranking, once ingestion fills a `shoe_type` and a `bottom_type` column for every product, the search gives a small boost to products whose type matches a saved pick. Exclusions match tags only, not the type columns, so a request that rules out a type drops a product only when one of its tags names that type. Both columns passed the accuracy check on the basics, but the boost's weight measured best at 0 on those shoes and bottoms, so today it changes no shoe or bottom ranking. See "Checks on the Birdie & Claire catalog" below.
+2. In the ranking, once ingestion fills a `shoe_type` and a `bottom_type` column for every product, the search gives a small boost to products whose type matches a saved pick. Exclusions also match the type columns, so `exclude_tags: ["heels"]` drops every product whose `shoe_type` is heels. Both columns passed the accuracy check on the basics, but the boost's weight measured best at 0 on those shoes and bottoms, so today it changes no shoe or bottom ranking. See "Checks on the Birdie & Claire catalog" below.
 
 Neckline and style now affect recommendations too. Saved necklines get a type boost too, with their own untuned weight, since the neckline labels passed the check in "Checks on the Birdie & Claire catalog" below. Saved styles go to `expand_answers` with the shoes and bottoms picks and shape every slot's phrase. In the research, style words mostly sorted products by gender, so style stayed out until it could be tested on the real catalog. Dress used to be a bottoms pick. It is now `include_one_pieces`, a yes or no on whether recommendations may offer a one-piece (a dress or jumpsuit) in place of a top and bottom. Onboarding shows Dress and Jumpsuit as bottoms cards. Picking either turns it on, picking only other bottoms turns it off, and picking no bottoms leaves it on, so a shopper without saved preferences gets one-pieces too.
 
@@ -29,9 +29,9 @@ Each product needs these labels, written by a multimodal LLM or a decision model
 | Column | Values | Applies to | Used for |
 |||||
 | `slot` | top, bottom, accessory, shoe | every product | which search a product is in |
-| `shoe_type` | sneakers, boots, sandals, heels, flats | shoes only, otherwise null | type boost; exclusions don't read it yet |
-| `bottom_type` | pants, skirt, shorts | bottoms only, otherwise null | type boost; exclusions don't read it yet |
-| `neckline_type` | high, modest, low | tops only, otherwise null | a neckline boost later |
+| `shoe_type` | sneakers, boots, sandals, heels, flats | shoes only, otherwise null | type boost, exclusions, and nice tags |
+| `bottom_type` | pants, skirt, shorts | bottoms only, otherwise null | type boost, exclusions, and nice tags |
+| `neckline_type` | high, modest, low | tops only, otherwise null | neckline boost, exclusions, and nice tags |
 | `secondary_type` | tops: cardigan, sweater, vest, blazer, jacket, coat, poncho; one-pieces: pinafore, slip_dress, overalls; accessories: hat, scarf, gloves, belt, bag, necklace, earrings, bracelet, ring, watch, sunglasses | tops, one-pieces and accessories, from the product's own slot's list; null for a plain top, a regular dress or jumpsuit, and every bottom and shoe. The column stores `''` for those once labeled, and NULL for a product not labeled since its last slot change; the API returns both as null | swap suggestions of the same kind (a product not labeled yet gets its whole slot), and the frontend's stacking rules. A real column, not part of `attributes`, so the catalog can be filtered on it |
 | `product_target` | women, men, girls, boys, unisex | every product | keeping products B&C doesn't sell out of outfits |
 | `ai_tags` | colors, formality, occasions, season, pattern, fabric and fit, from the lists below | every product | nice-tag and exclude-tag matching, and the embedded text |
@@ -57,7 +57,7 @@ The type values are onboarding's own values, so a saved pick and a product label
 
 - Each type column holds one value, or null when the product isn't in that column's slot, so a wedge counts as `heels`, ballet flats and ballerinas count as `flats`, and leggings, jeans, trousers and capris count as `pants`.
 - Labels should come from looking at the product itself, because the store's fields get types wrong. "Catwalk Women Black Ballerinas" is typed `Heels` in the source data even though it's a pair of flats, and "Ant Kids Pleated Black Skirts" is tagged for women even though it's a kids' skirt.
-- A wrong type label would remove the wrong products once exclusions read the column, which today's search doesn't. The prototype, which did, labeled "Portia Women Black Flats" as `sandals`, so a funeral's `sandals` exclusion removed a pair of flats that would have fit.
+- A wrong type label removes the wrong products, since exclusions read the column. The prototype labeled "Portia Women Black Flats" as `sandals`, so a funeral's `sandals` exclusion removed a pair of flats that would have fit.
 - The `expand_answers` prompt should use the same lists, since it writes nice tags and exclude tags freely today and only 29 of the 102 nice tags it wrote matched a real catalog tag. It writes "date night" where the list has `date_night`, and words like "elegant" that aren't on any list.
 - A product's vector should include its labels, using `normalize(photo vector + text vector of "title, store tags, ai_tags")`, which is the same recipe as today's stored vectors with the labels added to the text.
 
@@ -131,18 +131,19 @@ FROM products
 WHERE slot = $slot
   AND product_target IN ('women', 'unisex')
   AND NOT EXISTS (SELECT 1 FROM unnest(tags) t WHERE lower(t) = ANY($exclude_tags))
-  AND NOT COALESCE(shoe_type = ANY($exclude_tags) OR bottom_type = ANY($exclude_tags), false)
+  AND NOT COALESCE(shoe_type = ANY($exclude_tags) OR bottom_type = ANY($exclude_tags)
+                   OR neckline_type = ANY($exclude_tags), false)
 ORDER BY score, id
 LIMIT 3;
 ```
 
-The 0.05 came from the weight rule in the research: the smallest weight that reached the best preference match without lowering occasion fit on any test pair. It was tuned on the 360-product test catalog, and on B&C's shoes and bottoms no positive weight passed, so `typePickBonus`, which covers shoes and bottoms, is 0, and necklines keep `necklinePickBonus`, the untuned 0.05 (see "Type-pick weight" below). Today's `FindSimilar` also has no type exclusion line: exclusions match tags only. The `product_target` line is a hard filter here because B&C only sells women's products. A soft penalty of 0.5, which a reviewer suggested, did the same job on the test catalog.
+The 0.05 came from the weight rule in the research: the smallest weight that reached the best preference match without lowering occasion fit on any test pair. It was tuned on the 360-product test catalog, and on B&C's shoes and bottoms no positive weight passed, so `typePickBonus`, which covers shoes and bottoms, is 0, and necklines keep `necklinePickBonus`, the untuned 0.05 (see "Type-pick weight" below). `FindSimilar` matches the three type columns against both tag lists, so a type in `nice_tags` also earns the 0.05 nice-tag bonus, on top of any type boost. The `expand_answers` prompt lists the type values so the model can rule one out, such as `heels` for "no pumps". The `product_target` line is a hard filter here because B&C only sells women's products. A soft penalty of 0.5, which a reviewer suggested, did the same job on the test catalog.
 
 
 
 ## Worked examples
 
-Each example uses real products from the test catalog and the answer DeepSeek actually gave, with the products labeled the way ingestion should label them. Distances are cosine distances from each product's vector to the model's phrase for that slot. The runs sent onboarding's labels ("Heels"), and the examples show the stored values ("heels") that the recommender will send. They apply exclusions to the type columns, as the design planned; today's search matches exclusions against tags only. They also ran on the research's test catalog at the research's weights: 0.05 for a type pick and 0.02 for a nice tag, the value the funeral example subtracts. Both have been re-measured on B&C's catalog since: `bonusPerTag` is 0.05, `typePickBonus` is 0 for shoes and bottoms, and necklines keep `necklinePickBonus` 0.05.
+Each example uses real products from the test catalog and the answer DeepSeek actually gave, with the products labeled the way ingestion should label them. Distances are cosine distances from each product's vector to the model's phrase for that slot. The runs sent onboarding's labels ("Heels"), and the examples show the stored values ("heels") that the recommender will send. They apply exclusions to the type columns, as today's search does. They also ran on the research's test catalog at the research's weights: 0.05 for a type pick and 0.02 for a nice tag, the value the funeral example subtracts. Both have been re-measured on B&C's catalog since: `bonusPerTag` is 0.05, `typePickBonus` is 0 for shoes and bottoms, and necklines keep `necklinePickBonus` 0.05.
 
 ### A saved pick that suits the occasion
 
@@ -196,7 +197,7 @@ which returns:
 0.485  Catwalk Women Leather Brown Flats
 ```
 
-and those results meet the expectation: no heels reach the top three, even though heels are saved. Here the phrase alone keeps them out, since the heels are fourth and fifth by distance. Today's search would not remove them by type, because it matches exclusions against tags and not `shoe_type`: on the demo catalog, where no product carries a `heels` tag, the exclusion removed nothing, and on the basics it leaves the Black Pumps in (see "Type-pick weight").
+and those results meet the expectation: no heels reach the top three, even though heels are saved. Here the phrase alone keeps them out, since the heels are fourth and fifth by distance. The `heels` exclusion would also remove them by `shoe_type`, including the Black Pumps on the basics.
 
 ### A saved pick that clashes with the occasion
 
@@ -285,7 +286,7 @@ Given pair 3, a funeral with sandals saved, and its first recorded answer, the s
 0.303  Black Loafers
 ```
 
-and that meets `pick_stays_out`: the closest sandal, Black Sandals, is fifth at 0.354. At 0.05 it scores 0.304, 0.001 behind the third shoe. The `heels` exclusion doesn't remove the Pumps, because exclusions match tags and the Pumps' `heels` is only in `shoe_type`. In the second answer, "black flat shoes", Black Sandals is already third at 0 (0.288), so that run misses the expectation at every weight, and at 0.05 the sandals rise to second. Only the third answer excluded sandals. The top 3 of a 10-shoe slot is 30% of it, and pairs 1 and 19 rest on one pair of shoes, so this shows a direction, not proof. The sweep should be re-run when the store has shoes.
+and that meets `pick_stays_out`: the closest sandal, Black Sandals, is fifth at 0.354. At 0.05 it scores 0.304, 0.001 behind the third shoe. The sweep ran before exclusions read `shoe_type`, so the `heels` exclusion didn't remove the Pumps then; today it does. In the second answer, "black flat shoes", Black Sandals is already third at 0 (0.288), so that run misses the expectation at every weight, and at 0.05 the sandals rise to second. Only the third answer excluded sandals. The top 3 of a 10-shoe slot is 30% of it, and pairs 1 and 19 rest on one pair of shoes, so this shows a direction, not proof. The sweep should be re-run when the store has shoes.
 
 **Style.** The three judges labeled every product with the styles it fits. On the store's 39 products, 33 are timeless and sophisticated, 28 comfortable and relaxed, 2 colorful and eclectic, and none chic and avant-garde, so a saved style mostly changes how a phrase is worded. On the five pairs with a saved style (15 to 18 and 20), 3 runs each:
 
@@ -306,4 +307,4 @@ The prompt route needs no new labels and kept the funeral with Colorful & eclect
 - `necklinePickBonus` is still the untuned 0.05 and needs its own sweep on the store's tops. Only 1 of the fixture's 20 pairs carries a neckline pick (pair 12, brunch with a low neckline saved), so that sweep needs more neckline pairs first.
 - The ranking tests the design planned, which replay each eval pair's recorded answers through the search and check its `expect` value, aren't written. They would also need fit labels for the catalog's shoes and bottoms, which the type-pick sweep made and didn't keep. The tests that exist cover the boost on its own (`product_test.go`) and the picks each slot receives (`recommendation_test.go`).
 - The tag lists, type values and style values live in `models`. Ingestion, the prompts, the search and the API's allowed values all read the lists from there. The labeling prompt's hints still name some values in prose, such as "a wedge counts as heels" and the neckline definitions, so renaming a value means updating those hints too.
-- "The occasion comes first" stays an instruction in the `expand_answers` prompt, with nothing in the code to enforce it. Manuel decided this, because enforcing it would be very hard and not useful. Pair 3 of the type-pick sweep, a funeral with sandals saved, shows how little stands behind it today: in the first recorded answer the sandals were fifth by distance alone, in the second they were third at every weight, and the `heels` exclusion left the Pumps in because exclusions match tags only. Only the third answer's exclusions took the sandals out.
+- "The occasion comes first" stays an instruction in the `expand_answers` prompt, with nothing in the code to enforce it. Manuel decided this, because enforcing it would be very hard and not useful. Pair 3 of the type-pick sweep, a funeral with sandals saved, shows how little stands behind it today: in the first recorded answer the sandals were fifth by distance alone, in the second they were third at every weight, and the `heels` exclusion left the Pumps in, since exclusions didn't read `shoe_type` until #351. Only the third answer's exclusions took the sandals out.
