@@ -28,7 +28,7 @@ const SECTIONS = [
   {
     title: "Look back at outfits you’ve saved",
     description:
-      "Circle back to pieces for inspiration to always look back on. Create collections of different outfits to categorize your wardrobe pieces.",
+      "Come back to the outfits you’ve saved whenever you need inspiration. Group them into collections to keep your wardrobe organized.",
     explore: "Explore collections",
     image: slideSaved,
     imageAlt: "Saved outfits grouped into collections",
