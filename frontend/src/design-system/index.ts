@@ -98,6 +98,8 @@ export { Scrim } from "@/design-system/components/modal/scrim";
 
 export { SidePanel } from "@/design-system/components/modal/side-panel";
 
+export { scrimMotionClasses } from "@/design-system/components/popup-motion";
+
 export { EmptyState } from "@/design-system/components/status/empty-state";
 
 export { ErrorState } from "@/design-system/components/status/error";

@@ -1,8 +1,8 @@
 import { CursorIcon, QuestionIcon } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-import { Box, Button } from "@/design-system";
+import { Box, Button, Spinner } from "@/design-system";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import type { DraftItem } from "@/features/outfits/outfit-draft";
 import type { Product } from "@/features/outfits/outfit-items";
@@ -29,10 +29,29 @@ export type TourClick = { label: string } | { piece: keyof DemoPieces };
 type TargetBox = { left: number; top: number; width: number; height: number };
 
 // Figma's editor frame below the page header. The demo lays the editor out at this size, then
-// scales it down to the demo's width, the tour frame's 1017px less its padding.
+// scales it down to whatever width the tour gives the demo.
 const EDITOR_SIZE = { width: 1512, height: 902 };
 
-const DEMO_WIDTH = 913;
+/** How much the editor is scaled to fit the demo frame's measured width. */
+function useDemoScale(frameRef: RefObject<HTMLElement | null>): number {
+  const [scale, setScale] = useState(0);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+
+    if (frame === null) {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => setScale(frame.clientWidth / EDITOR_SIZE.width));
+
+    observer.observe(frame);
+
+    return () => observer.disconnect();
+  }, [frameRef]);
+
+  return scale;
+}
 
 function ignore() {}
 
@@ -108,6 +127,11 @@ function useTargetBox(
   const [box, setBox] = useState<TargetBox | null>(null);
 
   useEffect(() => {
+    // No target to find, such as while the demo's pieces load, so there's nothing to poll for.
+    if (label === null) {
+      return;
+    }
+
     function locate(): boolean {
       const frame = frameRef.current;
       const panel = panelRef.current;
@@ -219,6 +243,7 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
   const pieces = useDemoPieces();
   const frameRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const scale = useDemoScale(frameRef);
   const targetBox = useTargetBox(frameRef, panelRef, clickLabel(click, pieces), demo);
   const items = pieces === null ? [] : draftItems(demo, pieces);
   const shownItems = items.filter((item) => !item.hidden);
@@ -229,14 +254,18 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
     : undefined;
 
   return (
-    <Box ref={frameRef} className="relative h-help-tour-demo w-full overflow-hidden">
+    <Box
+      ref={frameRef}
+      className="relative w-full overflow-hidden"
+      style={{ aspectRatio: `${EDITOR_SIZE.width} / ${EDITOR_SIZE.height}` }}
+    >
       <Box
         inert
         className="flex origin-top-left bg-background"
         style={{
           width: EDITOR_SIZE.width,
           height: EDITOR_SIZE.height,
-          transform: `scale(${DEMO_WIDTH / EDITOR_SIZE.width})`,
+          transform: `scale(${scale})`,
         }}
       >
         <Box className="min-w-0 flex-1">
@@ -273,35 +302,43 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
           ref={panelRef}
           className="w-editor-panel shrink-0 overflow-hidden border-l px-xl py-lg"
         >
-          {demo.picker === null ? (
-            <OutfitSlotsPanel
-              items={items}
-              selectedOriginId={null}
-              onAdd={ignore}
-              onSwap={ignore}
-              onHighlight={ignore}
-              onHiddenChange={ignore}
-            />
-          ) : (
-            <SlotPicker
-              key={demo.picker.card}
-              card={demo.picker.card}
-              spot={
-                spotItem === undefined
-                  ? null
-                  : { original: spotItem.original, currentProductId: spotItem.product.id }
-              }
-              suggestionsOutfitId={null}
-              takenProductIds={
-                new Set(items.filter((item) => item !== spotItem).map((item) => item.product.id))
-              }
-              onPick={ignore}
-              onRemove={ignore}
-              onBack={ignore}
-            />
-          )}
+          {/* The slot cards and the picker crossfade as the demo moves between them. */}
+          <Box key={demo.picker === null ? "slots" : demo.picker.card} className="animate-fade-in">
+            {demo.picker === null ? (
+              <OutfitSlotsPanel
+                items={items}
+                selectedOriginId={null}
+                onAdd={ignore}
+                onSwap={ignore}
+                onHighlight={ignore}
+                onHiddenChange={ignore}
+              />
+            ) : (
+              <SlotPicker
+                key={demo.picker.card}
+                card={demo.picker.card}
+                spot={
+                  spotItem === undefined
+                    ? null
+                    : { original: spotItem.original, currentProductId: spotItem.product.id }
+                }
+                suggestionsOutfitId={null}
+                takenProductIds={
+                  new Set(items.filter((item) => item !== spotItem).map((item) => item.product.id))
+                }
+                onPick={ignore}
+                onRemove={ignore}
+                onBack={ignore}
+              />
+            )}
+          </Box>
         </Box>
       </Box>
+      {pieces === null && (
+        <Box className="absolute inset-0 flex items-center justify-center bg-surface text-primary">
+          <Spinner label="Loading the demo" />
+        </Box>
+      )}
       {targetBox !== null && <TourCursor target={targetBox} clicking={clicking} />}
     </Box>
   );

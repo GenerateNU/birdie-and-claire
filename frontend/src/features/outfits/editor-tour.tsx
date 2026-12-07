@@ -10,7 +10,8 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
-import { Box, Button, IconButton, Scrim } from "@/design-system";
+import { Box, Button, IconButton, Scrim, scrimMotionClasses, Text } from "@/design-system";
+import { MotionDuration, MotionEasing } from "@/design-system/tokens/motion";
 import { EditorTourDemo, type TourClick, type TourDemo } from "@/features/outfits/editor-tour-demo";
 
 const CHAPTERS = ["Add", "Swap", "Hide", "Remove"] as const;
@@ -107,36 +108,6 @@ const STEP_MS = 3000;
 // How long before a step ends the cursor clicks, so the click lands just before the demo changes.
 const CLICK_LEAD_MS = 800;
 
-// Figma's Help tour frame, and the margin kept around it on a window too small for it.
-const TOUR_SIZE = { width: 1017, height: 766 };
-
-const WINDOW_MARGIN = 16;
-
-function fitScale(): number {
-  return Math.min(
-    1,
-    (window.innerWidth - WINDOW_MARGIN * 2) / TOUR_SIZE.width,
-    (window.innerHeight - WINDOW_MARGIN * 2) / TOUR_SIZE.height,
-  );
-}
-
-// The whole tour shrinks on a small window, so its layout stays the one in Figma.
-function useFitScale(): number {
-  const [scale, setScale] = useState(fitScale);
-
-  useEffect(() => {
-    function updateScale() {
-      setScale(fitScale());
-    }
-
-    window.addEventListener("resize", updateScale);
-
-    return () => window.removeEventListener("resize", updateScale);
-  }, []);
-
-  return scale;
-}
-
 function chapterStart(chapter: Chapter): number {
   return TOUR_STEPS.findIndex((step) => step.chapter === chapter);
 }
@@ -158,11 +129,7 @@ export function EditorTour({ open, onClose }: EditorTourProps) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop
-          render={
-            <Scrim className="fixed inset-0 motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0" />
-          }
-        />
+        <Dialog.Backdrop render={<Scrim className={`fixed inset-0 ${scrimMotionClasses}`} />} />
         <TourPopup onClose={onClose} />
       </Dialog.Portal>
     </Dialog.Root>
@@ -171,10 +138,11 @@ export function EditorTour({ open, onClose }: EditorTourProps) {
 
 // Mounted only while open, so the tour starts over from step 1 each time.
 function TourPopup({ onClose }: { onClose: () => void }) {
-  const scale = useFitScale();
   const reducedMotion = useReducedMotion();
   const [stepIndex, setStepIndex] = useState(0);
   const [paused, setPaused] = useState(reducedMotion === true);
+  // Bumped by Replay and the chapter buttons, so starting the step already showing still restarts it.
+  const [playCount, setPlayCount] = useState(0);
   const [clickedStep, setClickedStep] = useState<number | null>(null);
   const step = TOUR_STEPS[stepIndex];
   const lastStep = TOUR_STEPS.length - 1;
@@ -194,7 +162,14 @@ function TourPopup({ onClose }: { onClose: () => void }) {
       clearTimeout(clickTimer);
       clearTimeout(nextTimer);
     };
-  }, [paused, stepIndex, lastStep]);
+  }, [paused, stepIndex, lastStep, playCount]);
+
+  // Turning reduced motion on mid-tour stops the autoplay too.
+  useEffect(() => {
+    if (reducedMotion === true) {
+      setPaused(true);
+    }
+  }, [reducedMotion]);
 
   // A step the user picks holds still, so they can read it.
   function stepTo(index: number) {
@@ -202,18 +177,29 @@ function TourPopup({ onClose }: { onClose: () => void }) {
     setStepIndex(index);
   }
 
+  // Replay and the chapter buttons play from the chapter's first step.
+  function playFrom(index: number) {
+    setStepIndex(index);
+    setClickedStep(null);
+    setPlayCount((count) => count + 1);
+    setPaused(reducedMotion === true);
+  }
+
+  const finished = stepIndex === lastStep && clickedStep === lastStep;
+
   return (
     <Dialog.Popup
       // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
-      className="fixed left-1/2 top-1/2 outline-none motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"
-      // One transform, so the centering translate isn't scaled along with the tour.
-      style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
+      // On a small window only the demo shrinks, so the caption and controls keep their size.
+      className="fixed left-1/2 top-1/2 max-h-[calc(100dvh-theme(spacing.md)*2)] w-[min(theme(width.help-tour),calc(100vw-theme(spacing.md)*2))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto outline-none transition-[opacity,transform] duration-slow data-[ending-style]:duration-fast data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-safe:data-[starting-style]:scale-press motion-safe:data-[ending-style]:scale-press"
     >
-      <Box className="flex w-help-tour flex-col gap-help-tour bg-card px-help-tour-x pb-help-tour-bottom pt-help-tour-top text-primary shadow-modal">
+      <Box className="flex w-full flex-col gap-help-tour bg-card px-md pb-help-tour-bottom pt-help-tour-top text-primary shadow-modal md:px-help-tour-x">
         <Box className="flex items-start justify-between">
           <Box className="flex flex-col gap-help-tour-tight">
-            <Box className="text-label-m uppercase">Quick tour</Box>
-            <Dialog.Title className="font-serif text-heading-l">
+            <Text variant="label-m">Quick tour</Text>
+            <Dialog.Title
+              render={<Text variant="heading-l" as="h2" className="max-md:text-heading-m" />}
+            >
               How to build your outfit
             </Dialog.Title>
           </Box>
@@ -224,8 +210,14 @@ function TourPopup({ onClose }: { onClose: () => void }) {
           click={step.click}
           clicking={clickedStep === stepIndex && reducedMotion !== true}
         />
-        {/* One grid cell, so the old caption fades out over the new one instead of beside it. */}
-        <Box className="grid">
+        {/* A step the user picks is read out. Autoplay steps aren't, so they don't talk over the
+            reader. */}
+        <Box aria-live="polite" className="sr-only">
+          {paused ? `Step ${stepIndex + 1} of ${TOUR_STEPS.length}: ${step.caption}` : ""}
+        </Box>
+        {/* One grid cell, so the old caption fades out over the new one instead of beside it. A
+            line's height is kept, so a one-line caption doesn't pull the controls up. */}
+        <Box aria-hidden="true" className="grid min-h-xxl">
           <AnimatePresence initial={false}>
             <motion.p
               key={stepIndex}
@@ -233,33 +225,50 @@ function TourPopup({ onClose }: { onClose: () => void }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion === true ? 0 : 0.3 }}
+              transition={{
+                duration: reducedMotion === true ? 0 : MotionDuration.slow / 1000,
+                ease: MotionEasing,
+              }}
             >
               {step.caption}
             </motion.p>
           </AnimatePresence>
         </Box>
-        <Box className="flex items-end justify-between">
-          <Box className="flex gap-help-tour-tight">
+        {/* Fills over each step's time, so the next step doesn't arrive unannounced. */}
+        <Box aria-hidden="true" className="h-xxxs w-full bg-surface">
+          {!paused && !finished && (
+            <Box
+              key={`${stepIndex}-${playCount}`}
+              className="h-full origin-left bg-primary"
+              style={{ animation: `grow-x ${STEP_MS}ms linear both` }}
+            />
+          )}
+        </Box>
+        <Box className="flex flex-wrap items-end justify-between gap-md">
+          <Box className="flex flex-wrap gap-help-tour-tight">
             {CHAPTERS.map((chapter) => (
               <Button
                 key={chapter}
                 label={chapter}
+                // The fill marks the current chapter, so its name says so too.
+                accessibleLabel={
+                  chapter === step.chapter ? `${chapter}, current chapter` : undefined
+                }
                 variant={chapter === step.chapter ? "primary" : "secondary"}
-                onClick={() => setStepIndex(chapterStart(chapter))}
+                onClick={() => playFrom(chapterStart(chapter))}
               />
             ))}
             <IconButton
               icon={ArrowUUpLeftIcon}
               label={`Replay ${step.chapter}`}
               variant="secondary"
-              onClick={() => setStepIndex(chapterStart(step.chapter))}
+              onClick={() => playFrom(chapterStart(step.chapter))}
             />
             <IconButton
-              icon={paused ? PlayIcon : PauseIcon}
-              label={paused ? "Play" : "Pause"}
+              icon={paused || finished ? PlayIcon : PauseIcon}
+              label={finished ? "Play the tour again" : paused ? "Play" : "Pause"}
               variant="secondary"
-              onClick={() => setPaused(!paused)}
+              onClick={() => (finished ? playFrom(0) : setPaused(!paused))}
             />
           </Box>
           <Box className="flex flex-col items-end gap-sm">
@@ -270,17 +279,20 @@ function TourPopup({ onClose }: { onClose: () => void }) {
                 variant="ghost"
                 size="sm"
                 disabled={stepIndex === 0}
+                // Stays focusable at the ends, so pressing it there doesn't drop keyboard focus.
+                focusableWhenDisabled
                 onClick={() => stepTo(stepIndex - 1)}
               />
-              <Box className="text-label-m text-secondary">
+              <Text variant="label-m" className="normal-case text-secondary">
                 {stepIndex + 1} / {TOUR_STEPS.length}
-              </Box>
+              </Text>
               <IconButton
                 icon={CaretRightIcon}
                 label="Next step"
                 variant="ghost"
                 size="sm"
                 disabled={stepIndex === lastStep}
+                focusableWhenDisabled
                 onClick={() => stepTo(stepIndex + 1)}
               />
             </Box>

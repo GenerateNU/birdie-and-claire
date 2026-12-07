@@ -115,6 +115,8 @@ export default {
         "fade-in": { from: { opacity: "0" } },
         "rise-in": { from: { opacity: "0", transform: "translateY(0.5rem)" } },
         "pop-in": { from: { opacity: "0", transform: "scale(0.8)" } },
+        // A progress bar filling over a timed step. The caller sets the duration.
+        "grow-x": { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
       },
       animation: {
         "fade-in": `fade-in ${MotionDuration.base}ms ${easeOut} both`,
@@ -231,7 +233,6 @@ export default {
         textarea: TextAreaHeight,
         tile: TileSize.height,
         "page-header": PageHeaderHeight,
-        "help-tour-demo": HelpTourSize.demoHeight,
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
         "logo-onboarding": LogoSize.onboarding.height,

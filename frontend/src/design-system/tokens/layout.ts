@@ -198,13 +198,12 @@ export const TileIconSize = "2.75rem";
 // panel right of the canvas, which fits two outfit slots side by side.
 export const EditorPanelWidth = "37.5rem";
 
-// The editor's help tour (`w-help-tour`, `h-help-tour-demo`, `px-help-tour-x`, `pt-help-tour-top`,
-// `pb-help-tour-bottom`, `gap-help-tour`, `gap-help-tour-tight`), from Figma's Help tour frames: the
-// frame's width, the demo's height, the frame's padding, the gap between its rows, and the gap
-// inside the title and the control row. No spacing token has these values.
+// The editor's help tour (`w-help-tour`, `px-help-tour-x`, `pt-help-tour-top`, `pb-help-tour-bottom`,
+// `gap-help-tour`, `gap-help-tour-tight`), from Figma's Help tour frames: the frame's width, its
+// padding, the gap between its rows, and the gap inside the title and the control row. No spacing
+// token has these values. The demo takes its height from its width.
 export const HelpTourSize = {
   width: "63.5625rem",
-  demoHeight: "29.875rem",
   paddingX: "3.25rem",
   paddingTop: "2.375rem",
   paddingBottom: "1.75rem",
