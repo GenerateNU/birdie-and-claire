@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
 
 import {
   listCurrentUserPiecesInfiniteQueryKey,
@@ -35,7 +36,11 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
   const storeHandle = piece.source === "birdie_and_claire" ? piece.handle : null;
 
   return (
-    <li className="flex flex-col gap-xs">
+    <motion.li
+      layout="position"
+      exit={{ opacity: 0, scale: 0.96 }}
+      className="flex animate-fade-in flex-col gap-xs"
+    >
       <ItemCard
         name={piece.title}
         detail="Owned"
@@ -65,10 +70,10 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
         }}
       />
       {removeMutation.isError && (
-        <Text variant="caption" className="text-error">
+        <Text variant="caption" role="alert" className="animate-fade-in text-error">
           Couldn't remove this piece. Try again.
         </Text>
       )}
-    </li>
+    </motion.li>
   );
 }

@@ -97,7 +97,7 @@ export function ItemCard({
 
   return (
     <Box
-      className={`group relative flex flex-col gap-xs text-primary ${card} ${disabled ? "opacity-disabled-item" : ""}`}
+      className={`group relative flex flex-col gap-xs text-primary motion-safe:transition-opacity ${card} ${disabled ? "opacity-disabled-item" : ""}`}
     >
       <Box className={`relative w-full shrink-0 bg-card ${photo}`}>
         <CardImage src={src} fit="contain" className="size-full" />

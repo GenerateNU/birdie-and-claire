@@ -9,6 +9,8 @@ type TextButtonProps = {
   leadingIcon?: Icon;
   onClick: () => void;
   disabled?: boolean;
+  /** For a button that shows or hides more content: whether that content is showing. */
+  expanded?: boolean;
 };
 
 export function TextButton({
@@ -17,6 +19,7 @@ export function TextButton({
   leadingIcon: LeadingIcon,
   onClick,
   disabled,
+  expanded,
 }: TextButtonProps) {
   return (
     <BaseButton
@@ -24,6 +27,7 @@ export function TextButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={accessibleLabel}
+      aria-expanded={expanded}
       className={`inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-disabled disabled:hover:no-underline motion-safe:transition-opacity ${textLinkClasses}`}
     >
       {LeadingIcon && <LeadingIcon size="1em" aria-hidden="true" />}

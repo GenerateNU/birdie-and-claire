@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import {
   createOutfitMutation,
@@ -15,7 +15,7 @@ import {
   ErrorState,
   Link,
   PageHeader,
-  Spinner,
+  Skeleton,
   Text,
   useToast,
 } from "@/design-system";
@@ -60,7 +60,21 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
   if (outfitQuery.isPending) {
     return (
       <SharedOutfitFrame>
-        <Spinner className="m-lg" />
+        <Box
+          role="status"
+          aria-label="Loading this outfit"
+          className="flex min-h-0 flex-1 flex-col gap-xl p-md lg:flex-row lg:gap-xxl lg:px-xxl"
+        >
+          <Skeleton className="h-1/2 min-w-0 lg:h-auto lg:flex-1" />
+          <Box className="flex flex-col gap-md lg:w-content-md">
+            <Skeleton className="h-md w-1/2" />
+            <Skeleton className="h-xxxl w-3/4" />
+            <Skeleton className="h-xxl w-1/3" />
+            {[0, 1, 2].map((row) => (
+              <Skeleton key={row} className="h-row-thumbnail w-full" />
+            ))}
+          </Box>
+        </Box>
       </SharedOutfitFrame>
     );
   }
@@ -83,6 +97,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
         <ErrorState
           message="Couldn't load this outfit."
           onRetry={() => void outfitQuery.refetch()}
+          retrying={outfitQuery.isFetching}
           className="p-lg"
         />
       </SharedOutfitFrame>
@@ -100,18 +115,19 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
 
   return (
     <SharedOutfitFrame title={outfit.name}>
-      <main className="flex min-h-0 flex-1 flex-col gap-xl p-md lg:flex-row lg:gap-xxl lg:px-xxl">
+      <main className="flex min-h-0 flex-1 animate-fade-in flex-col gap-xl overflow-y-auto p-md lg:flex-row lg:gap-xxl lg:overflow-visible lg:px-xxl">
         <Box className="h-1/2 min-w-0 lg:h-auto lg:flex-1">
           <OutfitCanvas products={outfit.products} variant="panel" />
         </Box>
-        <section className="flex min-h-0 flex-1 flex-col gap-md lg:w-content-md lg:flex-none">
+        <section className="flex min-h-0 flex-1 flex-col gap-md lg:w-content-md lg:flex-none lg:overflow-y-auto">
           <header className="flex shrink-0 flex-col gap-sm border-b pb-md">
             <Text variant="body" className="text-secondary">
               {outfit.owner_name === ""
                 ? "Someone shared this outfit with you"
                 : `${outfit.owner_name} shared this outfit with you`}
             </Text>
-            <Text variant="display" className="min-w-0 break-words">
+            {/* The page header's h1 already carries the name. */}
+            <Text variant="display" as="h2" className="min-w-0 break-words max-md:text-heading-l">
               {outfit.name}
             </Text>
             <SaveAction outfit={outfit} viewer={viewer} />
@@ -128,7 +144,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
 
 function SharedOutfitFrame({ children, title = "Shared outfit" }: SharedOutfitFrameProps) {
   return (
-    <Box className="flex h-screen flex-col">
+    <Box className="flex h-dvh flex-col">
       <PageHeader title={title} logoTo="/" actions={null} />
       {children}
     </Box>
@@ -164,8 +180,16 @@ type SignedInSaveActionProps = {
 function SignedInSaveAction({ outfit, viewerId, sharePath }: SignedInSaveActionProps) {
   const accountStatus = useQuery(accountStatusQuery(viewerId));
 
+  // The Save button's own place, loading, so nothing moves when the check finishes.
   if (accountStatus.isPending) {
-    return <Spinner className="self-start" />;
+    return (
+      <Button
+        label="Save outfit"
+        loading
+        loadingLabel="Checking your account…"
+        className="self-start"
+      />
+    );
   }
 
   if (accountStatus.data === undefined) {
@@ -173,6 +197,7 @@ function SignedInSaveAction({ outfit, viewerId, sharePath }: SignedInSaveActionP
       <ErrorState
         message="Couldn't check your account."
         onRetry={() => void accountStatus.refetch()}
+        retrying={accountStatus.isFetching}
       />
     );
   }
@@ -198,6 +223,7 @@ function SignedInSaveAction({ outfit, viewerId, sharePath }: SignedInSaveActionP
 function SaveSharedOutfit({ outfit }: SaveSharedOutfitProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const copyLinkRef = useRef<HTMLAnchorElement>(null);
 
   const copy = useMutation({
     ...createOutfitMutation(),
@@ -205,16 +231,25 @@ function SaveSharedOutfit({ outfit }: SaveSharedOutfitProps) {
       void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
       toast.show({ message: "Saved to your outfits", variant: "success" });
     },
-    onError: () => toast.show({ message: "Couldn't save this outfit. Try again." }),
+    onError: () =>
+      toast.show({ message: "Couldn't save this outfit. Try again.", variant: "error" }),
   });
+
+  // Save leaves with the save, so focus moves to the link that replaces it.
+  useEffect(() => {
+    if (copy.isSuccess) {
+      copyLinkRef.current?.focus();
+    }
+  }, [copy.isSuccess]);
 
   if (copy.isSuccess) {
     return (
       <Link
+        ref={copyLinkRef}
         to="/outfits/$outfitId"
         params={{ outfitId: copy.data.id }}
         variant="secondary"
-        className="self-start"
+        className="animate-fade-in self-start"
       >
         View your copy
       </Link>

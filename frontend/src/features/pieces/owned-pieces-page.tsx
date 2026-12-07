@@ -1,6 +1,7 @@
 import { CoatHangerIcon } from "@phosphor-icons/react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { AnimatePresence } from "motion/react";
 import { useRef, useState, type RefObject } from "react";
 
 import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -48,7 +49,9 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
     <>
       <Box className="mb-lg flex flex-col gap-sm">
         <Box className="flex items-center justify-between gap-md">
-          <Text variant="heading">My Pieces</Text>
+          <Text variant="heading-l" className="max-md:text-heading-m">
+            My Pieces
+          </Text>
           <FilterMenu
             label="Filter"
             options={catalogTabs}
@@ -100,13 +103,22 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
   const filtered =
     categories.length > 0 && !catalogTabs.every((tab) => categories.includes(tab.value));
 
-  const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
-    usePagination(
-      listCurrentUserPiecesInfiniteOptions({
-        // Left out rather than listed when unfiltered, so the unfiltered list has one cache entry.
-        query: { limit: 20, category: filtered ? categories : undefined },
-      }),
-    );
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    isPlaceholderData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchNextPageError,
+    refetch,
+  } = usePagination(
+    listCurrentUserPiecesInfiniteOptions({
+      // Left out rather than listed when unfiltered, so the unfiltered list has one cache entry.
+      query: { limit: 20, category: filtered ? categories : undefined },
+    }),
+  );
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
@@ -117,20 +129,26 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
 
   if (isPending) {
     return (
-      <Box
-        role="status"
-        aria-label="Loading your pieces"
-        className="grid grid-cols-2 gap-md md:grid-cols-3 lg:grid-cols-4"
-      >
-        {[0, 1, 2, 3].map((item) => (
-          <Skeleton key={item} className="aspect-portrait" />
+      <Box role="status" aria-label="Loading your pieces" className="flex flex-wrap gap-md">
+        {[0, 1, 2, 3, 4].map((item) => (
+          <Box key={item} className="flex w-item-md flex-col gap-xs">
+            <Skeleton className="h-item-md w-full" />
+            <Skeleton className="h-sm w-3/4" />
+            <Skeleton className="h-sm w-1/3" />
+          </Box>
         ))}
       </Box>
     );
   }
 
   if (!data) {
-    return <ErrorState message="Couldn't load your pieces." onRetry={() => void refetch()} />;
+    return (
+      <ErrorState
+        message="Couldn't load your pieces."
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
   }
 
   const pieces = data.pages.flatMap((page) => page.items);
@@ -138,7 +156,15 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
+    // While a changed filter loads, the last list stays, dimmed.
+    <Box
+      ref={piecesRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="My pieces"
+      aria-busy={isPlaceholderData}
+      className={`focus-ring motion-safe:transition-opacity ${isPlaceholderData ? "opacity-disabled" : ""}`}
+    >
       {pieces.length === 0 ? (
         <NoPieces filtered={filtered} onAdd={onAdd} />
       ) : (
@@ -147,23 +173,24 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
               row to hold the view still, pushing the load-more sentinel off screen after the user
               already reached the end. */}
           <ul className="flex flex-wrap items-start gap-md [overflow-anchor:none]">
-            {pieces.map((piece) => (
-              <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
-            ))}
+            {/* A removed piece fades out and the rest slide into its place. */}
+            <AnimatePresence initial={false}>
+              {pieces.map((piece) => (
+                <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
+              ))}
+            </AnimatePresence>
             {/* Saved outfits hides its add tile while filtered too. */}
             {!filtered && (
               <li>
                 <AddTile title="Something else?" label="Add your own" onClick={onAdd} />
               </li>
             )}
-            {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}
+            {hasNextPage && (
+              <LoadMoreSentinel as="li" onVisible={loadMore} loading={isFetchingNextPage} />
+            )}
           </ul>
           {isFetchNextPageError && (
-            <ErrorState
-              message="Couldn't load more pieces."
-              onRetry={() => void fetchNextPage()}
-              retryLabel="Retry"
-            />
+            <ErrorState message="Couldn't load more pieces." onRetry={() => void fetchNextPage()} />
           )}
         </>
       )}

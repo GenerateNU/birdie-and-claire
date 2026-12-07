@@ -41,7 +41,7 @@ export function PiecesSection({ products, addAllToCartUrl }: PiecesSectionProps)
         <>
           <ul className="flex flex-col">
             {shownProducts.map((product) => (
-              <li key={product.id}>
+              <li key={product.id} className="animate-fade-in">
                 <OutfitPieceRow product={product} />
               </li>
             ))}
@@ -56,6 +56,7 @@ export function PiecesSection({ products, addAllToCartUrl }: PiecesSectionProps)
                       : `${hiddenCount} more ${hiddenCount === 1 ? "piece" : "pieces"}`
                   }
                   leadingIcon={expanded ? CaretUpIcon : CaretDownIcon}
+                  expanded={expanded}
                   onClick={() => setExpanded(!expanded)}
                 />
               </Box>

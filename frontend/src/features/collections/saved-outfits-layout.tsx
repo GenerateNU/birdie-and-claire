@@ -34,7 +34,9 @@ export function SavedOutfitsLayout({ active, actions, children }: SavedOutfitsLa
   return (
     <>
       <Box className="mb-lg flex items-center justify-between gap-md">
-        <Text variant="heading">Saved Outfits</Text>
+        <Text variant="heading-l" className="max-md:text-heading-m">
+          Saved Outfits
+        </Text>
         {actions}
       </Box>
       <Tabs
