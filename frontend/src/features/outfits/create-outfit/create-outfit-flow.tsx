@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
@@ -9,26 +8,9 @@ import {
   type RecommendationCondition,
   type RecommendationVibe,
 } from "@/api/generated/types.gen";
+import { ScreenTransition } from "@/design-system";
 import {
-  AddTile,
-  Box,
-  Button,
-  Chip,
-  ChoiceGroup,
-  ImageOptionCard,
-  Modal,
-  OptionTileGroup,
-  Page,
-  ScreenTransition,
-  SegmentedControl,
-  Text,
-  TextArea,
-} from "@/design-system";
-import {
-  occasions,
-  specificsOptions,
   tileToApiWeather,
-  vibeCards,
   weatherConditions,
   weatherTiles,
   weatherTilesForSetting,
@@ -36,12 +18,15 @@ import {
   type Step,
   type WeatherTile,
 } from "@/features/outfits/create-outfit/create-outfit-options";
-import { IncludedProductsPicker } from "@/features/outfits/create-outfit/included-products-picker";
+import { CustomStep } from "@/features/outfits/create-outfit/custom-step";
 import { Intro } from "@/features/outfits/create-outfit/intro";
+import { OccasionStep } from "@/features/outfits/create-outfit/occasion-step";
 import { QuestionsIntro } from "@/features/outfits/create-outfit/questions-intro";
 import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
-import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
+import { SpecificsStep } from "@/features/outfits/create-outfit/specifics-step";
+import { VibeStep } from "@/features/outfits/create-outfit/vibe-step";
+import { WeatherStep } from "@/features/outfits/create-outfit/weather-step";
 
 /** The occasion questions, from the greeting to the results. Back on the greeting leaves the flow. */
 export function CreateOutfitFlow() {
@@ -52,8 +37,6 @@ export function CreateOutfitFlow() {
   const [returnToReview, setReturnToReview] = useState(false);
   const [cardOccasion, setCardOccasion] = useState<string | null>(null);
   const [customOccasion, setCustomOccasion] = useState("");
-  const [customOccasionOpen, setCustomOccasionOpen] = useState(false);
-  const [customOccasionDraft, setCustomOccasionDraft] = useState("");
   const [weatherTile, setWeatherTile] = useState<WeatherTile | null>(null);
   const [setting, setSetting] = useState<RecommendationSetting>(RecommendationSetting.OUTDOORS);
   // A detail's value is one string, so the chips go out as one comma-separated conditions detail.
@@ -111,15 +94,9 @@ export function CreateOutfitFlow() {
     }
   }
 
-  function openCustomOccasion() {
-    setCustomOccasionDraft(customOccasion);
-    setCustomOccasionOpen(true);
-  }
-
-  function confirmCustomOccasion() {
-    setCustomOccasion(customOccasionDraft.trim());
+  function chooseCustomOccasion(occasion: string) {
+    setCustomOccasion(occasion);
     setCardOccasion(null);
-    setCustomOccasionOpen(false);
     setNextAfterModal("questions-intro");
   }
 
@@ -200,146 +177,56 @@ export function CreateOutfitFlow() {
 
   if (step === "weather") {
     return withTransition(
-      <StepScreen
-        step="weather"
-        title="What’s the weather looking like?"
-        description={null}
-        next={{ onClick: () => advanceTo("vibe"), disabled: weatherTile === null }}
+      <WeatherStep
+        setting={setting}
+        onSettingChange={changeSetting}
+        weatherTile={weatherTile}
+        onWeatherTileChange={setWeatherTile}
+        conditions={conditions}
+        onConditionsChange={setConditions}
+        onNext={() => advanceTo("vibe")}
         onBack={() => goBackTo("questions-intro")}
-      >
-        <Box className="flex flex-col items-center gap-xl">
-          <SegmentedControl
-            label="Setting"
-            options={[
-              { label: "Outdoors", value: RecommendationSetting.OUTDOORS },
-              { label: "Indoors", value: RecommendationSetting.INDOORS },
-            ]}
-            value={setting}
-            onValueChange={changeSetting}
-          />
-          <OptionTileGroup
-            accessibleLabel="Weather"
-            options={weatherTilesForSetting(setting)}
-            value={weatherTile}
-            onValueChange={setWeatherTile}
-          />
-          {setting === RecommendationSetting.OUTDOORS && (
-            <Box
-              role="group"
-              aria-label="Conditions"
-              className="flex animate-fade-in flex-wrap justify-center gap-xs"
-            >
-              {weatherConditions.map(({ label, value }) => (
-                <Chip
-                  key={value}
-                  label={label}
-                  selected={conditions.includes(value)}
-                  onSelectedChange={(selected) =>
-                    setConditions(
-                      selected
-                        ? [...conditions, value]
-                        : conditions.filter((picked) => picked !== value),
-                    )
-                  }
-                />
-              ))}
-            </Box>
-          )}
-        </Box>
-      </StepScreen>,
+      />,
     );
   }
 
   if (step === "vibe") {
     return withTransition(
-      <StepScreen
-        step="vibe"
-        title="What vibe describes you best?"
-        description={null}
-        next={{ onClick: () => advanceTo("specifics"), disabled: vibe === null }}
+      <VibeStep
+        vibe={vibe}
+        onVibeChange={setVibe}
+        onNext={() => advanceTo("specifics")}
         onBack={() => goBackTo("weather")}
-      >
-        <Box
-          role="group"
-          aria-label="Vibe"
-          className="grid grid-cols-2 gap-md sm:flex sm:flex-wrap sm:justify-center sm:gap-lg"
-        >
-          {vibeCards.map((card) => (
-            <ImageOptionCard
-              key={card.vibe}
-              label={card.label.toUpperCase()}
-              src={card.src}
-              size="lg-fluid"
-              pressed={vibe === card.vibe}
-              onPressedChange={(pressed) => setVibe(pressed ? card.vibe : null)}
-            />
-          ))}
-        </Box>
-      </StepScreen>,
+      />,
     );
   }
 
   if (step === "specifics") {
     return withTransition(
-      <StepScreen
-        step="specifics"
-        title="Are there any specific Birdie & Claire items you would like to include?"
-        description={null}
-        // Arrow keys select a radio, so the answer waits for Next rather than acting on select.
-        next={{ onClick: continueFromSpecifics, disabled: specificsAnswer === null }}
+      <SpecificsStep
+        answer={specificsAnswer}
+        onAnswerChange={setSpecificsAnswer}
+        onNext={continueFromSpecifics}
         onBack={() => goBackTo("vibe")}
-      >
-        <Box className="mx-auto max-w-content-sm">
-          <ChoiceGroup
-            accessibleLabel="Include Birdie & Claire items?"
-            options={specificsOptions}
-            value={specificsAnswer}
-            onValueChange={setSpecificsAnswer}
-          />
-        </Box>
-        <Modal
-          open={pickingProducts}
-          onClose={() => setPickingProducts(false)}
-          onClosed={advanceAfterModal}
-          title="Style Birdie & Claire Items"
-          actions={[]}
-          dismissible
-          size="lg"
-        >
-          {/* The modal keeps its content mounted while it fades out, and reopening then would keep
-              the dismissed picks. Mounting only while open starts each opening from includedProducts. */}
-          {pickingProducts && (
-            <IncludedProductsPicker
-              initialProducts={includedProducts}
-              onStyle={styleIncludedProducts}
-            />
-          )}
-        </Modal>
-      </StepScreen>,
+        picker={{
+          open: pickingProducts,
+          includedProducts,
+          onStyle: styleIncludedProducts,
+          onClose: () => setPickingProducts(false),
+          onClosed: advanceAfterModal,
+        }}
+      />,
     );
   }
 
   if (step === "custom") {
     return withTransition(
-      <StepScreen
-        step="custom"
-        title="Anything else you’d like to tell us?"
-        description={
-          "Fine-tune your outfit with more specific instructions and descriptions you’d want included.\nTotally optional, just a way for us to know more."
-        }
-        next={{ onClick: () => advanceTo("review"), disabled: false }}
+      <CustomStep
+        custom={custom}
+        onCustomChange={setCustom}
+        onNext={() => advanceTo("review")}
         onBack={() => goBackTo("specifics")}
-      >
-        <TextArea
-          label="Anything else you’d like to tell us"
-          hideLabel
-          placeholder="Make it cute…"
-          maxLength={250}
-          value={custom}
-          onValueChange={setCustom}
-          className="mx-auto w-full max-w-content-sm"
-        />
-      </StepScreen>,
+      />,
     );
   }
 
@@ -379,68 +266,16 @@ export function CreateOutfitFlow() {
 
   if (step === "occasion") {
     return withTransition(
-      <Page className="flex flex-col items-center justify-center gap-xl">
-        <Text variant="display" className="text-center max-md:text-heading-l">
-          What’s the occasion?
-        </Text>
-        <Box
-          role="group"
-          aria-label="Occasion"
-          className="grid grid-cols-2 items-start gap-md sm:flex sm:flex-wrap sm:justify-center sm:gap-lg"
-        >
-          {occasions.map(({ name, src }) => (
-            <ImageOptionCard
-              key={name}
-              // A wrapping `uppercase` doesn't reach the label: Tailwind's preflight resets
-              // text-transform on buttons, and the card is one.
-              label={name.toUpperCase()}
-              src={src}
-              size="lg-fluid"
-              pressed={cardOccasion === name}
-              onPressedChange={(pressed) => selectCard(name, pressed)}
-            />
-          ))}
-          <AddTile title="Something else?" label="Add your own" onClick={openCustomOccasion} />
-        </Box>
-        <Box className="flex flex-col items-center gap-xs">
-          <Button
-            label="Next"
-            disabled={!canContinue}
-            onClick={() => advanceTo("questions-intro")}
-          />
-          <Button
-            label="Back"
-            variant="ghost"
-            size="sm"
-            leadingIcon={ArrowLeftIcon}
-            onClick={() => goBackTo("intro")}
-          />
-        </Box>
-        <Modal
-          open={customOccasionOpen}
-          onClose={() => setCustomOccasionOpen(false)}
-          onClosed={advanceAfterModal}
-          title="Describe your own occasion"
-          dismissible
-          actions={[
-            { label: "Cancel", variant: "ghost", onClick: () => setCustomOccasionOpen(false) },
-            {
-              label: "Continue",
-              variant: "primary",
-              disabled: customOccasionDraft.trim() === "",
-              onClick: confirmCustomOccasion,
-            },
-          ]}
-        >
-          <TextArea
-            label="Describe the occasion"
-            placeholder="Type anything here, like a baby shower"
-            maxLength={250}
-            value={customOccasionDraft}
-            onValueChange={setCustomOccasionDraft}
-          />
-        </Modal>
-      </Page>,
+      <OccasionStep
+        cardOccasion={cardOccasion}
+        customOccasion={customOccasion}
+        onSelectCard={selectCard}
+        onCustomOccasion={chooseCustomOccasion}
+        onCustomOccasionClosed={advanceAfterModal}
+        canContinue={canContinue}
+        onNext={() => advanceTo("questions-intro")}
+        onBack={() => goBackTo("intro")}
+      />,
     );
   }
 
