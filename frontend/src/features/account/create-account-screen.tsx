@@ -1,0 +1,108 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
+
+import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
+import type { ErrorModel } from "@/api/generated/types.gen";
+import { zCreateUserInputBody } from "@/api/generated/zod.gen";
+import { Button, Form, Text, TextButton, TextField } from "@/design-system";
+import { FIRST_NAME_ERROR, signOut } from "@/features/account/account";
+import { AuthScreen } from "@/features/auth/auth-screen";
+
+// Has to stay a full page load. The cached "none" status never expires, so a router navigation
+// would send the user straight back here.
+function finishAccountCreation() {
+  window.location.assign("/onboarding");
+}
+
+// 409: the account already exists, which is where this page was headed anyway.
+function alreadyCreated(error: ErrorModel | null) {
+  return error?.status === 409;
+}
+
+// TanStack Form wants the schema's input to match its values, and the last name field always holds
+// a string.
+const createAccountSchema = zCreateUserInputBody.required({ last_name: true });
+
+// The endpoint's cap on each name, so the field stops there rather than failing on submit.
+const NAME_MAX_LENGTH = zCreateUserInputBody.shape.first_name.maxLength ?? undefined;
+
+/** Asks a signed-in user with no account yet for their name, then creates the account. */
+export function CreateAccountScreen() {
+  const createMutation = useMutation({
+    ...createCurrentUserMutation(),
+    onSuccess: finishAccountCreation,
+    onError: (error) => {
+      if (alreadyCreated(error)) {
+        finishAccountCreation();
+      }
+    },
+  });
+
+  const form = useForm({
+    defaultValues: { first_name: "", last_name: "" },
+    validators: { onSubmit: createAccountSchema },
+    onSubmit: ({ value }) => createMutation.mutate({ body: value }),
+  });
+
+  const headingHome = createMutation.isSuccess || alreadyCreated(createMutation.error);
+  // Stays on while the reload starts.
+  const busy = createMutation.isPending || headingHome;
+
+  return (
+    <AuthScreen title="Create an Account">
+      <Form form={form} className="flex flex-col items-center gap-lg">
+        <form.Field name="first_name">
+          {(field) => (
+            <TextField
+              label="First name"
+              placeholder="Enter your first name"
+              autoComplete="given-name"
+              className="w-full"
+              maxLength={NAME_MAX_LENGTH}
+              aria-required
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
+              disabled={busy}
+            />
+          )}
+        </form.Field>
+        <form.Field name="last_name">
+          {(field) => (
+            <TextField
+              label="Last name (optional)"
+              placeholder="Enter your last name"
+              autoComplete="family-name"
+              className="w-full"
+              maxLength={NAME_MAX_LENGTH}
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              disabled={busy}
+            />
+          )}
+        </form.Field>
+        {createMutation.isError && !headingHome && (
+          <Text variant="body" role="alert" className="w-full animate-fade-in text-error">
+            Couldn't create your account. Try again.
+          </Text>
+        )}
+        <Button
+          label="Create account"
+          type="submit"
+          className="w-full"
+          loading={busy}
+          loadingLabel="Creating…"
+        />
+        <TextButton
+          label="Sign out"
+          leadingIcon={ArrowLeftIcon}
+          onClick={() => void signOut()}
+          disabled={busy}
+        />
+      </Form>
+    </AuthScreen>
+  );
+}

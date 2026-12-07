@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { delay } from "@/features/outfits/create-outfit/delay";
+import { delay } from "@/lib/delay";
 
 describe("delay", () => {
   test("waits at least the given time", async () => {

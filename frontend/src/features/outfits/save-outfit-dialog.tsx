@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { zUpdateOutfitInputBody } from "@/api/generated/zod.gen";
 import { Form, Modal, TextArea, TextField } from "@/design-system";
-import { sameTags, TagsField, tagsSchema } from "@/features/outfits/tags-field";
+import { sameTags, tagsSchema } from "@/features/outfits/outfit-tags";
+import { TagsField } from "@/features/outfits/tags-field";
 
 // The body's name and description are optional because a PATCH can leave them out; the fields here always send one.
 const nameSchema = zUpdateOutfitInputBody.shape.name.unwrap();

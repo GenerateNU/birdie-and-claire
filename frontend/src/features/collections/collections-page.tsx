@@ -16,7 +16,7 @@ import {
 } from "@/design-system";
 import { CollectionFormDialog } from "@/features/collections/collection-form-dialog";
 import { EditCollection } from "@/features/collections/edit-collection";
-import { SavedOutfitsLayout } from "@/features/collections/saved-outfits-layout";
+import { SavedOutfitsLayout } from "@/features/outfits/saved-outfits-layout";
 import { useCreateCollection } from "@/features/collections/use-create-collection";
 import { useDialog } from "@/lib/use-dialog";
 

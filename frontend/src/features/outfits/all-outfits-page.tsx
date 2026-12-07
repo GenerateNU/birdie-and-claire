@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { Box, EmptyState, ErrorState } from "@/design-system";
 import { CollectionFilter } from "@/features/collections/collection-filter";
-import { SavedOutfitsLayout } from "@/features/collections/saved-outfits-layout";
+import { SavedOutfitsLayout } from "@/features/outfits/saved-outfits-layout";
 import { OutfitList, OutfitListSkeleton } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";

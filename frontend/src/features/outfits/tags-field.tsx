@@ -5,11 +5,8 @@ import { z } from "zod";
 
 import { listOutfitsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { ListOutfitsResponse } from "@/api/generated/types.gen";
-import { zUpdateOutfitInputBody } from "@/api/generated/zod.gen";
 import { AutocompleteField, Box, ChipButton, Text } from "@/design-system";
-
-// The body's tags are optional and nullable because a PATCH can leave them out; the field here always has a list.
-export const tagsSchema = zUpdateOutfitInputBody.shape.tags.unwrap().unwrap();
+import { tagsSchema } from "@/features/outfits/outfit-tags";
 
 const tagSchema = z.string().trim().pipe(tagsSchema.element);
 
@@ -18,10 +15,6 @@ const tagSchema = z.string().trim().pipe(tagsSchema.element);
 const TAG_SOURCE_OUTFITS = 100;
 
 const SUGGESTION_LIMIT = 5;
-
-export function sameTags(a: string[], b: string[]) {
-  return a.length === b.length && a.every((tag, index) => tag === b[index]);
-}
 
 function sameTag(a: string, b: string) {
   return a.toLowerCase() === b.toLowerCase();

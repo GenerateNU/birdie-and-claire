@@ -16,7 +16,7 @@ import {
   type OutfitEditorSave,
 } from "@/features/outfits/outfit-editor";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
-import { sameTags } from "@/features/outfits/tags-field";
+import { sameTags } from "@/features/outfits/outfit-tags";
 import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/outfits/$outfitId/edit")({

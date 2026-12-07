@@ -14,7 +14,7 @@ import type {
 import { Box, Button, Page, ScreenTransition, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
-import { delay } from "@/features/outfits/create-outfit/delay";
+import { delay } from "@/lib/delay";
 import {
   LoadingScreen,
   preloadLoadingScreenImages,
