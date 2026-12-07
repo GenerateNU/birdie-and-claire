@@ -25,6 +25,10 @@ const (
 	productsPerSlot = 3
 	// the llm client sets no timeout of its own, so a hung gateway would hold the request open
 	expandAnswersTimeout = 30 * time.Second
+	// subtracted from a one-piece's score before it is compared with its top and bottom, since each is a distance to its
+	// own slot's phrase. Tuned 2026-12-07 on prod's 74 products: no value met the choosing rule, so it stays 0. Rerun
+	// TestOnePieceEval when the catalog changes; see docs/Style_Preferences_Design.md "One-piece bias".
+	onePieceBias = 0.0
 )
 
 type slotSearch struct {
@@ -44,10 +48,12 @@ type recommendationService struct {
 	repo     *repository.Repository
 	llm      llm.Client
 	embedder embedder.Embedder
+	// always onePieceBias outside the one-piece eval, which sweeps it
+	onePieceBias float64
 }
 
 func NewRecommendationService(repo *repository.Repository, llmClient llm.Client, emb embedder.Embedder) RecommendationService {
-	return &recommendationService{repo: repo, llm: llmClient, embedder: emb}
+	return &recommendationService{repo: repo, llm: llmClient, embedder: emb, onePieceBias: onePieceBias}
 }
 
 func (s *recommendationService) RecommendProducts(ctx context.Context, request models.RecommendationRequest) (models.RecommendationResponse, error) {
@@ -161,7 +167,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 		}
 	}
 	for rank := range outfitCount {
-		outfit := outfitAt(rank, included, rankedBySlot)
+		outfit := outfitAt(rank, included, rankedBySlot, s.onePieceBias)
 		swapInBirdieAndClairePiece(&outfit, rank, rankedBySlot, fallbackBySlot)
 		outfits = append(outfits, outfit)
 	}
@@ -169,7 +175,7 @@ func (s *recommendationService) RecommendProducts(ctx context.Context, request m
 }
 
 // outfitAt builds the outfit at rank from every included product and each searched slot's product at that rank.
-func outfitAt(rank int, included includedProducts, rankedBySlot map[models.ProductSlot][]repository.ScoredProduct) models.RecommendedOutfit {
+func outfitAt(rank int, included includedProducts, rankedBySlot map[models.ProductSlot][]repository.ScoredProduct, onePieceBias float64) models.RecommendedOutfit {
 	tops, bottoms, onePieces := rankedBySlot[models.SlotTop], rankedBySlot[models.SlotBottom], rankedBySlot[models.SlotOnePiece]
 	outfit := models.RecommendedOutfit{
 		Jacket:      included.jacket,
@@ -182,7 +188,7 @@ func outfitAt(rank int, included includedProducts, rankedBySlot map[models.Produ
 		outfit.Kind = models.OutfitOnePiece
 		outfit.OnePiece = included.onePiece
 		outfit.Top = included.top
-	case wearsOnePiece(rank, tops, bottoms, onePieces):
+	case wearsOnePiece(rank, tops, bottoms, onePieces, onePieceBias):
 		outfit.Kind = models.OutfitOnePiece
 		outfit.OnePiece = productAt(onePieces, rank)
 	default:
@@ -213,14 +219,13 @@ func productAt(products []repository.ScoredProduct, rank int) *models.ProductRes
 }
 
 // wearsOnePiece reports whether the outfit at rank takes its one-piece instead of its top and bottom. A lone top or
-// bottom still counts, scored on its own, so a well-matched top beats a poorly matched dress. The lower score wins, with
-// a tie broken at random.
-func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct) bool {
+// bottom still counts, scored on its own, so a well-matched top beats a poorly matched dress. The lower score wins once
+// onePieceBias is taken off the one-piece's, with a tie broken at random.
+func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct, onePieceBias float64) bool {
 	if rank >= len(onePieces) {
 		return false
 	}
 	hasTop, hasBottom := rank < len(tops), rank < len(bottoms)
-	// untuned: each score is a distance to its own slot's phrase, so the two shapes are only roughly comparable
 	var separatesScore float64
 	switch {
 	case hasTop && hasBottom:
@@ -232,7 +237,7 @@ func wearsOnePiece(rank int, tops, bottoms, onePieces []repository.ScoredProduct
 	default:
 		return true
 	}
-	onePieceScore := onePieces[rank].Score
+	onePieceScore := onePieces[rank].Score - onePieceBias
 	if onePieceScore == separatesScore {
 		return rand.IntN(2) == 0
 	}

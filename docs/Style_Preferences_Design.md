@@ -300,10 +300,43 @@ and that meets `pick_stays_out`: the closest sandal, Black Sandals, is fifth at 
 The prompt route needs no new labels and kept the funeral with Colorful & eclectic saved in plain black. Labeler tags scored higher, but DeepSeek wrote those tags and also helped grade them, and they'd need a new label field. FashionCLIP ranked chic products below random. Five pairs show a direction, not proof.
 
 
+**One-piece bias.** `wearsOnePiece` in `services/recommendation.go` gives an outfit its one-piece when the one-piece's score, less `onePieceBias`, is lower than the average of its top's and bottom's. Measured on 2026-12-07 against prod (74 active products: 22 store tops and 7 basic ones, 1 store bottom and 12 basic ones, 10 store one-pieces, 12 accessories, 10 basic shoes). The eval replays 26 requests through `RecommendProducts` as a shopper with no saved preferences, so one-pieces are searched: the 10 from the 2026-12-07 QA, 14 more, and 2 that type "I want to wear a dress". Each request is in one group. Dressy (wedding guest, party, date night, gala) should get at least 1 one-piece for most requests, everyday (work, errands, travel, work from home) should stay mostly separates, and open (brunch, baby shower, funeral, beach) only has to avoid worse swaps. A swap is an outfit whose shape differs from the one at the same rank at bias 0. It is worse when it fits the request less. A piece scores 1 for carrying one of the request's occasions in `attributes->'tags'` and 1 for one of its formality levels, and separates score the average of the top and bottom.
+
+| `onePieceBias` | Dressy with a one-piece (of 8) | Everyday one-pieces (of 30) | Open one-pieces (of 18) | Asks for a dress, with one (of 2) | Worse swaps |
+|---|---|---|---|---|---|
+| -0.15 | 4 | 4 | 3 | 0 | 22 |
+| -0.10 | 6 | 5 | 6 | 1 | 13 |
+| -0.08 | 7 | 7 | 7 | 2 | 11 |
+| -0.06 | 7 | 12 | 9 | 2 | 9 |
+| -0.04 | 7 | 17 | 9 | 2 | 7 |
+| -0.02 | 7 | 20 | 9 | 2 | 2 |
+| 0 | 7 | 23 | 11 | 2 | 0 |
+| 0.02 | 7 | 26 | 12 | 2 | 1 |
+| 0.04 | 8 | 27 | 12 | 2 | 1 |
+| 0.08 | 8 | 28 | 14 | 2 | 2 |
+| 0.15 | 8 | 28 | 18 | 2 | 4 |
+
+No value passes. At 0 the one-piece already wins 59 of 78 outfits, everyday requests included, so a positive bias only moves everyday requests further from the rule. A negative bias brings everyday down to 7 of 30 at -0.08, but it swaps 11 outfits across 9 requests to separates that fit worse, among them date night, holiday party and the outdoor summer wedding. `onePieceBias` stays 0. The 2026-12-07 QA most likely saw no dresses for another reason; the QA account itself wasn't checked. Onboarding saves `include_one_pieces` false when the shopper picks a bottom without also picking Dress or Jumpsuit, and then the one-piece slot is never searched. That setting was false for 4 of prod's 5 users. The two requests that ask for a dress already get one at 0, so a `prefer_one_piece` flag would only matter for a shopper who has one-pieces turned off.
+
+To rerun, from `backend/`, with prod's env from Keyflare and `DATABASE_URL` built from its `DB_*` parts the way `productionDatabaseURL` in `cmd/tasks` builds it. The eval opens every connection read-only:
+
+```bash
+ONE_PIECE_EVAL=1 go test ./internal/services -run 'TestOnePieceEval$' -v -count=1
+```
+
+It replays the answers recorded in `internal/tests/testdata/one_piece_eval.json` and the phrase embeddings in `one_piece_eval_embeddings.json`, so it calls neither the model nor the embedder, and it takes about 2 minutes. After a change to the requests or the `expand_answers` prompt, record them again with the API's full env (one model call per request):
+
+```bash
+ONE_PIECE_EVAL_RECORD=1 go test ./internal/services -run TestRecordOnePieceEval -v -count=1
+```
+
+Rerun the sweep when the catalog changes. Today the store sells 1 bottom and no shoes, so nearly every separates outfit pairs a store top with a basic bottom, which carries `basicPenalty`. The eval doesn't cover saved preferences (type picks, saved style, one-pieces off) or included products. Each request has one recorded answer, so it doesn't show run-to-run spread from the model. The group and fit labels are mine, and 26 requests show a direction, not proof.
+
 ## Open questions
 
 - The accuracy bar of 9 in 10 correct labels stays. It was a starting point the research never tested, and the neckline, shoe and bottom labels all passed it. The shoe and bottom check ran on the hand-labeled basics in `basics.json`, not on the LLM labeler, so it should run again once the store has shoes the labeler labels.
 - `necklinePickBonus` is still the untuned 0.05 and needs its own sweep on the store's tops. Only 1 of the fixture's 20 pairs carries a neckline pick (pair 12, brunch with a low neckline saved), so that sweep needs more neckline pairs first.
 - The ranking tests the design planned, which replay each eval pair's recorded answers through the search and check its `expect` value, aren't written. They would also need fit labels for the catalog's shoes and bottoms, which the type-pick sweep made and didn't keep. The tests that exist cover the boost on its own (`product_test.go`) and the picks each slot receives (`recommendation_test.go`).
+- Picking a bottom in onboarding without Dress or Jumpsuit turns one-pieces off, and that, not `onePieceBias`, is the likely reason the 2026-12-07 QA saw no dresses (see "One-piece bias"). Whether picking pants should mean "no dresses" is undecided.
 - The tag lists, type values and style values live in `models`. Ingestion, the prompts, the search and the API's allowed values all read the lists from there. The labeling prompt's hints still name some values in prose, such as "a wedge counts as heels" and the neckline definitions, so renaming a value means updating those hints too.
 - "The occasion comes first" stays an instruction in the `expand_answers` prompt, with nothing in the code to enforce it. Manuel decided this, because enforcing it would be very hard and not useful. Pair 3 of the type-pick sweep, a funeral with sandals saved, shows how little stands behind it today: in the first recorded answer the sandals were fifth by distance alone, in the second they were third at every weight, and the `heels` exclusion left the Pumps in because exclusions match tags only. Only the third answer's exclusions took the sandals out.

@@ -1,0 +1,1346 @@
+{
+  "requests": [
+    {
+      "name": "QA workday",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "work"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Workday",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "professional"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "lightweight short-sleeve blouse, breathable cotton, professional cut",
+          "bottom": "tailored wide-leg trousers, lightweight warm-weather fabric",
+          "one_piece": "midi sheath dress, breathable fabric, professional office style",
+          "accessory": "structured leather tote bag, minimal design",
+          "shoe": "closed-toe block heel pumps, comfortable all-day wear"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "work",
+          "smart_casual",
+          "semi_formal",
+          "cotton",
+          "linen",
+          "solid",
+          "regular",
+          "blue",
+          "beige",
+          "navy"
+        ]
+      }
+    },
+    {
+      "name": "QA wedding guest",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "wedding_guest"
+        ],
+        "formality": [
+          "semi_formal",
+          "formal"
+        ]
+      },
+      "request": {
+        "occasion": "Wedding guest",
+        "details": [
+          {
+            "key": "weather",
+            "value": "hot"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          },
+          {
+            "key": "custom",
+            "value": "a garden wedding in July, I want to look elegant but comfortable"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "elegant silk camisole top, breathable for hot weather",
+          "bottom": "flowy chiffon midi skirt, sophisticated garden wedding",
+          "one_piece": "elegant floral chiffon dress, breathable for hot weather",
+          "accessory": "delicate gold jewelry set, minimal elegant wedding guest",
+          "shoe": "comfortable block heel sandals, gold, wedding guest"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "wedding_guest",
+          "semi_formal",
+          "summer",
+          "floral",
+          "chiffon",
+          "silk",
+          "gold",
+          "relaxed"
+        ]
+      }
+    },
+    {
+      "name": "QA weekend brunch",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "brunch"
+        ],
+        "formality": [
+          "casual",
+          "smart_casual"
+        ]
+      },
+      "request": {
+        "occasion": "Weekend brunch",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "light linen blouse, relaxed fit, breathable",
+          "bottom": "flowy midi skirt, lightweight cotton, casual",
+          "one_piece": "casual summer dress, breathable fabric, relaxed fit",
+          "accessory": "woven straw crossbody bag, casual",
+          "shoe": "flat leather sandals, comfortable, casual"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "casual",
+          "brunch",
+          "summer",
+          "linen",
+          "cotton",
+          "relaxed",
+          "beige",
+          "cream",
+          "floral"
+        ]
+      }
+    },
+    {
+      "name": "QA date night",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "date_night"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Date night",
+        "details": [
+          {
+            "key": "weather",
+            "value": "chilly"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "chic"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "chic long-sleeve blouse in deep jewel tone, silky fabric",
+          "bottom": "slim dark trousers, tailored fit",
+          "one_piece": "chic midi wrap dress, long sleeves, elegant drape",
+          "accessory": "delicate gold pendant necklace",
+          "shoe": "pointed-toe heeled ankle boots, dark leather"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "date_night",
+          "semi_formal",
+          "silk",
+          "black",
+          "navy",
+          "gold",
+          "slim"
+        ]
+      }
+    },
+    {
+      "name": "QA winter walk",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "everyday"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Winter walk in the snow",
+        "details": [
+          {
+            "key": "weather",
+            "value": "snowy"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "knit turtleneck sweater, warm wool blend, relaxed fit",
+          "bottom": "insulated snow pants, water resistant, regular fit",
+          "one_piece": "thermal fleece jumpsuit, winter white, full body coverage",
+          "accessory": "knit beanie and scarf set, wool, snow ready",
+          "shoe": "waterproof insulated snow boots, winter traction, warm lined"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "winter",
+          "casual",
+          "knit",
+          "wool",
+          "outdoors",
+          "travel"
+        ]
+      }
+    },
+    {
+      "name": "QA commute",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "work",
+          "travel"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Commute to the office",
+        "details": [
+          {
+            "key": "weather",
+            "value": "rainy"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "conditions",
+            "value": "rainy,windy"
+          },
+          {
+            "key": "vibe",
+            "value": "professional"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "navy cotton button-up blouse, professional office wear",
+          "bottom": "charcoal slim tailored trousers, water-resistant",
+          "one_piece": "navy smart_casual shift dress, long sleeves",
+          "accessory": "black leather tote bag, weather-resistant",
+          "shoe": "black leather waterproof loafers"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "navy",
+          "charcoal",
+          "black",
+          "smart_casual",
+          "semi_formal",
+          "fall",
+          "solid"
+        ]
+      }
+    },
+    {
+      "name": "QA job interview",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "work"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Job interview",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "professional"
+          },
+          {
+            "key": "custom",
+            "value": "no heels, I want to look polished but comfortable"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "crisp white button-down blouse, cotton, regular fit",
+          "bottom": "navy tailored straight-leg trousers",
+          "one_piece": "navy sheath dress, knee-length, polished",
+          "accessory": "minimal structured leather tote bag",
+          "shoe": "low block heel pumps, comfortable, black"
+        },
+        "exclude_tags": [
+          "heels"
+        ],
+        "nice_tags": [
+          "white",
+          "navy",
+          "cotton",
+          "work",
+          "semi_formal",
+          "solid",
+          "regular",
+          "summer"
+        ]
+      }
+    },
+    {
+      "name": "QA baby shower",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "party",
+          "brunch"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Baby shower",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "colorful"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "colorful printed blouse, lightweight cotton, short sleeve",
+          "bottom": "colorful midi skirt, relaxed fit, breathable fabric",
+          "one_piece": "colorful floral wrap dress, lightweight, flutter sleeve",
+          "accessory": "colorful beaded necklace, lightweight, playful",
+          "shoe": "comfortable strappy sandals, low heel, warm weather"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "pink",
+          "yellow",
+          "blue",
+          "floral",
+          "printed",
+          "cotton",
+          "semi_formal"
+        ]
+      }
+    },
+    {
+      "name": "QA holiday party",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "party"
+        ],
+        "formality": [
+          "semi_formal",
+          "formal"
+        ]
+      },
+      "request": {
+        "occasion": "Holiday party",
+        "details": [
+          {
+            "key": "weather",
+            "value": "cold"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          },
+          {
+            "key": "custom",
+            "value": "something with sparkle"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "sparkly embellished blouse, sophisticated evening top",
+          "bottom": "black tailored trousers, semi formal",
+          "one_piece": "sequined cocktail dress, sophisticated holiday party",
+          "accessory": "rhinestone statement earrings, sparkly",
+          "shoe": "embellished heeled pumps, sparkly"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "party",
+          "semi_formal",
+          "black",
+          "winter",
+          "silk"
+        ]
+      }
+    },
+    {
+      "name": "QA dinner with friends",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "date_night",
+          "party",
+          "everyday"
+        ],
+        "formality": [
+          "casual",
+          "smart_casual"
+        ]
+      },
+      "request": {
+        "occasion": "Dinner with friends",
+        "details": [
+          {
+            "key": "weather",
+            "value": "chilly"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "chic"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk blouse, long sleeves, chic",
+          "bottom": "tailored black trousers, high waist",
+          "one_piece": "knit midi dress, long sleeves, chic",
+          "accessory": "statement gold necklace, elegant",
+          "shoe": "black leather ankle boots, low heel"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "black",
+          "silk",
+          "knit",
+          "semi_formal",
+          "fall",
+          "winter",
+          "solid"
+        ]
+      }
+    },
+    {
+      "name": "Casual weekend errands",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "everyday"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Running errands on the weekend",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "relaxed cotton t-shirt, breathable fabric",
+          "bottom": "casual denim shorts, relaxed fit",
+          "one_piece": "casual cotton sundress, breathable",
+          "accessory": "small crossbody bag, casual",
+          "shoe": "white casual sneakers, comfortable"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "casual",
+          "cotton",
+          "denim",
+          "relaxed",
+          "summer"
+        ]
+      }
+    },
+    {
+      "name": "Cold dinner out",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "date_night",
+          "everyday"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Dinner out",
+        "details": [
+          {
+            "key": "weather",
+            "value": "cold"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "chic"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk blouse, elegant draped front, long sleeves",
+          "bottom": "tailored wool trousers, slim leg, charcoal",
+          "one_piece": "knit midi dress, long sleeves, chic minimal",
+          "accessory": "gold statement earrings, elegant",
+          "shoe": "leather ankle boots, block heel, black"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "chic",
+          "date_night",
+          "semi_formal",
+          "silk",
+          "wool",
+          "knit",
+          "charcoal",
+          "black",
+          "gold",
+          "leather"
+        ]
+      }
+    },
+    {
+      "name": "Funeral",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "funeral"
+        ],
+        "formality": [
+          "semi_formal",
+          "formal"
+        ]
+      },
+      "request": {
+        "occasion": "Funeral",
+        "details": [
+          {
+            "key": "weather",
+            "value": "chilly"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "black silk blouse, long sleeve formal",
+          "bottom": "charcoal wool trousers, tailored formal",
+          "one_piece": "black midi dress, modest long sleeve",
+          "accessory": "black leather clutch, minimal refined",
+          "shoe": "black leather pumps, low heel formal"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "black",
+          "charcoal",
+          "formal",
+          "silk",
+          "wool",
+          "leather",
+          "solid",
+          "fall",
+          "winter"
+        ]
+      }
+    },
+    {
+      "name": "Beach day",
+      "group": "open",
+      "fit": {
+        "occasions": [
+          "beach"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Beach day",
+        "details": [
+          {
+            "key": "weather",
+            "value": "hot"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "breathable linen tank top, loose fit",
+          "bottom": "lightweight cotton beach shorts",
+          "one_piece": "flowy floral sundress, breathable fabric",
+          "accessory": "straw sun hat, UV protection",
+          "shoe": "waterproof sandals, easy slip on"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "linen",
+          "cotton",
+          "floral",
+          "relaxed",
+          "beach",
+          "summer"
+        ]
+      }
+    },
+    {
+      "name": "Travel day",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "travel"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Travel day",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          },
+          {
+            "key": "custom",
+            "value": "comfortable for a long flight"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "loose breathable cotton t-shirt for travel, relaxed fit",
+          "bottom": "stretchy pull-on joggers, lightweight fabric",
+          "one_piece": "comfy knit travel jumpsuit, easy on and off",
+          "accessory": "soft scarf and crossbody bag for travel",
+          "shoe": "slip-on sneakers, cushioned for long flights"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "cotton",
+          "knit",
+          "synthetic",
+          "travel",
+          "casual",
+          "relaxed",
+          "regular",
+          "solid",
+          "black",
+          "grey"
+        ]
+      }
+    },
+    {
+      "name": "Formal gala",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "party"
+        ],
+        "formality": [
+          "formal",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Formal gala",
+        "details": [
+          {
+            "key": "weather",
+            "value": "cold"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk blouse, long sleeve, formal",
+          "bottom": "black tailored trousers, formal",
+          "one_piece": "floor-length black gown, silk, formal",
+          "accessory": "gold statement earrings, elegant",
+          "shoe": "black satin heel, formal"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "formal",
+          "black",
+          "silk",
+          "gold",
+          "semi_formal",
+          "winter"
+        ]
+      }
+    },
+    {
+      "name": "Work from home",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "lounge",
+          "work",
+          "everyday"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Work from home",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "soft cotton t-shirt, relaxed fit, casual warm weather",
+          "bottom": "pull-on knit lounge pants, relaxed fit",
+          "one_piece": "casual midi jersey dress, short sleeves, relaxed fit",
+          "accessory": "simple beaded bracelet, minimal design",
+          "shoe": "comfy slip-on house shoes, soft fabric"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "casual",
+          "cotton",
+          "knit",
+          "relaxed",
+          "summer"
+        ]
+      }
+    },
+    {
+      "name": "Coffee after the gym",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "workout",
+          "everyday"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Coffee after the gym",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "casual"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "breathable cotton tank top, relaxed fit, warm weather",
+          "bottom": "athletic jogger pants, lightweight, casual",
+          "one_piece": "casual athletic romper, breathable fabric, warm weather",
+          "accessory": "sporty crossbody bag, casual",
+          "shoe": "clean white sneakers, comfortable, casual"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "casual",
+          "cotton",
+          "synthetic",
+          "relaxed",
+          "summer",
+          "everyday",
+          "travel"
+        ]
+      }
+    },
+    {
+      "name": "Cocktail party",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "party"
+        ],
+        "formality": [
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Cocktail party",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "chic"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk camisole blouse, jewel tone, elegant drape",
+          "bottom": "tailored high-waist trousers, flowing crepe",
+          "one_piece": "chic midi cocktail dress, silk chiffon",
+          "accessory": "delicate gold statement earrings, refined",
+          "shoe": "strappy heeled sandals, satin finish"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "silk",
+          "semi_formal",
+          "party",
+          "date_night",
+          "gold",
+          "chiffon",
+          "solid",
+          "summer"
+        ]
+      }
+    },
+    {
+      "name": "Rehearsal dinner",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "wedding_guest",
+          "date_night",
+          "party"
+        ],
+        "formality": [
+          "semi_formal",
+          "formal"
+        ]
+      },
+      "request": {
+        "occasion": "Rehearsal dinner",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk camisole blouse in jewel tone, sophisticated",
+          "bottom": "tailored high-waist wide-leg trousers, warm-weather fabric",
+          "one_piece": "silk midi dress, sophisticated cocktail style",
+          "accessory": "delicate gold pendant necklace, understated",
+          "shoe": "low block heel sandals in metallic, evening-appropriate"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "semi_formal",
+          "silk",
+          "gold",
+          "solid",
+          "sophisticated"
+        ]
+      }
+    },
+    {
+      "name": "Anniversary dinner",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "date_night"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Anniversary dinner",
+        "details": [
+          {
+            "key": "weather",
+            "value": "chilly"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "sophisticated"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "silk blouse with subtle sheen, sophisticated dark tone",
+          "bottom": "tailored wool trousers, slim elegant cut",
+          "one_piece": "sophisticated midi dress in rich jewel tone",
+          "accessory": "delicate gold necklace and elegant shawl",
+          "shoe": "sleek leather pumps, low heel"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "semi_formal",
+          "date_night",
+          "silk",
+          "wool",
+          "black",
+          "navy"
+        ]
+      }
+    },
+    {
+      "name": "Client presentation",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "work"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Client presentation",
+        "details": [
+          {
+            "key": "weather",
+            "value": "cold"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "professional"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "crisp white button-down shirt, structured cotton, tailored fit",
+          "bottom": "charcoal wool blend pencil trousers, tailored",
+          "one_piece": "navy wool blend sheath dress, long sleeves",
+          "accessory": "minimal gold stud earrings and slim leather belt",
+          "shoe": "black leather low heel pumps, closed toe"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "smart_casual",
+          "semi_formal",
+          "black",
+          "navy",
+          "wool",
+          "solid",
+          "regular",
+          "work"
+        ]
+      }
+    },
+    {
+      "name": "Farmers market",
+      "group": "everyday",
+      "fit": {
+        "occasions": [
+          "everyday"
+        ],
+        "formality": [
+          "casual"
+        ]
+      },
+      "request": {
+        "occasion": "Farmers market",
+        "details": [
+          {
+            "key": "weather",
+            "value": "hot"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "colorful"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "colorful cotton tank top, breathable, relaxed fit",
+          "bottom": "colorful printed cotton shorts, relaxed fit, breathable",
+          "one_piece": "colorful sundress, cotton, breathable, relaxed fit",
+          "accessory": "woven straw sun hat, colorful ribbon band",
+          "shoe": "comfortable canvas sneakers, breathable, colorful"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "casual",
+          "summer",
+          "cotton",
+          "relaxed",
+          "colorful",
+          "printed",
+          "everyday",
+          "multi"
+        ]
+      }
+    },
+    {
+      "name": "Outdoor summer wedding",
+      "group": "dressy",
+      "fit": {
+        "occasions": [
+          "wedding_guest"
+        ],
+        "formality": [
+          "semi_formal",
+          "formal"
+        ]
+      },
+      "request": {
+        "occasion": "Summer wedding",
+        "details": [
+          {
+            "key": "weather",
+            "value": "hot"
+          },
+          {
+            "key": "setting",
+            "value": "outdoors"
+          },
+          {
+            "key": "vibe",
+            "value": "colorful"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "colorful silk blouse, bright floral print",
+          "bottom": "colorful flowing midi skirt, breathable fabric",
+          "one_piece": "colorful floral maxi dress, silk chiffon, sleeveless",
+          "accessory": "gold statement earrings, colorful beaded necklace",
+          "shoe": "gold strappy sandals, low heel"
+        },
+        "exclude_tags": [
+          "white"
+        ],
+        "nice_tags": [
+          "semi_formal",
+          "floral",
+          "silk",
+          "chiffon",
+          "colorful",
+          "summer",
+          "gold"
+        ]
+      }
+    },
+    {
+      "name": "Birthday dinner, asks for a dress",
+      "group": "asks_for_dress",
+      "fit": {
+        "occasions": [
+          "date_night",
+          "party"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Birthday dinner",
+        "details": [
+          {
+            "key": "weather",
+            "value": "chilly"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "chic"
+          },
+          {
+            "key": "custom",
+            "value": "I want to wear a dress"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "fitted knit turtleneck top in black",
+          "bottom": "slim black trousers with a clean line",
+          "one_piece": "chic black midi dress in heavy knit fabric",
+          "accessory": "delicate gold pendant necklace and earrings",
+          "shoe": "sleek black heeled ankle boots"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "black",
+          "date_night",
+          "semi_formal",
+          "fall",
+          "winter",
+          "knit",
+          "solid",
+          "slim"
+        ]
+      }
+    },
+    {
+      "name": "Workday, asks for a dress",
+      "group": "asks_for_dress",
+      "fit": {
+        "occasions": [
+          "work"
+        ],
+        "formality": [
+          "smart_casual",
+          "semi_formal"
+        ]
+      },
+      "request": {
+        "occasion": "Workday",
+        "details": [
+          {
+            "key": "weather",
+            "value": "warm"
+          },
+          {
+            "key": "setting",
+            "value": "indoors"
+          },
+          {
+            "key": "vibe",
+            "value": "professional"
+          },
+          {
+            "key": "custom",
+            "value": "I want to wear a dress"
+          }
+        ],
+        "include_product_ids": null
+      },
+      "expand_answers_response": {
+        "slots": {
+          "top": "crisp white blouse with subtle pleats, lightweight fabric",
+          "bottom": "tailored navy trousers in breathable cotton blend",
+          "one_piece": "professional sheath dress in navy, lightweight fabric",
+          "accessory": "minimalist pearl stud earrings, polished finish",
+          "shoe": "low block heel pumps in nude leather, closed toe"
+        },
+        "exclude_tags": [],
+        "nice_tags": [
+          "work",
+          "semi_formal",
+          "summer",
+          "navy",
+          "solid",
+          "cotton",
+          "regular"
+        ]
+      }
+    }
+  ]
+}
