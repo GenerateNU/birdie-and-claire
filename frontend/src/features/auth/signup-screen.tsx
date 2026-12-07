@@ -1,19 +1,24 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
+import type { CreateUserInputBody } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
 import { Button, Form, TextButton, TextField } from "@/design-system";
-import { NAME_ERROR } from "@/features/account/account";
+import { FIRST_NAME_ERROR } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
 
-const signupSchema = zCreateUserInputBody.extend({ email: emailSchema });
+// TanStack Form wants the schema's input to match its values, and the last name field always holds
+// a string.
+const signupSchema = zCreateUserInputBody
+  .required({ last_name: true })
+  .extend({ email: emailSchema });
 
 type SignupScreenProps = {
-  defaultName: string;
+  defaultName: Required<CreateUserInputBody>;
   defaultEmail: string;
   sending: boolean;
-  onSubmit: (name: string, email: string) => void;
+  onSubmit: (name: Required<CreateUserInputBody>, email: string) => void;
   onBack: () => void;
 };
 
@@ -25,11 +30,11 @@ export function SignupScreen({
   onBack,
 }: SignupScreenProps) {
   const form = useForm({
-    defaultValues: { name: defaultName, email: defaultEmail },
+    defaultValues: { ...defaultName, email: defaultEmail },
     validators: { onSubmit: signupSchema },
     // TanStack passes the raw field values, so parse them to send the trimmed email.
     onSubmit: ({ value }) => {
-      const { name, email } = signupSchema.parse(value);
+      const { email, ...name } = signupSchema.parse(value);
 
       onSubmit(name, email);
     },
@@ -37,20 +42,20 @@ export function SignupScreen({
 
   const fieldEmpty = useStore(
     form.store,
-    (state) => state.values.name.trim() === "" || state.values.email.trim() === "",
+    (state) => state.values.first_name.trim() === "" || state.values.email.trim() === "",
   );
 
   return (
     <AuthScreen title="Create an Account">
       <Form form={form} className="flex flex-col items-center gap-lg">
-        <form.Field name="name">
+        <form.Field name="first_name">
           {(field) => (
             <TextField
-              label="Name"
-              placeholder="Enter your name"
-              autoComplete="name"
+              label="First name"
+              placeholder="Enter your first name"
+              autoComplete="given-name"
               className="w-full"
-              // The endpoint caps name at 100 characters.
+              // The endpoint caps each name at 100 characters.
               maxLength={100}
               aria-required
               value={field.state.value}
@@ -59,9 +64,24 @@ export function SignupScreen({
               error={
                 field.state.meta.errors.at(0)?.message ??
                 (field.state.meta.isBlurred && field.state.value.trim() === ""
-                  ? NAME_ERROR
+                  ? FIRST_NAME_ERROR
                   : undefined)
               }
+              disabled={sending}
+            />
+          )}
+        </form.Field>
+        <form.Field name="last_name">
+          {(field) => (
+            <TextField
+              label="Last name (optional)"
+              placeholder="Enter your last name"
+              autoComplete="family-name"
+              className="w-full"
+              maxLength={100}
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
               disabled={sending}
             />
           )}

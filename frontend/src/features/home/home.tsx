@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import heroPhoto from "@/design-system/assets/home/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
-import { firstName } from "@/features/account/first-name";
 import { NewFromBirdieAndClaire } from "@/features/home/new-from-birdie-and-claire";
 import { RecentOutfits } from "@/features/home/recent-outfits";
 import { RETRY_ONCE } from "@/features/home/retry-once";
@@ -14,7 +13,7 @@ import { AppSidebar } from "@/features/navigation/app-sidebar";
 export function Home() {
   const { data: name } = useQuery({
     ...currentUserQuery(),
-    select: firstName,
+    select: (user) => user.first_name,
     ...RETRY_ONCE,
   });
 

@@ -9,7 +9,7 @@ import { zCreateUserInputBody } from "@/api/generated/zod.gen";
 import { Button, Form, Text, TextButton, TextField } from "@/design-system";
 import {
   AccountError,
-  NAME_ERROR,
+  FIRST_NAME_ERROR,
   requireAccountStatus,
   signOut,
 } from "@/features/account/account";
@@ -32,6 +32,10 @@ function alreadyCreated(error: ErrorModel | null) {
   return error?.status === 409;
 }
 
+// TanStack Form wants the schema's input to match its values, and the last name field always holds
+// a string.
+const createAccountSchema = zCreateUserInputBody.required({ last_name: true });
+
 function CreateAccount() {
   const createMutation = useMutation({
     ...createCurrentUserMutation(),
@@ -44,8 +48,8 @@ function CreateAccount() {
   });
 
   const form = useForm({
-    defaultValues: { name: "" },
-    validators: { onSubmit: zCreateUserInputBody },
+    defaultValues: { first_name: "", last_name: "" },
+    validators: { onSubmit: createAccountSchema },
     onSubmit: ({ value }) => createMutation.mutate({ body: value }),
   });
 
@@ -56,20 +60,34 @@ function CreateAccount() {
   return (
     <AuthScreen title="Create an Account">
       <Form form={form} className="flex flex-col items-center gap-lg">
-        <form.Field name="name">
+        <form.Field name="first_name">
           {(field) => (
             <TextField
-              label="Name"
-              placeholder="Enter your name"
-              autoComplete="name"
+              label="First name"
+              placeholder="Enter your first name"
+              autoComplete="given-name"
               className="w-full"
-              // The endpoint caps name at 100 characters.
+              // The endpoint caps each name at 100 characters.
               maxLength={100}
               aria-required
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
-              error={field.state.meta.isValid ? undefined : NAME_ERROR}
+              error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
+            />
+          )}
+        </form.Field>
+        <form.Field name="last_name">
+          {(field) => (
+            <TextField
+              label="Last name (optional)"
+              placeholder="Enter your last name"
+              autoComplete="family-name"
+              className="w-full"
+              maxLength={100}
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
             />
           )}
         </form.Field>
