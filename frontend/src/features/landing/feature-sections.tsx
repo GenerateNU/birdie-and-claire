@@ -5,7 +5,6 @@ import slideSaved from "@/design-system/assets/landing/slide-saved.png";
 import { Box, Link, Text } from "@/design-system";
 import { joinClasses } from "@/design-system/utils/join-classes";
 import { useParallax } from "@/features/landing/use-parallax";
-import { useSectionSnap } from "@/features/landing/use-section-snap";
 
 const SECTIONS = [
   {
@@ -51,10 +50,8 @@ type FeatureSectionsProps = {
 };
 
 export function FeatureSections({ signedIn }: FeatureSectionsProps) {
-  const sectionsRef = useSectionSnap<HTMLDivElement>();
-
   return (
-    <Box ref={sectionsRef} className="relative flex flex-col gap-landing-features">
+    <Box className="relative flex flex-col gap-landing-features">
       {SECTIONS.map((section, index) => (
         <Box
           key={section.title}
