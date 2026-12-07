@@ -205,6 +205,7 @@ export function ResultsScreen({
                       piece={{
                         src: piece.image_url,
                         bcStamp: piece.source === "birdie_and_claire",
+                        name: piece.title,
                       }}
                     />
                   ))}

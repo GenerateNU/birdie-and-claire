@@ -63,26 +63,30 @@ export function OutfitDetailsPage({ outfitId }: OutfitDetailsPageProps) {
 
   if (isOutfitNotFound(outfitQuery.error)) {
     return (
-      <EmptyState
-        title="Outfit not found"
-        action={{
-          label: "Back to saved outfits",
-          onClick: () => void navigate({ to: "/profile/outfits" }),
-        }}
-        className="p-lg"
-      />
+      <main>
+        <EmptyState
+          title="Outfit not found"
+          action={{
+            label: "Back to saved outfits",
+            onClick: () => void navigate({ to: "/profile/outfits" }),
+          }}
+          className="p-lg"
+        />
+      </main>
     );
   }
 
   // Checked rather than isError, so a failed background refetch keeps the outfit on screen.
   if (outfitQuery.data === undefined) {
     return (
-      <ErrorState
-        message="Couldn't load this outfit."
-        onRetry={() => void outfitQuery.refetch()}
-        retrying={outfitQuery.isFetching}
-        className="p-lg"
-      />
+      <main>
+        <ErrorState
+          message="Couldn't load this outfit."
+          onRetry={() => void outfitQuery.refetch()}
+          retrying={outfitQuery.isFetching}
+          className="p-lg"
+        />
+      </main>
     );
   }
 

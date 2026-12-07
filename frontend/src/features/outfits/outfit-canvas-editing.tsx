@@ -104,7 +104,13 @@ export function EditableOutfitCanvas({ products, editing, children }: EditableOu
           key={selectedOriginId}
           drawn={selectedGarment}
           layer={topLayer + 1}
-          onRemove={() => editing.onRemove(selectedOriginId)}
+          onRemove={() => {
+            editing.onRemove(selectedOriginId);
+            // The X leaves with the garment, so focus goes to the canvas rather than the page.
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLElement>("[data-editing-canvas]")?.focus(),
+            );
+          }}
         />
       )}
     </CanvasStage>

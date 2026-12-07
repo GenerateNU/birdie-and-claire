@@ -20,7 +20,8 @@ type EmptySlotProps = SlotBaseProps & {
 };
 
 type FilledSlotProps = SlotBaseProps & {
-  piece: { src: string | null; bcStamp: boolean };
+  /** `name` tells apart the buttons of two slots with the same title, like two accessories. */
+  piece: { src: string | null; bcStamp: boolean; name: string };
   onSwap?: () => void;
   /** Adds Hide/Show, which fades the photo. Left out where pieces can't be hidden. */
   visibility?: { hidden: boolean; onHiddenChange: (hidden: boolean) => void };
@@ -83,7 +84,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
         )}
         {onSelectedChange && (
           <CardSelectCover
-            label={`Select ${title}`}
+            label={`Select ${piece.name}`}
             pressed={selected}
             onPressedChange={onSelectedChange}
           />
@@ -94,7 +95,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
           {onSwap && (
             <Button
               label="Swap"
-              accessibleLabel={`Swap ${title}`}
+              accessibleLabel={`Swap ${piece.name}`}
               variant="ghost"
               size="sm"
               leadingIcon={ArrowsLeftRightIcon}
@@ -104,7 +105,7 @@ export function OutfitSlot(props: OutfitSlotProps) {
           {visibility && (
             <Button
               label={hidden ? "Show" : "Hide"}
-              accessibleLabel={`${hidden ? "Show" : "Hide"} ${title}`}
+              accessibleLabel={`${hidden ? "Show" : "Hide"} ${piece.name}`}
               variant="ghost"
               size="sm"
               leadingIcon={hidden ? EyeIcon : EyeSlashIcon}

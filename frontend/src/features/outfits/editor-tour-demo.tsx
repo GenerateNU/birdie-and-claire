@@ -22,8 +22,12 @@ export type TourDemo = {
 
 type DemoPieces = { top: Product; otherTop: Product; bottom: Product };
 
-/** What the cursor clicks in the panel: a control by its accessible name, or a piece's card. */
-export type TourClick = { label: string } | { piece: keyof DemoPieces };
+/** What the cursor clicks in the panel: a control by its accessible name, a slot's Swap, Hide, or
+ * Show button, which are named for the piece in the slot, or a piece's card. */
+export type TourClick =
+  | { label: string }
+  | { action: "Swap" | "Hide" | "Show"; piece: keyof DemoPieces }
+  | { piece: keyof DemoPieces };
 
 /** A control's box, in the demo frame's own pixels. */
 type TargetBox = { left: number; top: number; width: number; height: number };
@@ -96,7 +100,13 @@ function clickLabel(click: TourClick, pieces: DemoPieces | null): string | null 
     return click.label;
   }
 
-  return pieces === null ? null : pieces[click.piece].title;
+  if (pieces === null) {
+    return null;
+  }
+
+  return "action" in click
+    ? `${click.action} ${pieces[click.piece].title}`
+    : pieces[click.piece].title;
 }
 
 // The control's on-screen box is scaled down twice, by the demo and, on a small window, by the

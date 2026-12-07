@@ -63,7 +63,7 @@ const TOUR_STEPS: TourStep[] = [
     chapter: "Swap",
     caption: "Swap opens the picker to try a different piece.",
     demo: { top: "original", bottom: "shown", picker: null },
-    click: { label: "Swap Top" },
+    click: { action: "Swap", piece: "top" },
   },
   {
     chapter: "Swap",
@@ -81,19 +81,19 @@ const TOUR_STEPS: TourStep[] = [
     chapter: "Hide",
     caption: "Hide a piece to see the outfit without it.",
     demo: { top: "swapped", bottom: "shown", picker: null },
-    click: { label: "Hide Bottoms" },
+    click: { action: "Hide", piece: "bottom" },
   },
   {
     chapter: "Hide",
     caption: "Show brings it right back.",
     demo: { top: "swapped", bottom: "hidden", picker: null },
-    click: { label: "Show Bottoms" },
+    click: { action: "Show", piece: "bottom" },
   },
   {
     chapter: "Remove",
     caption: "Open a slot again to change what's in it.",
     demo: { top: "swapped", bottom: "shown", picker: null },
-    click: { label: "Swap Top" },
+    click: { action: "Swap", piece: "otherTop" },
   },
   {
     chapter: "Remove",

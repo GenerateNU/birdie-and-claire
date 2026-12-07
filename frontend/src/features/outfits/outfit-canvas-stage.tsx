@@ -218,8 +218,11 @@ export function CanvasStage({ controls, onClick, variant, children }: CanvasStag
   return (
     <Box
       onClick={onClick}
+      // The editing canvas takes focus after a garment is removed, so it can be focused but isn't a stop.
+      data-editing-canvas={variant === "panel" && onClick !== undefined ? true : undefined}
+      tabIndex={variant === "panel" && onClick !== undefined ? -1 : undefined}
       className={joinClasses(
-        "relative isolate flex h-full items-center justify-center overflow-hidden bg-surface [container-type:size]",
+        "relative isolate flex h-full items-center justify-center overflow-hidden bg-surface outline-none [container-type:size]",
         stage,
       )}
     >

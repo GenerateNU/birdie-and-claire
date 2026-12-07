@@ -55,6 +55,7 @@ export function OutfitSlotsPanel({
                   piece={{
                     src: product.image_url,
                     bcStamp: product.source === "birdie_and_claire",
+                    name: product.title,
                   }}
                   onSwap={() => onSwap(original.id)}
                   visibility={{

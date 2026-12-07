@@ -1568,7 +1568,7 @@ function OutfitSlotExamples() {
         <Label>filled · Hide toggles hidden</Label>
         <OutfitSlot
           title="Houndstooth blazer"
-          piece={{ src: samplePhoto, bcStamp: true }}
+          piece={{ src: samplePhoto, bcStamp: true, name: "Sample piece" }}
           visibility={{ hidden, onHiddenChange: setHidden }}
           onSwap={noop}
         />
@@ -1577,7 +1577,7 @@ function OutfitSlotExamples() {
         <Label>hidden</Label>
         <OutfitSlot
           title="Wide-leg trousers"
-          piece={{ src: null, bcStamp: false }}
+          piece={{ src: null, bcStamp: false, name: "Sample piece" }}
           visibility={{ hidden: true, onHiddenChange: noop }}
           onSwap={noop}
         />
@@ -1586,7 +1586,7 @@ function OutfitSlotExamples() {
         <Label>selected</Label>
         <OutfitSlot
           title="Beret"
-          piece={{ src: null, bcStamp: false }}
+          piece={{ src: null, bcStamp: false, name: "Sample piece" }}
           visibility={{ hidden: false, onHiddenChange: noop }}
           onSwap={noop}
           selection={{ selected: true }}
@@ -1596,14 +1596,18 @@ function OutfitSlotExamples() {
         <Label>selectable · photo toggles selected</Label>
         <OutfitSlot
           title="Scarf"
-          piece={{ src: samplePhoto, bcStamp: false }}
+          piece={{ src: samplePhoto, bcStamp: false, name: "Sample piece" }}
           onSwap={noop}
           selection={{ selected: slotSelected, onSelectedChange: setSlotSelected }}
         />
       </Box>
       <Box className="flex flex-col gap-xs">
         <Label>no visibility · Swap only</Label>
-        <OutfitSlot title="Loafers" piece={{ src: null, bcStamp: false }} onSwap={noop} />
+        <OutfitSlot
+          title="Loafers"
+          piece={{ src: null, bcStamp: false, name: "Sample piece" }}
+          onSwap={noop}
+        />
       </Box>
     </Box>
   );
