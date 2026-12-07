@@ -189,6 +189,7 @@ func (c *OutfitController) GetShared(ctx context.Context, input *OutfitIDInput) 
 
 type ListOutfitsInput struct {
 	pagination.CursorParams
+	CollectionIDs []uuid.UUID `query:"collection_id,explode" nullable:"false" maxItems:"100" uniqueItems:"true" doc:"Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. A collection that doesn't exist or isn't the user's matches nothing. Every outfit when left out."`
 }
 
 type ListOutfitsOutput struct {
@@ -197,7 +198,7 @@ type ListOutfitsOutput struct {
 
 // List returns a page of the authenticated user's outfits, newest first.
 func (c *OutfitController) List(ctx context.Context, input *ListOutfitsInput) (*ListOutfitsOutput, error) {
-	page, err := c.service.List(ctx, input.CursorParams)
+	page, err := c.service.List(ctx, input.CollectionIDs, input.CursorParams)
 	if err != nil {
 		return nil, errs.ToHuma(ctx, err)
 	}

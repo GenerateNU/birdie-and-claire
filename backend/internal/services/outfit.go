@@ -21,7 +21,7 @@ type OutfitService interface {
 	Create(ctx context.Context, params models.CreateOutfitParams) (models.OutfitDetailResponse, error)
 	Get(ctx context.Context, id uuid.UUID) (models.OutfitDetailResponse, error)
 	Update(ctx context.Context, id uuid.UUID, params models.UpdateOutfitParams) (models.OutfitDetailResponse, error)
-	List(ctx context.Context, params pagination.CursorParams) (models.ListOutfitsResponse, error)
+	List(ctx context.Context, collectionIDs []uuid.UUID, params pagination.CursorParams) (models.ListOutfitsResponse, error)
 	Share(ctx context.Context, id uuid.UUID) (models.ShareOutfitResponse, error)
 	Unshare(ctx context.Context, id uuid.UUID) error
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -120,8 +120,8 @@ func (s *outfitService) cartURL(cartItems ...string) string {
 	return s.shopURL + "/cart/" + strings.Join(cartItems, ",")
 }
 
-func (s *outfitService) List(ctx context.Context, params pagination.CursorParams) (models.ListOutfitsResponse, error) {
-	rows, total, err := s.repo.Outfit.List(ctx, auth.UserID(ctx), params)
+func (s *outfitService) List(ctx context.Context, collectionIDs []uuid.UUID, params pagination.CursorParams) (models.ListOutfitsResponse, error) {
+	rows, total, err := s.repo.Outfit.List(ctx, auth.UserID(ctx), collectionIDs, params)
 	if err != nil {
 		return models.ListOutfitsResponse{}, err
 	}

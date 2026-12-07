@@ -21,6 +21,10 @@ export const SidePanelWidth = "296px";
 // A menu's fixed width (`w-menu`), from Figma.
 export const MenuWidth = "200px";
 
+// The Filter dropdown's fixed width (`w-filter-menu`), from Figma: 238px, which is 14.875rem at the
+// default font size.
+export const FilterMenuWidth = "14.875rem";
+
 // The widest an empty state grows (`max-w-empty-state`), from Figma.
 export const EmptyStateWidth = "400px";
 
@@ -66,6 +70,12 @@ export const ItemCardSize = {
 // Two rows of medium item cards and the gap between them (`h-item-grid`), from Figma: each row is
 // the photo, the 8px gap, and a one-line name.
 export const ItemGridHeight = "518px";
+
+// About how much of the screen's height a picker modal's header, tabs, buttons, and margin take,
+// so its item grid (`h-item-grid-fit`) gets the rest of a short screen. On a phone, onboarding's Add
+// Items modal also stacks its search and buttons and wraps its subtitle, which comes to about 430px,
+// measured at 375px wide (`h-item-grid-fit-phone`).
+export const ItemPickerReservedHeight = { DEFAULT: "300px", phone: "430px" } as const;
 
 // The B&C stamp on an item card's photo (`size-stamp-*`), from Figma.
 export const StampSize = { md: "48px", sm: "36px" } as const;

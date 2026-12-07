@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { motion, type Variants } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useEffectEvent, type ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
 import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
@@ -22,7 +22,7 @@ type WelcomeProps = {
 
 export function Welcome({ onStart }: WelcomeProps) {
   return (
-    <Page className="relative flex items-center justify-center">
+    <Page className="relative flex items-center justify-center overflow-hidden">
       <Box className="absolute inset-0 grid grid-cols-3">
         {welcomePhotos.map((photo) => (
           <CardImage key={photo} src={photo} className="size-full" />
@@ -32,7 +32,9 @@ export function Welcome({ onStart }: WelcomeProps) {
         <Logo className="w-logo-onboarding" />
         <Box className="flex w-full flex-col items-center gap-md">
           <Box className="flex flex-col items-center gap-xs">
-            <Text variant="display">Let's Get To Know You!</Text>
+            <Text variant="display" className="max-sm:text-heading-l">
+              Let's Get To Know You!
+            </Text>
             <Text variant="body-l">
               Enter your preferences and style so the styler can personalize some recommendations!
             </Text>
@@ -59,11 +61,23 @@ const exploreStyleReveal: Variants = {
   shown: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } },
 };
 
+// The Figma prototype's 2s. The reveal above only finishes at about 2s too, so Let's go appears as
+// the screen leaves. That trade was chosen on purpose over holding the screen longer.
+const autoContinueMs = 2000;
+
 type ExploreStyleProps = {
   onContinue: () => void;
 };
 
 export function ExploreStyle({ onContinue }: ExploreStyleProps) {
+  const continueOnTimer = useEffectEvent(onContinue);
+
+  useEffect(() => {
+    const timer = setTimeout(() => continueOnTimer(), autoContinueMs);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <Page className="flex items-center justify-center">
       <MotionBox
@@ -73,7 +87,9 @@ export function ExploreStyle({ onContinue }: ExploreStyleProps) {
         transition={{ staggerChildren: 0.5 }}
       >
         <MotionBox variants={exploreStyleReveal}>
-          <Text variant="display">Now let’s explore your style and preferences!</Text>
+          <Text variant="display" className="max-sm:text-heading-l">
+            Now let’s explore your style and preferences!
+          </Text>
         </MotionBox>
         <MotionBox variants={exploreStyleReveal}>
           <Text variant="heading-m-italic">
@@ -97,23 +113,24 @@ type OwnedPiecesLayoutProps = {
 export function OwnedPiecesLayout({ onBack, stage, children }: OwnedPiecesLayoutProps) {
   return (
     <Page className="flex">
-      {/* 73% keeps the stand-in hero's subject centered in the strip. */}
+      {/* 73% keeps the stand-in hero's subject centered in the strip. The strip and the answers
+          need about 1000px side by side, so narrower screens drop the strip. */}
       <CardImage
         src={hero}
-        className="fixed left-0 top-0 h-screen w-onboarding-photo object-[73%_50%]"
+        className="fixed left-0 top-0 h-screen w-onboarding-photo object-[73%_50%] max-lg:hidden"
       />
-      <Box className="relative ml-onboarding-photo flex flex-1 flex-col items-center pt-xxxl">
+      <Box className="relative flex min-w-0 flex-1 flex-col items-center pt-xxxl lg:ml-onboarding-photo">
         {onBack && (
           <Button
             label="Back"
             leadingIcon={ArrowLeftIcon}
             variant="ghost"
-            className="absolute -left-md -top-md"
+            className="absolute -left-md -top-md max-sm:static max-sm:self-start"
             onClick={onBack}
           />
         )}
         <OnboardingStepper stage={stage} />
-        <Box className="flex flex-1 flex-col items-center justify-center">{children}</Box>
+        <Box className="flex w-full flex-1 flex-col items-center justify-center">{children}</Box>
       </Box>
     </Page>
   );
@@ -131,9 +148,9 @@ export function ChoiceQuestion<T extends string>({
   onSelect,
 }: ChoiceQuestionProps<T>) {
   return (
-    <Box className="flex flex-col items-center gap-xl">
+    <Box className="flex w-full flex-col items-center gap-xl">
       <Box className="flex flex-col items-center gap-xs text-center">{heading}</Box>
-      <Box className="w-onboarding-choices">
+      <Box className="w-onboarding-choices max-w-full">
         <ChoiceGroup options={options} value={null} onValueChange={onSelect} hideRadio />
       </Box>
     </Box>

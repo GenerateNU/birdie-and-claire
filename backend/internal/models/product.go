@@ -42,9 +42,35 @@ const (
 	SourceBasic ProductSource = "basic"
 )
 
-// ProductCategory is a tab of the Birdie & Claire catalog in the Add Items picker. The slots and product types each one
-// covers are in ListBirdieAndClaireProducts.
+// ProductCategory is a group of pieces the My Pieces filter offers, matching an Add Items tab. The SQL rule for each
+// one is in the owned products repository's ListOwnedProducts.
 type ProductCategory string
+
+const (
+	CategoryTops        ProductCategory = "tops"
+	CategorySweaters    ProductCategory = "sweaters"
+	CategoryBottoms     ProductCategory = "bottoms"
+	CategoryJumpsuits   ProductCategory = "jumpsuits"
+	CategoryAccessories ProductCategory = "accessories"
+	CategoryShoes       ProductCategory = "shoes"
+)
+
+// ProductCategories is in the Add Items tabs' order.
+var ProductCategories = []ProductCategory{CategoryTops, CategorySweaters, CategoryBottoms, CategoryJumpsuits, CategoryAccessories, CategoryShoes}
+
+// Schema registers ProductCategories as a named schema, so the frontend gets a generated ProductCategory type and
+// constant, and an unknown value is a 422 before the handler runs.
+func (ProductCategory) Schema(r huma.Registry) *huma.Schema {
+	r.Map()["ProductCategory"] = &huma.Schema{Type: huma.TypeString, Enum: enumValues(ProductCategories)}
+	return &huma.Schema{Ref: "#/components/schemas/ProductCategory"}
+}
+
+// ProductTypeFilter is the product type half of an Add Items tab's rule, which the catalog list takes as query params.
+// An empty ProductType or ExcludeProductType filters nothing.
+type ProductTypeFilter struct {
+	ProductType        string `query:"product_type" doc:"Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts."`
+	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too."`
+}
 
 // Product represents a row from the products table, without its embedding.
 type Product struct {

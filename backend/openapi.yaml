@@ -779,6 +779,15 @@ components:
         - next_cursor
         - has_more
       type: object
+    ProductCategory:
+      enum:
+        - tops
+        - sweaters
+        - bottoms
+        - jumpsuits
+        - accessories
+        - shoes
+      type: string
     ProductImageResponse:
       additionalProperties: false
       properties:
@@ -1730,6 +1739,17 @@ paths:
           schema:
             description: Opaque cursor from a previous page's next_cursor
             type: string
+        - description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. A collection that doesn't exist or isn't the user's matches nothing. Every outfit when left out.
+          explode: true
+          in: query
+          name: collection_id
+          schema:
+            description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. A collection that doesn't exist or isn't the user's matches nothing. Every outfit when left out.
+            items:
+              type: string
+            maxItems: 100
+            type: array
+            uniqueItems: true
       responses:
         "200":
           content:
@@ -2304,7 +2324,7 @@ paths:
         - users
   /api/v1/users/me/pieces:
     get:
-      description: Most recently added first, demo and inactive products included. product_type and exclude_product_type work as they do on list-birdie-and-claire-products.
+      description: Most recently added first, demo and inactive products included.
       operationId: list-current-user-pieces
       parameters:
         - description: Max items to return
@@ -2325,35 +2345,16 @@ paths:
           schema:
             description: Opaque cursor from a previous page's next_cursor
             type: string
-        - description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+        - description: Only pieces in at least one of these categories. Repeat the parameter for more than one, without repeating a category. Every piece when left out. Tops holds the tops that aren't sweaters. Sweaters holds the tops whose product type is Sweaters, and the tops with no product type labeled sweater, cardigan or poncho. Bottoms holds the bottoms. Jumpsuits holds the one-pieces, dresses included. Accessories holds the accessories. Shoes holds the shoes.
           explode: true
           in: query
-          name: slot
+          name: category
           schema:
-            description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+            description: Only pieces in at least one of these categories. Repeat the parameter for more than one, without repeating a category. Every piece when left out. Tops holds the tops that aren't sweaters. Sweaters holds the tops whose product type is Sweaters, and the tops with no product type labeled sweater, cardigan or poncho. Bottoms holds the bottoms. Jumpsuits holds the one-pieces, dresses included. Accessories holds the accessories. Shoes holds the shoes.
             items:
-              enum:
-                - top
-                - one_piece
-                - bottom
-                - shoe
-                - accessory
-              type: string
+              $ref: "#/components/schemas/ProductCategory"
             type: array
-        - description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
-          explode: false
-          in: query
-          name: product_type
-          schema:
-            description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
-            type: string
-        - description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
-          explode: false
-          in: query
-          name: exclude_product_type
-          schema:
-            description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
-            type: string
+            uniqueItems: true
       responses:
         "200":
           content:

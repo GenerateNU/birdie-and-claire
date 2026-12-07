@@ -23,8 +23,7 @@ func NewOwnedProductController(service services.OwnedProductService) *OwnedProdu
 
 type ListOwnedProductsInput struct {
 	pagination.CursorParams
-	Slots []models.ProductSlot `query:"slot,explode" nullable:"false" doc:"Only these slots; repeat the parameter for more than one. Every slot when left out."`
-	models.ProductTypeFilter
+	Categories []models.ProductCategory `query:"category,explode" nullable:"false" uniqueItems:"true" doc:"Only pieces in at least one of these categories. Repeat the parameter for more than one, without repeating a category. Every piece when left out. Tops holds the tops that aren't sweaters. Sweaters holds the tops whose product type is Sweaters, and the tops with no product type labeled sweater, cardigan or poncho. Bottoms holds the bottoms. Jumpsuits holds the one-pieces, dresses included. Accessories holds the accessories. Shoes holds the shoes."`
 }
 
 type ListOwnedProductsOutput struct {
@@ -32,8 +31,7 @@ type ListOwnedProductsOutput struct {
 }
 
 func (c *OwnedProductController) ListOwnedProducts(ctx context.Context, input *ListOwnedProductsInput) (*ListOwnedProductsOutput, error) {
-	filter := models.OwnedProductFilter{Slots: input.Slots, ProductTypeFilter: input.ProductTypeFilter}
-	page, err := c.service.ListOwnedProducts(ctx, filter, input.CursorParams)
+	page, err := c.service.ListOwnedProducts(ctx, input.Categories, input.CursorParams)
 	if err != nil {
 		return nil, errs.ToHuma(ctx, err)
 	}

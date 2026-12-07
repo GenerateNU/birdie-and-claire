@@ -27,11 +27,13 @@ import {
   EditorPanelWidth,
   EmptyStateIconSize,
   EmptyStateWidth,
+  FilterMenuWidth,
   HomeCollectionCardSize,
   HomeHeroSize,
   HomeProductCardSize,
   ItemCardSize,
   ItemGridHeight,
+  ItemPickerReservedHeight,
   LandingFeaturesSize,
   LoadingRackSize,
   LoadingShirtBox,
@@ -90,6 +92,7 @@ export default {
         "modal-lg": ModalWidth.lg,
         "modal-image": ModalImageWidth,
         menu: MenuWidth,
+        "filter-menu": FilterMenuWidth,
         "side-panel": SidePanelWidth,
         "card-xxs": CardSize.xxs.width,
         "card-xs": CardSize.xs.width,
@@ -166,6 +169,10 @@ export default {
         "item-sm": ItemCardSize.sm.photoHeight,
         "item-xs": ItemCardSize.xs.photoHeight,
         "item-grid": ItemGridHeight,
+        // The rest of the screen, at least a card photo tall and at most two rows. On a screen too
+        // short for the photo, the modal scrolls.
+        "item-grid-fit": `clamp(${ItemCardSize.md.photoHeight}, 100vh - ${ItemPickerReservedHeight.DEFAULT}, ${ItemGridHeight})`,
+        "item-grid-fit-phone": `clamp(${ItemCardSize.sm.photoHeight}, 100svh - ${ItemPickerReservedHeight.phone}, ${ItemGridHeight})`,
         "add-tile-lg": AddTileSize.lg.height,
         "add-tile-sm": AddTileSize.sm.height,
         collection: CollectionCardSize.collageHeight,
@@ -227,7 +234,7 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, theme }) => {
       // An array, because an object can hold only one "@font-face" key.
       addBase([
         {
@@ -273,6 +280,14 @@ export default {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
             color: TextColor.primary,
+          },
+        },
+        // Onboarding's crossfade between steps, timed like the Figma prototype's. It's the app's
+        // only view transition.
+        {
+          "::view-transition-old(root), ::view-transition-new(root)": {
+            animationDuration: theme("transitionDuration.300"),
+            animationTimingFunction: theme("transitionTimingFunction.out"),
           },
         },
       ]);

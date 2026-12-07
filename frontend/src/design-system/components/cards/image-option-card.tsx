@@ -16,6 +16,12 @@ const sizeClasses = {
   xs: { card: "w-card-xs", photo: "h-card-xs", title: "text-label-l-strong" },
   sm: { card: "w-card-sm", photo: "h-card-sm", title: "text-label-l-strong" },
   lg: { card: "w-card-lg", photo: "h-card-lg", title: "text-heading-s" },
+  // lg from the sm breakpoint up. On phones it fills its container like fill, so two fit across.
+  "lg-fluid": {
+    card: "sm:w-card-lg",
+    photo: "aspect-portrait sm:aspect-auto sm:h-card-lg",
+    title: "text-heading-s",
+  },
 };
 
 type ImageOptionCardProps = {

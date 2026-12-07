@@ -6,10 +6,8 @@ import {
   isCollectionNotFound,
   retryUnlessCollectionNotFound,
 } from "@/features/collections/collection-query";
+import { OUTFIT_LIST_PAGE_SIZE } from "@/features/outfits/saved-outfits";
 import { useLoadMore } from "@/lib/use-load-more";
-
-// Same page size as the saved outfits list, which renders the same cards.
-const PAGE_SIZE = 12;
 
 type CollectionOutfitsFlow =
   | { status: "loading" }
@@ -39,7 +37,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
   } = useInfiniteQuery({
     ...listCollectionOutfitsInfiniteOptions({
       path: { id: collectionId },
-      query: { limit: PAGE_SIZE },
+      query: { limit: OUTFIT_LIST_PAGE_SIZE },
     }),
     // Not usePagination: its empty first page param doesn't type-check against an endpoint with a
     // required path param, so this one starts from the path instead.
