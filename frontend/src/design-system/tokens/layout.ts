@@ -106,6 +106,20 @@ export const OutfitCardSize = {
 // The home hero's height and the photo's width (`h-hero`, `w-hero-photo`), from Figma.
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;
 
+// The landing page's feature sections, from Figma's long Features tab frame: the widest the column
+// gets (`max-w-landing-features`), the room above the first section for the thread's heart
+// (`pt-landing-features`), the space between sections (`gap-landing-features`), the space above
+// the closing call to action (`mt-landing-cta`), and the space below its text at the end of the
+// page (`pb-landing-cta`). The gaps are Figma's at its 1512px frame and shrink with the viewport so
+// the thread still has room to curl.
+export const LandingFeaturesSize = {
+  width: "65rem",
+  top: "clamp(4rem, 8vw, 7rem)",
+  sectionGap: "clamp(3rem, 15vw, 14rem)",
+  ctaGap: "clamp(3rem, 22vw, 20.875rem)",
+  ctaBottom: "clamp(3rem, 18vw, 16.5625rem)",
+} as const;
+
 // A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width
 // (`w-home-collection-photo`), and the padding around its text (`p-home-collection-text`), from
 // Figma's Home frame. The Home frame draws its own card, not the collage in CollectionCardSize.

@@ -34,6 +34,7 @@ import {
   ItemCardSize,
   ItemGridHeight,
   ItemPickerReservedHeight,
+  LandingFeaturesSize,
   LoadingRackSize,
   LoadingShirtBox,
   LogoSize,
@@ -61,6 +62,9 @@ import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
+
+// The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
+const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
 
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
@@ -134,6 +138,7 @@ export default {
       margin: {
         "onboarding-photo": OnboardingWidth.photo,
         "card-hover": CardHoverOutlineWidth,
+        "landing-cta": LandingFeaturesSize.ctaGap,
         "loading-rail": LoadingRackSize.railOffset,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).flatMap(([key, box]) => [
@@ -142,8 +147,13 @@ export default {
           ]),
         ),
       },
-      gap: { "outfit-row": OutfitGridRowGap, "loading-lines": LoadingRackSize.linesGap },
+      gap: {
+        "outfit-row": OutfitGridRowGap,
+        "landing-features": LandingFeaturesSize.sectionGap,
+        "loading-lines": LoadingRackSize.linesGap,
+      },
       maxWidth: {
+        "landing-features": LandingFeaturesSize.width,
         "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
@@ -193,6 +203,8 @@ export default {
         "choice-row": ChoiceRowHeight,
         outfit: OutfitCardSize.imageHeight,
         "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
+        // The landing hero fills the viewport below the sticky header, like the Figma frame.
+        "landing-hero": `calc(100svh - ${landingHeaderHeight})`,
       },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
@@ -200,12 +212,11 @@ export default {
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
+        "landing-cta": LandingFeaturesSize.ctaBottom,
+        "landing-features": LandingFeaturesSize.top,
       },
-      // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border. An
-      // anchor jump stops this far down, so the header doesn't cover the section.
-      scrollMargin: {
-        "landing-header": `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`,
-      },
+      // An anchor jump stops this far down, so the sticky header doesn't cover the section.
+      scrollMargin: { "landing-header": landingHeaderHeight },
       inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {
@@ -253,6 +264,12 @@ export default {
           },
         },
         {
+          "@keyframes reveal-on-scroll": {
+            from: { opacity: "0", transform: `translateY(${Spacing.xl})` },
+            to: { opacity: "1", transform: "none" },
+          },
+        },
+        {
           body: {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
@@ -292,6 +309,17 @@ export default {
           textAlign: "left",
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
+        // Fades and lifts an element in as it scrolls into view, driven by the scroll itself. Where
+        // scroll-driven animations aren't supported, or motion is reduced, it simply shows.
+        "@supports (animation-timeline: view())": {
+          "@media (prefers-reduced-motion: no-preference)": {
+            ".reveal-on-scroll": {
+              animation: "reveal-on-scroll linear both",
+              animationTimeline: "view()",
+              animationRange: "entry 10% cover 35%",
+            },
+          },
+        },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",
