@@ -32,6 +32,8 @@ type SidebarItem = {
   active?: boolean;
   /** Shown indented under the item while the sidebar is expanded. Leave out to keep it closed. */
   subItems?: SubItem[];
+  /** Set while more sub items are on their way, so placeholder rows hold their place. */
+  subItemsLoading?: boolean;
 } & NavTarget;
 
 type SidebarProps = {
@@ -131,16 +133,22 @@ function SidebarGroup({ items, collapsed }: SidebarGroupProps) {
       transition={collapseTransition}
       className="flex w-full flex-col gap-xxs"
     >
-      {items.map(({ subItems, ...item }) => (
+      {items.map(({ subItems, subItemsLoading = false, ...item }) => (
         <li key={item.label}>
           <NavItem {...item} level={collapsed ? "collapsed" : "main"} />
           {!collapsed && subItems && (
             <ul className="mt-xxs flex animate-fade-in flex-col gap-xxs">
               {subItems.map(({ id, ...subItem }) => (
-                <li key={id}>
+                <li key={id} className="animate-fade-in">
                   <NavItem {...subItem} level="sub" />
                 </li>
               ))}
+              {subItemsLoading &&
+                [0, 1].map((row) => (
+                  <li key={row} aria-hidden="true" className="flex h-xl items-center pl-xxl pr-sm">
+                    <Skeleton className="h-sm w-3/4" />
+                  </li>
+                ))}
             </ul>
           )}
         </li>

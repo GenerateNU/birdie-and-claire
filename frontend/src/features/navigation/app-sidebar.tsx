@@ -113,7 +113,13 @@ export function AppSidebar() {
         items={[
           toSidebarItem(homeItem),
           // Open only on its own pages, so the list doesn't crowd the rest of the app.
-          savedOutfits.active ? { ...savedOutfits, subItems: savedOutfitsSubItems } : savedOutfits,
+          savedOutfits.active
+            ? {
+                ...savedOutfits,
+                subItems: savedOutfitsSubItems,
+                subItemsLoading: collectionsQuery.isPending,
+              }
+            : savedOutfits,
         ]}
         secondaryItems={[
           toSidebarItem(myPiecesItem),

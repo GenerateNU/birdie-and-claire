@@ -9,10 +9,12 @@ const tabClasses =
   "flex items-center justify-center border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
 
 const layoutClasses = {
+  // The tabs scroll sideways when the row is too narrow for them and the trailing control, so the
+  // focus ring sits inside each tab, where the scroll box can't clip it.
   singleRow: {
     bar: "flex items-center gap-lg border-b",
-    list: "relative flex gap-lg",
-    tab: tabClasses,
+    list: "relative flex min-w-0 gap-lg overflow-x-auto",
+    tab: `${tabClasses} shrink-0 focus-visible:-outline-offset-focus-ring`,
   },
   stacked: {
     bar: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",

@@ -53,6 +53,7 @@ export function SavedOutfitsLayout({ active, actions, children }: SavedOutfitsLa
   );
 }
 
+// "(…)" holds the count's place while it loads, so the tabs don't shift when it arrives.
 function tabLabel(label: string, count: number | undefined) {
-  return count === undefined ? label : `${label} (${count})`;
+  return `${label} (${count ?? "…"})`;
 }
