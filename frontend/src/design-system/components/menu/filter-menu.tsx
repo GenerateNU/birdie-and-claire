@@ -19,6 +19,8 @@ type FilterMenuProps<Value extends string> = {
   /** The checked options' values. Empty when the filter is off. */
   selected: Value[];
   onSelectedChange: (selected: Value[]) => void;
+  /** Checks every option, including any not loaded yet, so a paged list can load the rest first. */
+  onSelectAll: () => void;
   disabled?: boolean;
   /** Called when the last option scrolls into view. Leave it out once every option is loaded. */
   onLoadMore?: () => void;
@@ -41,6 +43,7 @@ export function FilterMenu<Value extends string>({
   options,
   selected,
   onSelectedChange,
+  onSelectAll,
   disabled = false,
   onLoadMore,
   onRetryLoadMore,
@@ -73,13 +76,10 @@ export function FilterMenu<Value extends string>({
           <BaseMenu.Popup
             className={`scrollbar-thin flex max-h-[var(--available-height)] w-filter-menu flex-col overflow-y-auto ${menuSurfaceClasses}`}
           >
-            {/* Select all covers only the options loaded so far. */}
             {/* Base UI focuses the highlighted item, so focus:outline-none drops textLinkClasses'
                 focus ring and the underline marks it instead, as the highlight does on other rows. */}
             <BaseMenu.Item
-              onClick={() =>
-                onSelectedChange(selected.length > 0 ? [] : options.map((option) => option.value))
-              }
+              onClick={() => (selected.length > 0 ? onSelectedChange([]) : onSelectAll())}
               closeOnClick={false}
               className={`${textLinkClasses} cursor-pointer self-end px-sm py-xs focus:outline-none data-[highlighted]:underline`}
             >

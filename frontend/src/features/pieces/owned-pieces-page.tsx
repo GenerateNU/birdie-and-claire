@@ -33,6 +33,11 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+
+  function showCategories(nextCategories: ProductCategory[]) {
+    void navigate({ to: "/profile/pieces", search: { category: nextCategories } });
+  }
+
   const piecesRef = useRef<HTMLDivElement>(null);
   // A first save swaps the empty state, and the Add items button that opened the modal, for the
   // list, so focus goes to the pieces instead of the gone button. Dismissing keeps the default.
@@ -48,9 +53,8 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
             label="Filter"
             options={catalogTabs}
             selected={categories}
-            onSelectedChange={(nextCategories) =>
-              void navigate({ to: "/profile/pieces", search: { category: nextCategories } })
-            }
+            onSelectedChange={showCategories}
+            onSelectAll={() => showCategories(catalogTabs.map((tab) => tab.value))}
           />
         </Box>
         <Text variant="body-l">Pieces that I own from Birdie & Claire</Text>
