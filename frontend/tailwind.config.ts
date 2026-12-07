@@ -206,7 +206,7 @@ export default {
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
-        "landing-cta": LandingFeaturesSize.ctaGap,
+        "landing-cta": LandingFeaturesSize.ctaBottom,
       },
       // An anchor jump stops this far down, so the sticky header doesn't cover the section.
       scrollMargin: { "landing-header": landingHeaderHeight },

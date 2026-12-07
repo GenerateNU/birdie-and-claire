@@ -98,13 +98,14 @@ export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as
 
 // The landing page's feature sections at xl and up, from Figma's long Features tab frame: the
 // column (`w-landing-features`), each section's height (`h-landing-feature`), the space between
-// sections (`gap-landing-features`), and the space above the closing call to action
-// (`mt-landing-cta`). The thread drawn behind the sections is positioned against these.
+// sections (`gap-landing-features`), the space above the closing call to action
+// (`mt-landing-cta`), and the space below its text at the end of the page (`pb-landing-cta`).
 export const LandingFeaturesSize = {
-  width: "1040px",
-  sectionHeight: "452px",
-  sectionGap: "224px",
-  ctaGap: "334px",
+  width: "65rem",
+  sectionHeight: "28.25rem",
+  sectionGap: "14rem",
+  ctaGap: "20.875rem",
+  ctaBottom: "16.5625rem",
 } as const;
 
 // A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width
