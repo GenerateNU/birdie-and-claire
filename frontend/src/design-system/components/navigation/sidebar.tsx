@@ -37,7 +37,6 @@ type SidebarItem = {
 type SidebarProps = {
   /** Adds the collapse button. Null keeps the sidebar expanded, with no button. */
   collapse: { collapsed: boolean; onToggle: () => void } | null;
-  /** Where the logo goes. */
   logoTo: LinkProps["to"];
   /** The primary button under the logo, such as New outfit. */
   action: { label: string; onClick: () => void };

@@ -49,9 +49,8 @@ export function cardCropRange(card: { width: number; height: number }) {
 }
 
 type CanvasVariantStyle = {
-  /** Classes for the stage, which is the panel or the card's image area. */
+  /** The panel or the card's image area. */
   stage: string;
-  /** Classes for the canvas inside it. */
   canvas: string;
   canvasSize: CSSProperties;
 };
@@ -78,7 +77,6 @@ type CanvasStageProps = {
   /** Controls drawn over the panel, placed by the caller with absolute positioning. */
   controls: ReactNode;
   onClick?: MouseEventHandler<HTMLDivElement>;
-  /** Which surface the canvas fills. */
   variant: CanvasVariant;
   children: ReactNode;
 };

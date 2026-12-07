@@ -203,8 +203,7 @@ export function cardFilter(card: OutfitCard): CardFilter {
 }
 
 // Measured from silhouette.png as drawn on the canvas: centered on x 466, head y 46-150 and about
-// 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743. Robiya may tune these.
-const TOP: CanvasSpot = {
+// 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743.const TOP: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 196,
@@ -235,8 +234,7 @@ const TOP_DEPTH_3: CanvasSpot = {
   layer: 8,
 };
 
-// Indexed by depth.
-const TOP_ON_BODY: CanvasSpot[] = [TOP, TOP_DEPTH_1, TOP_DEPTH_2, TOP_DEPTH_3];
+const TOP_SPOT_BY_DEPTH: CanvasSpot[] = [TOP, TOP_DEPTH_1, TOP_DEPTH_2, TOP_DEPTH_3];
 
 // Left of the body, for a second top at the same depth.
 const TOP_BESIDE: CanvasSpot = {
@@ -328,7 +326,7 @@ function spotsFor(product: Product): CanvasSpot[] {
     case "top": {
       const depth = product.secondary_type === null ? 0 : (TOP_DEPTHS[product.secondary_type] ?? 0);
 
-      return [TOP_ON_BODY[depth], TOP_BESIDE];
+      return [TOP_SPOT_BY_DEPTH[depth], TOP_BESIDE];
     }
 
     case "accessory": {

@@ -7,7 +7,7 @@ import {
 import type { ErrorModel, ProductResponse } from "@/api/generated/types.gen";
 
 // 12 fills whole rows at 2, 3, 4 and 6 columns. Each outfit costs one garment cut-out per product,
-// so pages stay small. The saved outfits and each collection's outfits render the same cards.
+// so pages stay small.
 export const OUTFIT_LIST_PAGE_SIZE = 12;
 
 // The saved outfits and each collection's outfits are separate lists of the same cards, so a change

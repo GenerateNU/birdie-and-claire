@@ -56,7 +56,6 @@ type ItemCardProps = {
   name: string;
   detail?: string;
   src: string | null;
-  /** Marks a Birdie & Claire catalog piece. */
   bcStamp?: boolean;
   size?: keyof typeof sizeClasses;
   /** Makes the card selectable, with a check on the photo when selected. */

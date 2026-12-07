@@ -281,9 +281,9 @@ type CatalogProps = {
   isSelected: (product: BirdieAndClaireProductResponse) => boolean;
   onToggle: (product: BirdieAndClaireProductResponse, pressed: boolean) => void;
   disabled: boolean;
-  // Only blocks new pieces: a selected card can still be unselected, and an owned one reselected.
+  /** Only blocks new pieces: a selected card can still be unselected, and an owned one reselected. */
   atLimit: boolean;
-  // Labels the shopper's own pieces "Owned". Add Items leaves it off, since owned pieces start selected there.
+  /** Labels the shopper's own pieces "Owned". Add Items leaves it off, since owned pieces start selected there. */
   markOwned: boolean;
   fitsPhones?: boolean;
 };

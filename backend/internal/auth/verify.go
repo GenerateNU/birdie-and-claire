@@ -26,18 +26,18 @@ const (
 	clockLeeway = 30 * time.Second
 )
 
-// returned for any bad token, so callers can just answer 401
+// ErrInvalidToken is returned for any bad token, so callers can answer 401 without telling the
+// causes apart.
 var ErrInvalidToken = errors.New("invalid token")
 
-// holds the saved public keys and the rules for checking tokens
+// Verifier checks Supabase access tokens against the project's public keys.
 type Verifier struct {
 	keys   keyfunc.Keyfunc
 	parser *jwt.Parser
 }
 
-// downloads the public keys at startup and sets up the token rules
+// NewVerifier downloads the public keys and keeps them refreshed until ctx ends.
 func NewVerifier(ctx context.Context, cfg config.SupabaseConfig) (*Verifier, error) {
-	// saves the keys in memory and refreshes them in the background until ctx ends
 	keys, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{cfg.JWKSURL()}, keyfunc.Override{
 		RefreshInterval:   refreshInterval,
 		RefreshUnknownKID: rate.NewLimiter(rate.Every(unknownKeyRetry), 1),
@@ -67,7 +67,7 @@ func NewVerifier(ctx context.Context, cfg config.SupabaseConfig) (*Verifier, err
 	return v, nil
 }
 
-// checks a token and returns the user ID inside it
+// Verify returns the user ID in a valid token, or an error wrapping ErrInvalidToken.
 func (v *Verifier) Verify(token string) (uuid.UUID, error) {
 	var claims jwt.RegisteredClaims
 	if _, err := v.parser.ParseWithClaims(token, &claims, v.keys.Keyfunc); err != nil {
@@ -82,7 +82,7 @@ func (v *Verifier) Verify(token string) (uuid.UUID, error) {
 	return userID, nil
 }
 
-// reports whether at least one public key is saved in memory
+// KeysLoaded reports whether at least one public key has been downloaded.
 func (v *Verifier) KeysLoaded(ctx context.Context) bool {
 	loaded, err := v.keys.Storage().KeyReadAll(ctx)
 	return err == nil && len(loaded) > 0

@@ -12,7 +12,7 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 
 type SharedProps = {
   label: string;
-  // Keeps the label for screen readers only, for fields whose heading already says what they hold.
+  /** Keeps the label for screen readers only, for fields whose heading already says what they hold. */
   hideLabel?: boolean;
   value: string;
   onValueChange?: (value: string) => void;

@@ -15,7 +15,7 @@ const iconSize = 16;
 
 type SharedProps = {
   label: string;
-  // Keeps the label for screen readers only, for fields whose placeholder already says what they hold.
+  /** Keeps the label for screen readers only, for fields whose placeholder already says what they hold. */
   hideLabel?: boolean;
   value: string;
   onValueChange?: (value: string) => void;

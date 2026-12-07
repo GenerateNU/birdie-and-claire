@@ -23,7 +23,7 @@ var (
 	ErrForbidden    = errors.New("forbidden")
 )
 
-// ToHuma maps a service error to an HTTP error. An unrecognised error becomes a
+// ToHuma maps a service error to an HTTP error. An unrecognized error becomes a
 // generic 500 so its detail never reaches the client; the cause is logged.
 func ToHuma(ctx context.Context, err error) error {
 	switch {

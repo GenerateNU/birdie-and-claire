@@ -65,7 +65,7 @@ INF created user user=3f0c9a1e-5b7d-4e2a-9c61-8d2b7f4a1c05 id=127ed3f6
 INF 201 POST /api/v1/users/me id=127ed3f6
 ```
 
-`LOG_FORMAT=text` (the default) renders coloured lines with a shortened ID.
+`LOG_FORMAT=text` (the default) renders colored lines with a shortened ID.
 `LOG_FORMAT=json` emits one object per record with the full UUID and with
 `status`, `method`, and `path` as separate fields to filter on.
 
