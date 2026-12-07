@@ -204,6 +204,35 @@ export const LogoSize = {
 // No spacing token has these values.
 export const CanvasPanelPadding = { x: "3.5rem", y: "1.25rem" } as const;
 
+// The loading screen's rack (`w-loading-rack`, `h-loading-rack`, `ml-loading-rail`) and the gap the
+// shirts hang over (`gap-loading-lines`), from Figma.
+export const LoadingRackSize = {
+  width: "21.125rem",
+  height: "4.28125rem",
+  railOffset: "1.1875rem",
+  linesGap: "14.09375rem",
+} as const;
+
+// Each loading-screen shirt at rest (`w-/h-loading-shirt-<n>`, `ml-/mt-loading-shirt-<n>-x/y`), from
+// Figma, numbered left to right as Figma names them.
+export const LoadingShirtBox = {
+  1: { x: "0rem", y: "-0.09375rem", width: "11.4375rem", height: "14.5625rem" },
+  2: { x: "2.875rem", y: "0.15625rem", width: "11.125rem", height: "14.875rem" },
+  3: { x: "5.375rem", y: "0.15625rem", width: "13.125rem", height: "16.125rem" },
+  4: { x: "9.8125rem", y: "0.34375rem", width: "10.5625rem", height: "13.0625rem" },
+  5: { x: "11.9375rem", y: "0.34375rem", width: "12.9375rem", height: "15.625rem" },
+  6: { x: "15.5rem", y: "0.53125rem", width: "11.75rem", height: "14.3125rem" },
+  7: { x: "18.625rem", y: "0rem", width: "11.4375rem", height: "14.5625rem" },
+} as const;
+
+// How far the loading screen's pieces move, from Figma. Motion variants read these, so no utilities.
+export const LoadingMotionDistance = {
+  railSettle: "0.34375rem",
+  railSlides: ["3.09375rem", "6.25rem", "10rem"],
+  shirtLift: "1.25rem",
+  lastShirtDrop: "2.03125rem",
+} as const;
+
 export const AspectRatio = {
   portrait: "3 / 4",
   landscape: "3 / 2",

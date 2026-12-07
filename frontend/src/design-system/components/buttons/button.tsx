@@ -22,6 +22,7 @@ type ButtonProps = {
   onClick?: MouseEventHandler<HTMLButtonElement>;
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
+  autoFocus?: boolean;
   className?: string;
 };
 
@@ -37,6 +38,7 @@ export function Button({
   onClick,
   type = "button",
   disabled = false,
+  autoFocus = false,
   className,
 }: ButtonProps) {
   const classes = joinClasses(buttonClasses(variant, size), className);
@@ -47,6 +49,7 @@ export function Button({
       type={type}
       onClick={onClick}
       disabled={disabled || loading}
+      autoFocus={autoFocus}
       aria-busy={loading}
       // While loading, the visible loadingLabel is the name, so accessibleLabel steps aside.
       aria-label={loading ? undefined : accessibleLabel}

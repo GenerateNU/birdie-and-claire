@@ -13,6 +13,12 @@ import type {
 import { Box, Button, Page, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
+import { delay } from "@/features/outfits/create-outfit/delay";
+import {
+  LoadingScreen,
+  preloadLoadingScreenImages,
+} from "@/features/outfits/create-outfit/loading-screen";
+import { loadingScreenMinimumMs } from "@/features/outfits/create-outfit/loading-screen-motion";
 import {
   isRateLimited,
   recommendOutfits,
@@ -55,9 +61,18 @@ export function Review({
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 
+  useEffect(() => {
+    preloadLoadingScreenImages();
+  }, []);
+
   const recommendMutation = useMutation({
-    mutationFn: () =>
-      recommendOutfits(
+    mutationFn: async () => {
+      const signal = abortController.current.signal;
+      const minimumWait = delay(loadingScreenMinimumMs, signal);
+      // A failed or empty request returns before anything awaits the wait, and leaving aborts it.
+      minimumWait.catch(() => undefined);
+
+      const outfits = await recommendOutfits(
         occasion,
         weather,
         setting,
@@ -65,8 +80,16 @@ export function Review({
         vibe,
         includedProducts.map((product) => product.id),
         custom,
-        abortController.current.signal,
-      ),
+        signal,
+      );
+
+      // An empty result goes straight back to Review with a toast, so only results wait.
+      if (outfits.length > 0) {
+        await minimumWait;
+      }
+
+      return outfits;
+    },
     onSuccess: (outfits) => {
       if (outfits.length === 0) {
         toast.show({
@@ -103,8 +126,6 @@ export function Review({
     },
   });
 
-  const recommending = recommendMutation.isPending;
-
   useEffect(() => {
     // StrictMode mounts twice, and the first unmount aborts the controller, so make a fresh one.
     abortController.current = new AbortController();
@@ -112,6 +133,10 @@ export function Review({
     // Leaving the page cancels a pending request, so it can't open the results afterwards.
     return () => abortController.current.abort();
   }, []);
+
+  if (recommendMutation.isPending) {
+    return <LoadingScreen occasion={occasion} />;
+  }
 
   return (
     <Page className="flex flex-col items-center justify-center gap-xl">
@@ -123,25 +148,17 @@ export function Review({
           vibe={vibe}
           includedProducts={includedProducts}
           custom={custom}
-          disabled={recommending}
           onEdit={onEdit}
         />
       </Box>
       <Button
         className="mt-md"
         label="Create outfits"
-        loading={recommending}
-        loadingLabel="Styling your outfit…"
+        // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
+        autoFocus={!recommendMutation.isIdle}
         onClick={() => recommendMutation.mutate()}
       />
-      <Button
-        label="Back"
-        variant="ghost"
-        size="sm"
-        leadingIcon={ArrowLeftIcon}
-        // Leaving aborts a pending request, so Back is never disabled.
-        onClick={onBack}
-      />
+      <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
     </Page>
   );
 }
