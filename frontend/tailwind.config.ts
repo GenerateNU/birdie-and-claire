@@ -58,6 +58,9 @@ import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
 
+// The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
+const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
+
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
@@ -166,6 +169,8 @@ export default {
         "choice-row": ChoiceRowHeight,
         outfit: OutfitCardSize.imageHeight,
         "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
+        // The landing hero fills the viewport below the sticky header, like the Figma frame.
+        "landing-hero": `calc(100svh - ${landingHeaderHeight})`,
       },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
@@ -174,11 +179,8 @@ export default {
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
       },
-      // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border. An
-      // anchor jump stops this far down, so the header doesn't cover the section.
-      scrollMargin: {
-        "landing-header": `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`,
-      },
+      // An anchor jump stops this far down, so the sticky header doesn't cover the section.
+      scrollMargin: { "landing-header": landingHeaderHeight },
       inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {
