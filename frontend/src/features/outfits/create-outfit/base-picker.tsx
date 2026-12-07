@@ -9,7 +9,7 @@ import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
 /** Picks a saved outfit to start a new one from. The saved outfit itself is never changed. */
 export function BasePicker() {
   return (
-    <Box className="flex min-h-screen flex-col">
+    <Box className="flex min-h-dvh animate-fade-in flex-col">
       <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
       <main className="flex flex-col gap-lg p-md md:p-xl lg:p-xxxl">
         <Box className="flex flex-col gap-xs">

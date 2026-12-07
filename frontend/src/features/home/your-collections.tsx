@@ -43,7 +43,13 @@ function YourCollectionsBody() {
   }
 
   if (isError || data === undefined) {
-    return <ErrorState message="Couldn't load your collections." onRetry={() => void refetch()} />;
+    return (
+      <ErrorState
+        message="Couldn't load your collections."
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
   }
 
   if (data.items.length === 0) {
@@ -51,7 +57,7 @@ function YourCollectionsBody() {
       <EmptyState
         icon={BookmarkSimpleIcon}
         title="No collections yet"
-        description="Create a collection to organize your clothing"
+        description="Create a collection to organize your outfits"
       />
     );
   }
@@ -59,7 +65,7 @@ function YourCollectionsBody() {
   return (
     <CollectionRow>
       {data.items.map((collection) => (
-        <li key={collection.id}>
+        <li key={collection.id} className="animate-fade-in">
           <HomeCollectionCard collection={collection} />
         </li>
       ))}

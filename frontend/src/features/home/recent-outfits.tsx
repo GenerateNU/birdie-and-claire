@@ -38,8 +38,10 @@ function RecentOutfitsBody() {
       <Box role="status" aria-label="Loading your outfits">
         <OutfitRow>
           {Array.from({ length: RECENT_COUNT }, (_, index) => (
-            <li key={index}>
-              <Skeleton className="h-outfit w-outfit" />
+            <li key={index} className="flex w-outfit flex-col gap-sm">
+              <Skeleton className="h-outfit w-full" />
+              <Skeleton className="h-sm w-3/4" />
+              <Skeleton className="h-sm w-1/2" />
             </li>
           ))}
         </OutfitRow>
@@ -49,14 +51,20 @@ function RecentOutfitsBody() {
 
   // No data and not fetching without an error means the request is paused offline.
   if (isError || data === undefined) {
-    return <ErrorState message="Couldn't load your outfits." onRetry={() => void refetch()} />;
+    return (
+      <ErrorState
+        message="Couldn't load your outfits."
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+      />
+    );
   }
 
   if (data.items.length === 0) {
     return (
       <EmptyState
         icon={CoatHangerIcon}
-        title="No outfit yet"
+        title="No outfits yet"
         description="Your saved outfits live here"
         action={{
           label: "Add outfit",
@@ -70,7 +78,7 @@ function RecentOutfitsBody() {
   return (
     <OutfitRow>
       {data.items.map((outfit) => (
-        <li key={outfit.id}>
+        <li key={outfit.id} className="animate-fade-in">
           <OutfitCard
             mode="browse"
             title={outfit.name}

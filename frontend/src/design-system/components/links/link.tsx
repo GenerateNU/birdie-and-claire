@@ -52,6 +52,11 @@ export const Link = createLink(Anchor);
 type ExternalLinkProps = AnchorProps & { href: string };
 
 /** A link out of the app, opened in a new tab. Styled like `Link`. */
-export function ExternalLink(props: ExternalLinkProps) {
-  return <Anchor {...props} target="_blank" rel="noopener noreferrer" />;
+export function ExternalLink({ children, ...props }: ExternalLinkProps) {
+  return (
+    <Anchor {...props} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </Anchor>
+  );
 }

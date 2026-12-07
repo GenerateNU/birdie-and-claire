@@ -24,3 +24,13 @@ function TextAnchor({ arrow = true, className, children, ...props }: TextAnchorP
 
 /** A type-checked route link styled as Figma's Text Link, like "See all →". */
 export const TextLink = createLink(TextAnchor);
+
+/** A Text Link out of the app, opened in a new tab, which it tells screen readers. */
+export function ExternalTextLink({ children, ...props }: TextAnchorProps & { href: string }) {
+  return (
+    <TextAnchor {...props} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </TextAnchor>
+  );
+}

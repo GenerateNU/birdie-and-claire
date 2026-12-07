@@ -398,7 +398,7 @@ export function EditorLoading() {
 /** Fills the window, so the panels under the header take the height that's left. */
 export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
   return (
-    <Box className="flex h-dvh flex-col">
+    <Box className="flex h-dvh animate-fade-in flex-col">
       <PageHeader
         title="Edit Outfit"
         logoTo="/"

@@ -58,7 +58,7 @@ export { TextField } from "@/design-system/components/inputs/text-field";
 
 export { ExternalLink, Link } from "@/design-system/components/links/link";
 
-export { TextLink } from "@/design-system/components/links/text-link";
+export { ExternalTextLink, TextLink } from "@/design-system/components/links/text-link";
 
 export { textLinkClasses } from "@/design-system/components/links/text-link-classes";
 

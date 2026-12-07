@@ -1,9 +1,8 @@
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { listBirdieAndClaireProductsOptions } from "@/api/generated/@tanstack/react-query.gen";
-import { Box, ErrorState, ExternalLink, Skeleton, textLinkClasses } from "@/design-system";
+import { Box, ErrorState, ExternalTextLink, Skeleton } from "@/design-system";
 import { HomeSection } from "@/features/home/home-section";
 import { NewProductCard, newProductCardSize } from "@/features/home/new-product-card";
 import { RETRY_ONCE } from "@/features/home/retry-once";
@@ -42,13 +41,19 @@ export function NewFromBirdieAndClaire() {
     }
 
     if (isError || data === undefined) {
-      return <ErrorState message="Couldn't load new pieces." onRetry={() => void refetch()} />;
+      return (
+        <ErrorState
+          message="Couldn't load new pieces."
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
+      );
     }
 
     return (
       <ProductRow>
         {data.items.map((product) => (
-          <li key={product.id}>
+          <li key={product.id} className="animate-fade-in">
             <NewProductCard product={product} />
           </li>
         ))}
@@ -60,18 +65,10 @@ export function NewFromBirdieAndClaire() {
     <HomeSection
       title={
         <>
-          <em className="italic">New</em> from Birdie and Claire
+          <em className="italic">New</em> from Birdie & Claire
         </>
       }
-      link={
-        <ExternalLink
-          href={shoppingUrl(STORE_URL)}
-          className={`inline-flex items-center gap-xxs ${textLinkClasses}`}
-        >
-          See all
-          <ArrowRightIcon size={16} aria-hidden="true" />
-        </ExternalLink>
-      }
+      link={<ExternalTextLink href={shoppingUrl(STORE_URL)}>See all</ExternalTextLink>}
     >
       {renderBody()}
     </HomeSection>
