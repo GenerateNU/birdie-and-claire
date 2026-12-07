@@ -68,6 +68,13 @@ const lines = [
   { text: "Sliding hangers around…", variants: thirdLineCycle },
 ];
 
+/** Fetches the rack and shirt drawings ahead of time, since they only load once the screen mounts. */
+export function preloadLoadingScreenImages() {
+  for (const src of new Set([rack, ...shirts.map((shirt) => shirt.src)])) {
+    new Image().src = src;
+  }
+}
+
 type LoadingScreenProps = {
   occasion: string;
 };
@@ -100,7 +107,8 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
               <MotionBox
                 key={shirt.className}
                 variants={shirt.variants}
-                className={`col-start-1 row-start-1 self-start justify-self-start ${shirt.className}`}
+                // Animated shirts paint above static ones, so positioning all of them keeps DOM order.
+                className={`relative col-start-1 row-start-1 self-start justify-self-start ${shirt.className}`}
               >
                 <img src={shirt.src} alt="" className="size-full" />
               </MotionBox>

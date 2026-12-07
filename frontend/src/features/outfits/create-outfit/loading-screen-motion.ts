@@ -5,6 +5,9 @@ import { LoadingMotionDistance } from "@/design-system/tokens/layout";
 // Figma's Motion frame: three beats a second apart, then a fade out so the loop restarts hidden.
 const loopDuration = 3.55;
 
+// One full loop, so a fast request still plays the whole animation and ends on the faded-out frame.
+export const loadingScreenMinimumMs = loopDuration * 1000;
+
 const beatDuration = 0.4;
 
 const fadeEase: Easing = [0.5, 0, 0.5, 1];

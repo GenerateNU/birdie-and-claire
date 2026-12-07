@@ -12,8 +12,13 @@ import type {
 } from "@/api/generated/types.gen";
 import { Box, Button, Page, Text, useToast } from "@/design-system";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
-import { LoadingScreen } from "@/features/outfits/create-outfit/loading-screen";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
+import { delay } from "@/features/outfits/create-outfit/delay";
+import {
+  LoadingScreen,
+  preloadLoadingScreenImages,
+} from "@/features/outfits/create-outfit/loading-screen";
+import { loadingScreenMinimumMs } from "@/features/outfits/create-outfit/loading-screen-motion";
 import {
   isRateLimited,
   recommendOutfits,
@@ -56,9 +61,18 @@ export function Review({
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 
+  useEffect(() => {
+    preloadLoadingScreenImages();
+  }, []);
+
   const recommendMutation = useMutation({
-    mutationFn: () =>
-      recommendOutfits(
+    mutationFn: async () => {
+      const signal = abortController.current.signal;
+      const minimumWait = delay(loadingScreenMinimumMs, signal);
+      // A failed or empty request returns before anything awaits the wait, and leaving aborts it.
+      minimumWait.catch(() => undefined);
+
+      const outfits = await recommendOutfits(
         occasion,
         weather,
         setting,
@@ -66,8 +80,16 @@ export function Review({
         vibe,
         includedProducts.map((product) => product.id),
         custom,
-        abortController.current.signal,
-      ),
+        signal,
+      );
+
+      // An empty result goes straight back to Review with a toast, so only results wait.
+      if (outfits.length > 0) {
+        await minimumWait;
+      }
+
+      return outfits;
+    },
     onSuccess: (outfits) => {
       if (outfits.length === 0) {
         toast.show({
