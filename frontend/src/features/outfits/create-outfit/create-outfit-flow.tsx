@@ -259,13 +259,17 @@ export function CreateOutfitFlow() {
         next={{ onClick: () => advanceTo("specifics"), disabled: vibe === null }}
         onBack={() => goBackTo("weather")}
       >
-        <Box role="group" aria-label="Vibe" className="flex flex-wrap justify-center gap-lg">
+        <Box
+          role="group"
+          aria-label="Vibe"
+          className="grid grid-cols-2 gap-md sm:flex sm:flex-wrap sm:justify-center sm:gap-lg"
+        >
           {vibeCards.map((card) => (
             <ImageOptionCard
               key={card.vibe}
               label={card.label.toUpperCase()}
               src={card.src}
-              size="lg"
+              size="lg-fluid"
               pressed={vibe === card.vibe}
               onPressedChange={(pressed) => setVibe(pressed ? card.vibe : null)}
             />
@@ -382,7 +386,7 @@ export function CreateOutfitFlow() {
         <Box
           role="group"
           aria-label="Occasion"
-          className="flex flex-wrap items-start justify-center gap-lg"
+          className="grid grid-cols-2 items-start gap-md sm:flex sm:flex-wrap sm:justify-center sm:gap-lg"
         >
           {occasions.map(({ name, src }) => (
             <ImageOptionCard
@@ -391,7 +395,7 @@ export function CreateOutfitFlow() {
               // text-transform on buttons, and the card is one.
               label={name.toUpperCase()}
               src={src}
-              size="lg"
+              size="lg-fluid"
               pressed={cardOccasion === name}
               onPressedChange={(pressed) => selectCard(name, pressed)}
             />

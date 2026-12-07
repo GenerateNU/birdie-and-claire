@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 
-import { Box, Button, Divider, Form, Text, TextField } from "@/design-system";
+import { Box, Button, Divider, Form, Text, TextButton, TextField } from "@/design-system";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
 
@@ -61,13 +61,7 @@ export function LoginEmailScreen({
         <Divider className="flex-1" />
       </Box>
       <Box className="text-center">
-        <Button
-          label="Create an account"
-          variant="ghost"
-          className="normal-case"
-          onClick={onSignUp}
-          disabled={sending}
-        />
+        <TextButton label="Create an account" onClick={onSignUp} disabled={sending} />
       </Box>
     </AuthScreen>
   );

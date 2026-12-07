@@ -81,7 +81,8 @@ export function CollectionsPage() {
 
     // A new card fades in, a deleted one fades out, and the rest slide into place.
     return (
-      <ul className="flex flex-wrap gap-lg">
+      // As many card widths as fit, spread across the row as Figma does.
+      <ul className="grid grid-cols-[repeat(auto-fill,theme(width.collection))] justify-between gap-lg">
         <AnimatePresence initial={false}>
           {collections.map((collection) => (
             <motion.li

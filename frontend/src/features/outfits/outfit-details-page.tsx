@@ -145,7 +145,11 @@ export function OutfitDetailsPage({ outfitId }: OutfitDetailsPageProps) {
           <Text variant="display" className="break-words">
             {name}
           </Text>
-          {description && <Text variant="body-l">{description}</Text>}
+          {description && (
+            <Text variant="body-l" className="uppercase text-secondary">
+              {description}
+            </Text>
+          )}
           {tags.length > 0 && (
             // Not in Figma: testers took the chips for buttons, so a label names them as tags.
             <Box className="flex flex-wrap items-center gap-sm py-sm">

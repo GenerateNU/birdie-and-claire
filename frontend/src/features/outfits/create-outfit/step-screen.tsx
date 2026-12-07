@@ -17,7 +17,8 @@ type StepScreenProps = {
 export function StepScreen({ step, title, description, next, onBack, children }: StepScreenProps) {
   return (
     <Page className="flex flex-col items-center gap-xxxl">
-      <Box className="w-full max-w-content-lg">
+      {/* Its labels are too long to shrink, so on a phone the stepper scrolls sideways instead. */}
+      <Box className="w-full max-w-content-lg overflow-x-auto pb-xxs">
         <ProgressStepper
           steps={barSteps.map((barStep) => barStep.label)}
           currentStep={barSteps.findIndex((barStep) => barStep.step === step)}
