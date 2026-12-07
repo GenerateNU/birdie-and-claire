@@ -14,7 +14,9 @@ const AUTH_OTP_LENGTH = 8;
 // Supabase's default minimum time between codes sent to one address; an earlier resend is refused.
 const RESEND_COUNTDOWN_SECONDS = 60;
 
-const codeSchema = z.object({ code: z.string().length(AUTH_OTP_LENGTH, "Enter the full code.") });
+const codeSchema = z.object({
+  code: z.string().length(AUTH_OTP_LENGTH, `Enter the ${AUTH_OTP_LENGTH}-digit code.`),
+});
 
 // Supabase answers a wrong code and an expired one the same way.
 function isWrongCode(error: Error | null) {
@@ -67,7 +69,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
       form.reset();
       verifyMutation.reset();
       setResendSecondsLeft(RESEND_COUNTDOWN_SECONDS);
-      toast.show({ message: "New code sent" });
+      toast.show({ message: "New code sent", variant: "success" });
     },
   });
 
@@ -108,8 +110,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
             <TextField
               ref={codeInputRef}
               label="Verification code"
-              hideLabel
-              placeholder="Enter code"
+              placeholder={`${AUTH_OTP_LENGTH}-digit code`}
               inputMode="numeric"
               autoComplete="one-time-code"
               className="w-full"
@@ -121,7 +122,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
               onBlur={field.handleBlur}
               error={
                 wrongCode
-                  ? "Incorrect code entered. Please try again."
+                  ? "That code didn't work. Check it, or send a new one if it has expired."
                   : field.state.meta.errors.at(0)?.message
               }
               disabled={busy}
@@ -141,14 +142,16 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
             Resend code in {resendSecondsLeft}s
           </Text>
         ) : (
-          <TextButton
-            label={resendMutation.isPending ? "Sending…" : "Resend code"}
-            onClick={() => resendMutation.mutate()}
-            disabled={busy}
-          />
+          <span className="animate-fade-in">
+            <TextButton
+              label={resendMutation.isPending ? "Sending…" : "Resend code"}
+              onClick={() => resendMutation.mutate()}
+              disabled={busy}
+            />
+          </span>
         )}
         {resendMutation.isError && (
-          <Text variant="caption" className="text-error">
+          <Text variant="caption" role="alert" className="animate-fade-in text-error">
             {resendErrorMessage(resendMutation.error)}
           </Text>
         )}

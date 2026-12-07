@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 
+import { ScreenTransition } from "@/design-system";
 import { LoginEmailScreen } from "@/features/auth/login-email-screen";
 import { forgetReturnPath, rememberReturnPath } from "@/features/auth/return-path";
 import { SignupScreen } from "@/features/auth/signup-screen";
@@ -30,38 +31,43 @@ function Login() {
     }
   }, [redirect]);
 
-  if (flow.step === "verified") {
-    return <VerifiedScreen onContinue={flow.leaveVerified} />;
-  }
+  return <ScreenTransition screenKey={flow.step}>{renderStep()}</ScreenTransition>;
 
-  if (flow.step === "verify") {
-    return (
-      <VerifyScreen
-        email={flow.email}
-        onVerified={flow.finishVerification}
-        onChangeEmail={flow.changeEmail}
-      />
-    );
-  }
+  function renderStep() {
+    if (flow.step === "verified") {
+      return <VerifiedScreen onContinue={flow.leaveVerified} />;
+    }
 
-  if (flow.step === "signup") {
+    if (flow.step === "verify") {
+      return (
+        <VerifyScreen
+          email={flow.email}
+          onVerified={flow.finishVerification}
+          onChangeEmail={flow.changeEmail}
+        />
+      );
+    }
+
+    if (flow.step === "signup") {
+      return (
+        <SignupScreen
+          defaultName={flow.name}
+          defaultEmail={flow.email}
+          noAccountNotice={flow.noAccountNotice}
+          sending={flow.sendingCode}
+          onSubmit={flow.sendSignupCode}
+          onBack={() => flow.choosePath("login")}
+        />
+      );
+    }
+
     return (
-      <SignupScreen
-        defaultName={flow.name}
+      <LoginEmailScreen
         defaultEmail={flow.email}
         sending={flow.sendingCode}
-        onSubmit={flow.sendSignupCode}
-        onBack={() => flow.choosePath("login")}
+        onSubmit={flow.sendLoginCode}
+        onSignUp={() => flow.choosePath("signup")}
       />
     );
   }
-
-  return (
-    <LoginEmailScreen
-      defaultEmail={flow.email}
-      sending={flow.sendingCode}
-      onSubmit={flow.sendLoginCode}
-      onSignUp={() => flow.choosePath("signup")}
-    />
-  );
 }

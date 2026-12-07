@@ -28,6 +28,8 @@ export function useAuthFlow(initialPath: AuthPath) {
   });
 
   const [email, setEmail] = useState("");
+  // Set when a login email turned out to have no account, so sign-up can say why it appeared.
+  const [noAccountNotice, setNoAccountNotice] = useState(false);
   // Taken once on reaching the verified step, since takeReturnPath clears what it returns.
   const verifiedDestination = useRef<string | null>(null);
 
@@ -49,6 +51,7 @@ export function useAuthFlow(initialPath: AuthPath) {
       }
 
       choosePath("signup");
+      setNoAccountNotice(true);
     },
   });
 
@@ -95,7 +98,7 @@ export function useAuthFlow(initialPath: AuthPath) {
       }
 
       toast.show({
-        message: "Couldn't create your account, please enter your name again",
+        message: "Couldn't create your account. Enter your name again.",
         variant: "error",
       });
       // A router navigation, not a page load, so the toast stays on screen.
@@ -122,6 +125,7 @@ export function useAuthFlow(initialPath: AuthPath) {
   }
 
   function choosePath(nextPath: AuthPath) {
+    setNoAccountNotice(false);
     setPath(nextPath);
     setStep(nextPath === "login" ? "login-email" : "signup");
   }
@@ -156,6 +160,7 @@ export function useAuthFlow(initialPath: AuthPath) {
     step,
     name,
     email,
+    noAccountNotice,
     sendingCode: loginCodeMutation.isPending || signupCodeMutation.isPending,
     choosePath,
     sendLoginCode,

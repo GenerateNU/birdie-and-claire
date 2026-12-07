@@ -1,4 +1,4 @@
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm } from "@tanstack/react-form";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 
@@ -28,8 +28,6 @@ export function LoginEmailScreen({
     onSubmit: ({ value }) => onSubmit(loginSchema.parse(value).email),
   });
 
-  const emailEmpty = useStore(form.store, (state) => state.values.email.trim() === "");
-
   return (
     <AuthScreen
       title="Log in or Sign Up"
@@ -53,13 +51,7 @@ export function LoginEmailScreen({
             />
           )}
         </form.Field>
-        <Button
-          label="Log in"
-          type="submit"
-          loading={sending}
-          loadingLabel="Sending…"
-          disabled={emailEmpty}
-        />
+        <Button label="Log in" type="submit" loading={sending} loadingLabel="Sending a code…" />
       </Form>
       <Box className="flex items-center gap-sm">
         <Divider className="flex-1" />

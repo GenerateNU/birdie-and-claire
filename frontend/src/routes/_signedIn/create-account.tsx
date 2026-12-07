@@ -74,6 +74,7 @@ function CreateAccount() {
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
               error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
+              disabled={busy}
             />
           )}
         </form.Field>
@@ -88,11 +89,12 @@ function CreateAccount() {
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
+              disabled={busy}
             />
           )}
         </form.Field>
         {createMutation.isError && !headingHome && (
-          <Text variant="body" className="w-full text-error">
+          <Text variant="body" role="alert" className="w-full animate-fade-in text-error">
             Couldn't create your account. Try again.
           </Text>
         )}

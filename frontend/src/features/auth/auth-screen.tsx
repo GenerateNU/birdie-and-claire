@@ -11,9 +11,9 @@ type AuthScreenProps = {
 /** The logo above a card, the frame every login and sign-up screen shares. */
 export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
   return (
-    <Page className="flex flex-col items-center justify-center gap-xxl">
+    <Page className="flex flex-col items-center justify-center gap-xl sm:gap-xxl">
       <Logo className="w-logo-header object-cover object-bottom" />
-      <Box className="flex w-full max-w-auth-card flex-col gap-lg border bg-card p-xxl">
+      <Box className="flex w-full max-w-auth-card flex-col gap-lg border bg-card p-lg sm:p-xxl">
         {(title || subtitle) && (
           <Box className="flex flex-col gap-xs">
             {title && (

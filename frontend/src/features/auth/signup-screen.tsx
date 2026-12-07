@@ -1,9 +1,9 @@
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm } from "@tanstack/react-form";
 import { ArrowLeftIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react";
 
 import type { CreateUserInputBody } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
-import { Button, Form, TextButton, TextField } from "@/design-system";
+import { Button, Form, Text, TextButton, TextField } from "@/design-system";
 import { FIRST_NAME_ERROR } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
@@ -17,6 +17,8 @@ const signupSchema = zCreateUserInputBody
 type SignupScreenProps = {
   defaultName: Required<CreateUserInputBody>;
   defaultEmail: string;
+  /** Says that the email given at login has no account yet, which is why sign-up showed up. */
+  noAccountNotice: boolean;
   sending: boolean;
   onSubmit: (name: Required<CreateUserInputBody>, email: string) => void;
   onBack: () => void;
@@ -25,6 +27,7 @@ type SignupScreenProps = {
 export function SignupScreen({
   defaultName,
   defaultEmail,
+  noAccountNotice,
   sending,
   onSubmit,
   onBack,
@@ -40,13 +43,13 @@ export function SignupScreen({
     },
   });
 
-  const fieldEmpty = useStore(
-    form.store,
-    (state) => state.values.first_name.trim() === "" || state.values.email.trim() === "",
-  );
-
   return (
     <AuthScreen title="Create an Account">
+      {noAccountNotice && (
+        <Text variant="body-m" role="status" className="animate-fade-in text-center">
+          There's no account for that email yet. Add your name to create one.
+        </Text>
+      )}
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="first_name">
           {(field) => (
@@ -61,11 +64,16 @@ export function SignupScreen({
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
+              // The only way this field fails is blank, and the spec's message reads like a
+              // pattern, so it always shows FIRST_NAME_ERROR. On blur it waits until something was
+              // typed, so tabbing past an empty form doesn't flag it.
               error={
-                field.state.meta.errors.at(0)?.message ??
-                (field.state.meta.isBlurred && field.state.value.trim() === ""
+                field.state.meta.errors.length > 0 ||
+                (field.state.meta.isDirty &&
+                  field.state.meta.isBlurred &&
+                  field.state.value.trim() === "")
                   ? FIRST_NAME_ERROR
-                  : undefined)
+                  : undefined
               }
               disabled={sending}
             />
@@ -110,7 +118,6 @@ export function SignupScreen({
           className="w-full"
           loading={sending}
           loadingLabel="Signing up…"
-          disabled={fieldEmpty}
         />
         <TextButton label="Back" leadingIcon={ArrowLeftIcon} onClick={onBack} disabled={sending} />
       </Form>
