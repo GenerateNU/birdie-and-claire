@@ -248,6 +248,10 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 					SELECT lower(store_tag), true FROM unnest(p.tags) store_tag
 					UNION ALL
 					SELECT jsonb_array_elements_text(tag_list), name <> 'colors' FROM jsonb_each(p.attributes->'tags') labels(name, tag_list)
+					UNION ALL
+					-- a labeled type is a tag too, so "no heels" removes products with shoe_type heels
+					SELECT p.attributes->>type_key, true FROM unnest(ARRAY['shoe_type', 'bottom_type', 'neckline_type']) type_key
+					WHERE p.attributes->>type_key IS NOT NULL
 				) every_tag(tag, excludable)
 			) all_tags
 			WHERE p.embedding IS NOT NULL
