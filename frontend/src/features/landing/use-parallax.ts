@@ -20,8 +20,9 @@ export function useParallax<T extends HTMLElement>({
   useEffect(() => {
     const element = ref.current;
 
-    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!element) return;
 
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     // The drift last applied. The hook is the only thing that sets this element's transform.
     let currentShift = 0;
@@ -43,16 +44,35 @@ export function useParallax<T extends HTMLElement>({
       frame = requestAnimationFrame(update);
     }
 
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    function start() {
+      update();
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+    }
 
-    return () => {
+    // Also how a rerun starts again from no drift, without inheriting this run's transform.
+    function stop() {
+      if (!element) return;
       cancelAnimationFrame(frame);
+      frame = 0;
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      // A rerun starts again from no drift, so it must not inherit this run's transform.
+      currentShift = 0;
       element.style.transform = "";
+    }
+
+    // The setting can change while the page is open, so follow it rather than reading it once.
+    function followPreference() {
+      if (reduceMotion.matches) stop();
+      else start();
+    }
+
+    if (!reduceMotion.matches) start();
+    reduceMotion.addEventListener("change", followPreference);
+
+    return () => {
+      reduceMotion.removeEventListener("change", followPreference);
+      stop();
     };
   }, [strength, maxShift, scale]);
 
