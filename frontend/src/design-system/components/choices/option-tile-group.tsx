@@ -19,6 +19,8 @@ type OptionTileOption<T extends string> = {
 
 type OptionTileGroupProps<T extends string> = {
   label?: string;
+  /** Names the group for screen readers when no visible `label` does. */
+  accessibleLabel?: string;
   options: OptionTileOption<T>[];
   value: T | null;
   onValueChange: (value: T) => void;
@@ -27,6 +29,7 @@ type OptionTileGroupProps<T extends string> = {
 /** A single choice drawn as a wrapping row of tiles, each with an optional icon and subtitle. */
 export function OptionTileGroup<T extends string>({
   label,
+  accessibleLabel,
   options,
   value,
   onValueChange,
@@ -44,6 +47,7 @@ export function OptionTileGroup<T extends string>({
         }
       }}
       aria-labelledby={label ? labelId : undefined}
+      aria-label={label ? undefined : accessibleLabel}
       className="flex flex-col gap-xs"
     >
       {label && (

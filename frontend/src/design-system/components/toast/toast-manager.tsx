@@ -24,7 +24,10 @@ export function useToast() {
   function show({ message, variant = "neutral", action }: ToastConfig) {
     toastManager.add({
       title: message,
-      timeout: action ? ACTION_DURATION_MS : DEFAULT_DURATION_MS,
+      // An error has no close button, so it stays as long as one with an action, and is read out
+      // at once rather than after whatever a screen reader is saying.
+      timeout: action || variant === "error" ? ACTION_DURATION_MS : DEFAULT_DURATION_MS,
+      priority: variant === "error" ? "high" : "low",
       data: { variant, action },
     });
   }

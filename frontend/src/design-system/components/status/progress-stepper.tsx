@@ -60,6 +60,7 @@ function Step({ label, state, showLine, shrinks }: StepProps) {
           className={`whitespace-pre text-center text-overline uppercase motion-safe:transition-colors ${state === "upcoming" ? "text-secondary" : "text-primary"}`}
         >
           {label}
+          {state === "done" && <span className="sr-only">, done</span>}
         </span>
       </Box>
     </li>

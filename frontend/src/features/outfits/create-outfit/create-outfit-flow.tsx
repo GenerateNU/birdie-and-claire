@@ -218,12 +218,17 @@ export function CreateOutfitFlow() {
             onValueChange={changeSetting}
           />
           <OptionTileGroup
+            accessibleLabel="Weather"
             options={weatherTilesForSetting(setting)}
             value={weatherTile}
             onValueChange={setWeatherTile}
           />
           {setting === RecommendationSetting.OUTDOORS && (
-            <Box className="flex animate-fade-in flex-wrap justify-center gap-xs">
+            <Box
+              role="group"
+              aria-label="Conditions"
+              className="flex animate-fade-in flex-wrap justify-center gap-xs"
+            >
               {weatherConditions.map(({ label, value }) => (
                 <Chip
                   key={value}
@@ -254,7 +259,7 @@ export function CreateOutfitFlow() {
         next={{ onClick: () => advanceTo("specifics"), disabled: vibe === null }}
         onBack={() => goBackTo("weather")}
       >
-        <Box className="flex flex-wrap justify-center gap-lg">
+        <Box role="group" aria-label="Vibe" className="flex flex-wrap justify-center gap-lg">
           {vibeCards.map((card) => (
             <ImageOptionCard
               key={card.vibe}
@@ -282,6 +287,7 @@ export function CreateOutfitFlow() {
       >
         <Box className="mx-auto max-w-content-sm">
           <ChoiceGroup
+            accessibleLabel="Include Birdie & Claire items?"
             options={specificsOptions}
             value={specificsAnswer}
             onValueChange={setSpecificsAnswer}
@@ -373,7 +379,11 @@ export function CreateOutfitFlow() {
         <Text variant="display" className="text-center max-md:text-heading-l">
           What’s the occasion?
         </Text>
-        <Box className="flex flex-wrap items-start justify-center gap-lg">
+        <Box
+          role="group"
+          aria-label="Occasion"
+          className="flex flex-wrap items-start justify-center gap-lg"
+        >
           {occasions.map(({ name, src }) => (
             <ImageOptionCard
               key={name}
