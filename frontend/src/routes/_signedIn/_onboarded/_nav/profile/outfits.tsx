@@ -2,16 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
+import { uuidsSearchParam } from "@/lib/search-params";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/outfits")({
-  // Coerced, because the router reads ?collection=123 as a number. Whatever the value, it goes to the
-  // API, which rejects anything that isn't a collection ID, and the page shows "Collection not found".
-  validateSearch: z.object({ collection: z.coerce.string().optional() }),
+  validateSearch: z.object({
+    // A value that isn't a UUID is dropped, so on its own it shows every outfit. A UUID that isn't
+    // one of the user's collections reaches the API, which matches nothing to it.
+    collection: uuidsSearchParam,
+  }),
   component: OutfitsPage,
 });
 
 function OutfitsPage() {
-  const { collection: collectionId } = Route.useSearch();
+  const { collection: collectionIds } = Route.useSearch();
 
-  return <AllOutfitsPage collectionId={collectionId} />;
+  return <AllOutfitsPage collectionIds={collectionIds} />;
 }

@@ -6,6 +6,10 @@ import {
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel, ProductResponse } from "@/api/generated/types.gen";
 
+// 12 fills whole rows at 2, 3, 4 and 6 columns. Each outfit costs one garment cut-out per product,
+// so pages stay small. The saved outfits and each collection's outfits render the same cards.
+export const OUTFIT_LIST_PAGE_SIZE = 12;
+
 // The saved outfits and each collection's outfits are separate lists of the same cards, so a change
 // to an outfit has to reach all of them. Each list's query key carries its operation id, which is what
 // these ids are. The collection's own id is not needed to read it, so the path id is left empty.

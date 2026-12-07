@@ -1,24 +1,26 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { Fragment } from "react";
 
+import { CheckboxIndicator } from "@/design-system/components/buttons/checkbox";
 import { buttonClasses, buttonIconSize } from "@/design-system/components/buttons/variant";
+import { textLinkClasses } from "@/design-system/components/links/text-link-classes";
+import { menuSurfaceClasses } from "@/design-system/components/menu/menu-panel";
 import { LoadMoreSentinel } from "@/design-system/components/status/load-more-sentinel";
-import { Divider } from "@/design-system/primitives/divider";
+import { Box } from "@/design-system/primitives/box";
 
-type FilterMenuOption = {
-  value: string;
+type FilterMenuOption<Value extends string> = {
+  value: Value;
   label: string;
 };
 
-type FilterMenuProps = {
+type FilterMenuProps<Value extends string> = {
   label: string;
-  options: FilterMenuOption[];
-  /** The selected option's value, or null when the filter is off. Not undefined: Base UI reads an
-   * undefined value as uncontrolled, and the menu would keep showing the last pick as selected. */
-  value: string | null;
-  /** Gets null when the selected option is picked again, which is how Figma turns the filter off. */
-  onValueChange: (value: string | null) => void;
+  options: FilterMenuOption<Value>[];
+  /** The checked options' values. Empty when the filter is off. */
+  selected: Value[];
+  onSelectedChange: (selected: Value[]) => void;
+  /** Checks every option, including any not loaded yet, so a paged list can load the rest first. */
+  onSelectAll: () => void;
   disabled?: boolean;
   /** Called when the last option scrolls into view. Leave it out once every option is loaded. */
   onLoadMore?: () => void;
@@ -29,49 +31,82 @@ type FilterMenuProps = {
 // Figma: the dropdown opens 4px below the button.
 const MENU_OFFSET_PX = 4;
 
-/** A primary button that opens a dark list of options below it, right-aligned. One can be picked at a time. */
-export function FilterMenu({
+const rowClasses =
+  "flex w-full cursor-pointer items-center px-sm py-xs focus:outline-none data-[highlighted]:bg-hover";
+
+/**
+ * A primary button that opens a list of options with checkboxes below it, right-aligned. Any number
+ * can be checked, and the list stays open while checking. The button shows how many are checked.
+ */
+export function FilterMenu<Value extends string>({
   label,
   options,
-  value,
-  onValueChange,
+  selected,
+  onSelectedChange,
+  onSelectAll,
   disabled = false,
   onLoadMore,
   onRetryLoadMore,
-}: FilterMenuProps) {
+}: FilterMenuProps<Value>) {
+  function toggleOption(optionValue: Value, checked: boolean) {
+    onSelectedChange(
+      checked
+        ? [...selected, optionValue]
+        : selected.filter((selectedValue) => selectedValue !== optionValue),
+    );
+  }
+
   return (
     <BaseMenu.Root modal={false}>
       <BaseMenu.Trigger disabled={disabled} className={buttonClasses("primary", "md")}>
-        {label}
+        {/* A hidden two-digit count shares the cell, so checking options doesn't resize the button. */}
+        <Box className="grid">
+          <Box aria-hidden="true" className="invisible col-start-1 row-start-1">
+            {`${label} (00)`}
+          </Box>
+          <Box className="col-start-1 row-start-1">
+            {selected.length > 0 ? `${label} (${selected.length})` : label}
+          </Box>
+        </Box>
         <CaretDownIcon size={buttonIconSize.md} aria-hidden="true" />
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={MENU_OFFSET_PX} className="z-50">
-          {/* Figma's Filter Dropdown is 238px wide with 10px padding and gaps; no tokens match. Base
-              UI sets --available-height to the room below the button, so a long list scrolls. */}
-          <BaseMenu.Popup className="scrollbar-thin flex max-h-[var(--available-height)] w-[238px] flex-col gap-[10px] overflow-y-auto bg-primary p-[10px] focus:outline-none">
-            <BaseMenu.RadioGroup value={value} className="contents">
-              {options.map((option, index) => (
-                <Fragment key={option.value}>
-                  {index > 0 && <Divider />}
-                  <BaseMenu.RadioItem
-                    value={option.value}
-                    // Not onValueChange: a radio group doesn't report a click on the selected item.
-                    onClick={() => onValueChange(option.value === value ? null : option.value)}
-                    closeOnClick
-                    className="cursor-pointer break-words text-body-s text-inverse data-[checked]:font-bold data-[highlighted]:underline focus:outline-none"
-                  >
-                    {option.label}
-                  </BaseMenu.RadioItem>
-                </Fragment>
-              ))}
-            </BaseMenu.RadioGroup>
+          {/* Base UI sets --available-height to the room below the button, so a long list scrolls. */}
+          <BaseMenu.Popup
+            className={`scrollbar-thin flex max-h-[var(--available-height)] w-filter-menu flex-col overflow-y-auto ${menuSurfaceClasses}`}
+          >
+            {/* Base UI focuses the highlighted item, so focus:outline-none drops textLinkClasses'
+                focus ring and the underline marks it instead, as the highlight does on other rows. */}
+            <BaseMenu.Item
+              onClick={() => (selected.length > 0 ? onSelectedChange([]) : onSelectAll())}
+              closeOnClick={false}
+              className={`${textLinkClasses} cursor-pointer self-end px-sm py-xs focus:outline-none data-[highlighted]:underline`}
+            >
+              {selected.length > 0 ? "Clear all" : "Select all"}
+            </BaseMenu.Item>
+            {options.map((option) => {
+              const checked = selected.includes(option.value);
+
+              return (
+                <BaseMenu.CheckboxItem
+                  key={option.value}
+                  checked={checked}
+                  onCheckedChange={(nextChecked) => toggleOption(option.value, nextChecked)}
+                  closeOnClick={false}
+                  className={`${rowClasses} group justify-between gap-md text-body-l text-primary`}
+                >
+                  <Box className="min-w-0 break-words">{option.label}</Box>
+                  <CheckboxIndicator checked={checked} />
+                </BaseMenu.CheckboxItem>
+              );
+            })}
             {onLoadMore && <LoadMoreSentinel as="div" onVisible={onLoadMore} />}
             {onRetryLoadMore && (
               <BaseMenu.Item
                 onClick={onRetryLoadMore}
                 closeOnClick={false}
-                className="cursor-pointer text-body-s text-inverse data-[highlighted]:underline focus:outline-none"
+                className={`${rowClasses} text-body-s text-primary underline`}
               >
                 Couldn't load more. Try again
               </BaseMenu.Item>

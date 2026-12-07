@@ -1,23 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { zProductCategory } from "@/api/generated/zod.gen";
 import { OwnedPiecesPage } from "@/features/pieces/owned-pieces-page";
+import { repeatedSearchParam } from "@/lib/search-params";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/pieces")({
   validateSearch: z.object({
-    // Caught, so a category no tab has shows every piece. That includes ?category=123, which the
-    // router reads as a number.
-    category: z
-      .enum(catalogTabs.map((tab) => tab.value))
-      .optional()
-      .catch(undefined),
+    // A category the API doesn't have is dropped, so on its own it shows every piece.
+    category: repeatedSearchParam(zProductCategory),
   }),
   component: PiecesPage,
 });
 
 function PiecesPage() {
-  const { category } = Route.useSearch();
+  const { category: categories } = Route.useSearch();
 
-  return <OwnedPiecesPage category={category} />;
+  return <OwnedPiecesPage categories={categories} />;
 }

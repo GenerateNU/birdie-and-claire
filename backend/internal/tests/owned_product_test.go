@@ -180,7 +180,7 @@ func TestPiecesListMostRecentlyAddedFirstAcrossPages(t *testing.T) {
 		}
 	}
 
-	page, err := service.ListOwnedProducts(ctx, models.OwnedProductFilter{}, cursorParams(t, 2, ""))
+	page, err := service.ListOwnedProducts(ctx, nil, cursorParams(t, 2, ""))
 	if err != nil {
 		t.Fatalf("list first page: %v", err)
 	}
@@ -188,7 +188,7 @@ func TestPiecesListMostRecentlyAddedFirstAcrossPages(t *testing.T) {
 		t.Fatalf("first page = %v, has_more %v, cursor %v; want [third second] and more", got, page.HasMore, page.NextCursor)
 	}
 
-	page, err = service.ListOwnedProducts(ctx, models.OwnedProductFilter{}, cursorParams(t, 2, *page.NextCursor))
+	page, err = service.ListOwnedProducts(ctx, nil, cursorParams(t, 2, *page.NextCursor))
 	if err != nil {
 		t.Fatalf("list second page: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestPiecesListMostRecentlyAddedFirstAcrossPages(t *testing.T) {
 }
 
 // Each Add is its own statement, so every list comes in the add order reversed.
-func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
+func TestPiecesListKeepsDemoAndInactiveProducts(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)
 	ctx := auth.WithUserID(context.Background(), userID)
@@ -227,55 +227,22 @@ func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
 		}
 	}
 
-	tops := []models.ProductSlot{models.SlotTop}
 	cases := []struct {
-		name   string
-		filter models.OwnedProductFilter
-		want   []uuid.UUID
+		name       string
+		categories []models.ProductCategory
+		want       []uuid.UUID
 	}{
-		{name: "no filter", filter: models.OwnedProductFilter{}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop, sweater, bottom, shoe}},
-		{name: "excluded type", filter: models.OwnedProductFilter{Slots: tops, ProductTypeFilter: models.ProductTypeFilter{ExcludeProductType: sweaters}}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop}},
-		{name: "one type", filter: models.OwnedProductFilter{Slots: tops, ProductTypeFilter: models.ProductTypeFilter{ProductType: sweaters}}, want: []uuid.UUID{sweater}},
-		{name: "several slots", filter: models.OwnedProductFilter{Slots: []models.ProductSlot{models.SlotBottom, models.SlotShoe}}, want: []uuid.UUID{bottom, shoe}},
+		{name: "no filter", categories: nil, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop, sweater, bottom, shoe}},
+		{name: "tops", categories: []models.ProductCategory{models.CategoryTops}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop}},
 	}
 	for _, tc := range cases {
-		page, err := service.ListOwnedProducts(ctx, tc.filter, cursorParams(t, 10, ""))
+		page, err := service.ListOwnedProducts(ctx, tc.categories, cursorParams(t, 10, ""))
 		if err != nil {
 			t.Fatalf("list %s: %v", tc.name, err)
 		}
 		if got := ownedIDs(page.Items); !slices.Equal(got, tc.want) {
 			t.Errorf("%s = %v, want %v (unowned %v left out)", tc.name, got, tc.want, unownedTop)
 		}
-	}
-}
-
-// The slot enum comes from ProductSlot's Schema rather than a tag, so only the real Huma pipeline checks it.
-func TestListPiecesValidatesSlots(t *testing.T) {
-	_, api := humatest.New(t, server.APIConfig(&config.Configuration{}))
-	huma.Register(api, huma.Operation{
-		OperationID: "list-pieces-probe",
-		Method:      http.MethodGet,
-		Path:        "/probe",
-	}, func(_ context.Context, _ *controllers.ListOwnedProductsInput) (*struct{}, error) {
-		return nil, nil
-	})
-
-	tests := []struct {
-		name       string
-		query      string
-		wantStatus int
-	}{
-		{name: "every slot", query: "?slot=top&slot=one_piece&slot=bottom&slot=shoe&slot=accessory&product_type=Sweaters", wantStatus: http.StatusNoContent},
-		{name: "no slot", query: "", wantStatus: http.StatusNoContent},
-		{name: "unknown slot", query: "?slot=hat", wantStatus: http.StatusUnprocessableEntity},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			response := api.Get("/probe" + test.query)
-			if response.Code != test.wantStatus {
-				t.Fatalf("status = %d, want %d: %s", response.Code, test.wantStatus, response.Body)
-			}
-		})
 	}
 }
 
@@ -289,7 +256,7 @@ func TestPiecesAddIsIdempotentAndScopedToTheUser(t *testing.T) {
 	if err := repo.AddOwnedProducts(ctx, owner, []uuid.UUID{owned}); err != nil {
 		t.Fatalf("add: %v", err)
 	}
-	before, err := repo.ListOwnedProducts(ctx, owner, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	before, err := repo.ListOwnedProducts(ctx, owner, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -298,7 +265,7 @@ func TestPiecesAddIsIdempotentAndScopedToTheUser(t *testing.T) {
 	if err := repo.AddOwnedProducts(ctx, owner, []uuid.UUID{owned, alsoOwned}); err != nil {
 		t.Fatalf("add again: %v", err)
 	}
-	after, err := repo.ListOwnedProducts(ctx, owner, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	after, err := repo.ListOwnedProducts(ctx, owner, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -309,7 +276,7 @@ func TestPiecesAddIsIdempotentAndScopedToTheUser(t *testing.T) {
 		t.Errorf("re-adding moved added_at from %v to %v", before.Items[0].AddedAt, after.Items[1].AddedAt)
 	}
 
-	otherPieces, err := repo.ListOwnedProducts(ctx, other, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	otherPieces, err := repo.ListOwnedProducts(ctx, other, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list other user: %v", err)
 	}
@@ -345,7 +312,7 @@ func TestPiecesAddForeignKeyViolations(t *testing.T) {
 	}
 
 	// One statement, so the known product in the failed request was not added either.
-	pieces, err := repo.ListOwnedProducts(ctx, userID, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	pieces, err := repo.ListOwnedProducts(ctx, userID, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -374,7 +341,7 @@ func TestPiecesRemove(t *testing.T) {
 		t.Errorf("removing again: status = %d, want %d", got, http.StatusNotFound)
 	}
 
-	otherPieces, err := repo.ListOwnedProducts(ctx, other, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	otherPieces, err := repo.ListOwnedProducts(ctx, other, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list other user: %v", err)
 	}
@@ -397,7 +364,7 @@ func TestPiecesCascadeWithUserAndProduct(t *testing.T) {
 	if _, err := db.ExecContext(ctx, `DELETE FROM products WHERE id = $1`, deletedProduct); err != nil {
 		t.Fatalf("delete product: %v", err)
 	}
-	pieces, err := repo.ListOwnedProducts(ctx, userID, models.OwnedProductFilter{}, cursorParams(t, 10, ""))
+	pieces, err := repo.ListOwnedProducts(ctx, userID, nil, cursorParams(t, 10, ""))
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}

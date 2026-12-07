@@ -8,6 +8,7 @@ import {
   listCollectionOutfitsInfiniteQueryKey,
   listCollectionsInfiniteOptions,
   listCollectionsQueryKey,
+  listOutfitsInfiniteQueryKey,
   removeCollectionOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import {
@@ -85,6 +86,9 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
           queryKey: listCollectionOutfitsInfiniteQueryKey({ path: { id: collectionId } }),
         });
       }
+
+      // The saved outfits can be filtered to the changed collections.
+      void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
 
       // Returned, so the save stays pending until the picker's boxes show what really saved.
       return queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() });

@@ -18,7 +18,7 @@ type SavedOutfitsLayoutProps = {
 /** The Saved Outfits heading and tab strip. Each tab is its own route, so a tab change navigates. */
 export function SavedOutfitsLayout({ active, actions, children }: SavedOutfitsLayoutProps) {
   const navigate = useNavigate();
-  const saved = useSavedOutfits();
+  const saved = useSavedOutfits([]);
 
   // The same first page the Collections tab lists, so the count matches the cards it shows.
   const collectionCountQuery = useQuery({
