@@ -34,6 +34,8 @@ import {
   HomeProductCardSize,
   ItemCardSize,
   ItemGridHeight,
+  ItemPickerReservedHeight,
+  LandingFeaturesSize,
   LoadingRackSize,
   LoadingShirtBox,
   LogoSize,
@@ -61,6 +63,9 @@ import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
+
+// The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
+const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
 
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
@@ -135,6 +140,7 @@ export default {
       margin: {
         "onboarding-photo": OnboardingWidth.photo,
         "card-hover": CardHoverOutlineWidth,
+        "landing-cta": LandingFeaturesSize.ctaGap,
         "loading-rail": LoadingRackSize.railOffset,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).flatMap(([key, box]) => [
@@ -145,11 +151,13 @@ export default {
       },
       gap: {
         "outfit-row": OutfitGridRowGap,
+        "landing-features": LandingFeaturesSize.sectionGap,
         "loading-lines": LoadingRackSize.linesGap,
         "help-tour": HelpTourSize.gap,
         "help-tour-tight": HelpTourSize.tightGap,
       },
       maxWidth: {
+        "landing-features": LandingFeaturesSize.width,
         "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
@@ -165,6 +173,10 @@ export default {
         "item-sm": ItemCardSize.sm.photoHeight,
         "item-xs": ItemCardSize.xs.photoHeight,
         "item-grid": ItemGridHeight,
+        // The rest of the screen, at least a card photo tall and at most two rows. On a screen too
+        // short for the photo, the modal scrolls.
+        "item-grid-fit": `clamp(${ItemCardSize.md.photoHeight}, 100vh - ${ItemPickerReservedHeight.DEFAULT}, ${ItemGridHeight})`,
+        "item-grid-fit-phone": `clamp(${ItemCardSize.sm.photoHeight}, 100svh - ${ItemPickerReservedHeight.phone}, ${ItemGridHeight})`,
         "add-tile-lg": AddTileSize.lg.height,
         "add-tile-sm": AddTileSize.sm.height,
         collection: CollectionCardSize.collageHeight,
@@ -196,6 +208,8 @@ export default {
         "choice-row": ChoiceRowHeight,
         outfit: OutfitCardSize.imageHeight,
         "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
+        // The landing hero fills the viewport below the sticky header, like the Figma frame.
+        "landing-hero": `calc(100svh - ${landingHeaderHeight})`,
       },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
@@ -206,12 +220,11 @@ export default {
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
+        "landing-cta": LandingFeaturesSize.ctaBottom,
+        "landing-features": LandingFeaturesSize.top,
       },
-      // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border. An
-      // anchor jump stops this far down, so the header doesn't cover the section.
-      scrollMargin: {
-        "landing-header": `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`,
-      },
+      // An anchor jump stops this far down, so the sticky header doesn't cover the section.
+      scrollMargin: { "landing-header": landingHeaderHeight },
       inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {
@@ -229,7 +242,7 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, theme }) => {
       // An array, because an object can hold only one "@font-face" key.
       addBase([
         {
@@ -259,10 +272,24 @@ export default {
           },
         },
         {
+          "@keyframes reveal-on-scroll": {
+            from: { opacity: "0", transform: `translateY(${Spacing.xl})` },
+            to: { opacity: "1", transform: "none" },
+          },
+        },
+        {
           body: {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
             color: TextColor.primary,
+          },
+        },
+        // Onboarding's crossfade between steps, timed like the Figma prototype's. It's the app's
+        // only view transition.
+        {
+          "::view-transition-old(root), ::view-transition-new(root)": {
+            animationDuration: theme("transitionDuration.300"),
+            animationTimingFunction: theme("transitionTimingFunction.out"),
           },
         },
       ]);
@@ -290,6 +317,17 @@ export default {
           textAlign: "left",
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
+        // Fades and lifts an element in as it scrolls into view, driven by the scroll itself. Where
+        // scroll-driven animations aren't supported, or motion is reduced, it simply shows.
+        "@supports (animation-timeline: view())": {
+          "@media (prefers-reduced-motion: no-preference)": {
+            ".reveal-on-scroll": {
+              animation: "reveal-on-scroll linear both",
+              animationTimeline: "view()",
+              animationRange: "entry 10% cover 35%",
+            },
+          },
+        },
         "@supports not selector(::-webkit-scrollbar)": {
           ".scrollbar-thin": {
             scrollbarWidth: "thin",

@@ -24,13 +24,15 @@ type StepProps = {
   state: StepState;
   /** The line to the next step. The last step has none. */
   showLine: boolean;
+  /** Lets the step narrow, shortening its line, when the stepper is wider than its space. */
+  shrinks: boolean;
 };
 
-function Step({ label, state, showLine }: StepProps) {
+function Step({ label, state, showLine, shrinks }: StepProps) {
   return (
     <li
       aria-current={state === "current" ? "step" : undefined}
-      className={`flex shrink-0 flex-col gap-xs ${showLine ? "w-step" : ""}`}
+      className={`flex flex-col gap-xs ${shrinks ? "" : "shrink-0"} ${showLine ? "w-step" : ""}`}
     >
       <Box className="flex items-center gap-xs">
         <Box
@@ -65,19 +67,30 @@ type ProgressStepperProps = {
   steps: string[];
   /** The position of the step in progress. Steps before it are done. */
   currentStep: number;
+  /**
+   * Shortens the lines so the stepper fits a phone, and insets it there so the first and last
+   * labels, which reach past their markers, stay on screen. Only onboarding sets it: create-outfit's
+   * long labels collide at phone width.
+   */
+  shrinkToFit?: boolean;
 };
 
-export function ProgressStepper({ steps, currentStep }: ProgressStepperProps) {
+export function ProgressStepper({ steps, currentStep, shrinkToFit = false }: ProgressStepperProps) {
   return (
-    <ol className="flex">
-      {steps.map((label, index) => (
-        <Step
-          key={label}
-          label={label}
-          state={stepState(index, currentStep)}
-          showLine={index < steps.length - 1}
-        />
-      ))}
+    <ol className={`flex ${shrinkToFit ? "max-sm:px-lg" : ""}`}>
+      {steps.map((label, index) => {
+        const showLine = index < steps.length - 1;
+
+        return (
+          <Step
+            key={label}
+            label={label}
+            state={stepState(index, currentStep)}
+            showLine={showLine}
+            shrinks={shrinkToFit && showLine}
+          />
+        );
+      })}
     </ol>
   );
 }
