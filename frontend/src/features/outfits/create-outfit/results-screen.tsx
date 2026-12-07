@@ -234,7 +234,9 @@ export function ResultsScreen({
                         mode="browse"
                         size="lg"
                         showFooter={false}
-                        title={defaultOutfitName(occasion, index + 1)}
+                        title={`${defaultOutfitName(occasion, index + 1)}: ${outfitPieces(outfit)
+                          .map((piece) => piece.title)
+                          .join(", ")}`}
                         src={null}
                         image={<OutfitCollage products={outfitPieces(outfit)} />}
                         onOpen={() => setSelectedIndex(index)}

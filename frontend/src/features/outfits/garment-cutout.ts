@@ -41,7 +41,23 @@ const MIN_GARMENT_PIXELS = 3;
  * Cuts a garment out of its photo and measures where it sits. Rejects when the photo can't be
  * loaded or read, for example when its host doesn't allow cross-origin reads.
  */
-export async function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
+// Each cut-out holds the main thread while it reads and rewrites the photo's pixels. They run one at
+// a time, each in a task of its own, so a page of outfit cards doesn't freeze scrolling or animations.
+let cutoutQueue: Promise<unknown> = Promise.resolve();
+
+function nextTask() {
+  return new Promise<void>((resolve) => setTimeout(resolve));
+}
+
+export function cutOutGarment(photoUrl: string): Promise<GarmentCutout> {
+  const cutout = cutoutQueue.then(nextTask).then(() => cutOutGarmentNow(photoUrl));
+
+  cutoutQueue = cutout.catch(() => undefined);
+
+  return cutout;
+}
+
+async function cutOutGarmentNow(photoUrl: string): Promise<GarmentCutout> {
   const photo = await loadPhoto(photoUrl);
   const scale = Math.min(1, MAX_SIDE / Math.max(photo.naturalWidth, photo.naturalHeight));
   const canvas = document.createElement("canvas");
