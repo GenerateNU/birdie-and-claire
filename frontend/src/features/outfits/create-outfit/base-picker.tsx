@@ -42,14 +42,8 @@ function SavedOutfitBases() {
     );
   }
 
-  // Unfiltered, the list never answers "collection-not-found", so this only ever retries an error.
-  if (saved.status !== "loaded") {
-    return (
-      <ErrorState
-        message="Couldn't load your outfits."
-        onRetry={saved.status === "error" ? saved.retry : undefined}
-      />
-    );
+  if (saved.status === "error") {
+    return <ErrorState message={saved.message} onRetry={saved.retry} />;
   }
 
   if (isEmptyList(saved.outfits.length, saved.hasMore)) {

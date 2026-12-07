@@ -47,8 +47,8 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
           <FilterMenu
             label="Filter"
             options={catalogTabs}
-            checked={categories}
-            onCheckedChange={(nextCategories) =>
+            selected={categories}
+            onSelectedChange={(nextCategories) =>
               void navigate({ to: "/profile/pieces", search: { category: nextCategories } })
             }
           />

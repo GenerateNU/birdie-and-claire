@@ -36,9 +36,10 @@ export function CollectionFilter({ collectionIds, onCollectionIdsChange }: Colle
         value: collection.id,
         label: `${collection.name} (${collection.outfit_count})`,
       }))}
-      checked={collectionIds}
-      onCheckedChange={onCollectionIdsChange}
-      disabled={collections.length === 0}
+      selected={collectionIds}
+      onSelectedChange={onCollectionIdsChange}
+      // Enabled while anything is checked, so a filter left on deleted collections can be cleared.
+      disabled={collections.length === 0 && collectionIds.length === 0}
       onLoadMore={hasNextPage ? loadMore : undefined}
       onRetryLoadMore={isFetchNextPageError ? () => void fetchNextPage() : undefined}
     />

@@ -20,8 +20,6 @@ type CollectionRepository interface {
 	Create(ctx context.Context, params models.CreateCollectionParams, userID uuid.UUID) (models.CollectionSummaryResponse, error)
 	ListByUser(ctx context.Context, userID uuid.UUID, outfitID *uuid.UUID, params pagination.CursorParams) ([]models.CollectionSummaryResponse, error)
 	GetByID(ctx context.Context, id uuid.UUID, userID uuid.UUID) (models.Collection, error)
-	// CheckOwned returns ErrNotFound unless userID owns every collection in ids. A repeated ID counts once.
-	CheckOwned(ctx context.Context, ids []uuid.UUID, userID uuid.UUID) error
 	ListOutfitLinks(ctx context.Context, id uuid.UUID, params pagination.CursorParams) ([]models.CollectionOutfit, error)
 	AddOutfit(ctx context.Context, id uuid.UUID, outfitID uuid.UUID, userID uuid.UUID) error
 	RemoveOutfit(ctx context.Context, id uuid.UUID, outfitID uuid.UUID, userID uuid.UUID) error
@@ -137,22 +135,6 @@ func (r *collectionRepository) GetByID(ctx context.Context, id uuid.UUID, userID
 		return models.Collection{}, fmt.Errorf("get collection %s: %w", id, err)
 	}
 	return collection, nil
-}
-
-func (r *collectionRepository) CheckOwned(ctx context.Context, ids []uuid.UUID, userID uuid.UUID) error {
-	var ownsAll bool
-	err := r.db.QueryRowContext(ctx, `
-		SELECT count(*) = (SELECT count(DISTINCT requested_id) FROM unnest($1::uuid[]) AS requested_id)
-		FROM collections
-		WHERE id = ANY($1::uuid[]) AND user_id = $2
-	`, ids, userID).Scan(&ownsAll)
-	if err != nil {
-		return fmt.Errorf("check collections owned by user %s: %w", userID, err)
-	}
-	if !ownsAll {
-		return errs.ErrNotFound
-	}
-	return nil
 }
 
 // ListOutfitLinks returns up to params.Limit+1 of the collection's outfit links, newest added first, so the caller

@@ -1739,12 +1739,12 @@ paths:
           schema:
             description: Opaque cursor from a previous page's next_cursor
             type: string
-        - description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. Every collection must be the user's, or the request returns 404. Every outfit when left out.
+        - description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. A collection that doesn't exist or isn't the user's matches nothing. Every outfit when left out.
           explode: true
           in: query
           name: collection_id
           schema:
-            description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. Every collection must be the user's, or the request returns 404. Every outfit when left out.
+            description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. A collection that doesn't exist or isn't the user's matches nothing. Every outfit when left out.
             items:
               type: string
             maxItems: 100

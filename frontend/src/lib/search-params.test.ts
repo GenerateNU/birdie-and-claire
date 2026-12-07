@@ -59,6 +59,16 @@ describe("repeatedSearchParam", () => {
     expect(categories.parse("hats")).toEqual([]);
   });
 
+  test("drops a number the router parsed when the item schema doesn't coerce", () => {
+    const ids = repeatedSearchParam(z.uuid());
+    const id = crypto.randomUUID();
+
+    expect(ids.parse(defaultParseSearch(`?collection=${id}&collection=123`).collection)).toEqual([
+      id,
+    ]);
+    expect(ids.parse("not-a-uuid")).toEqual([]);
+  });
+
   test("reads the URLs the router makes", () => {
     expect(collections.parse(defaultParseSearch("?collection=a&collection=b").collection)).toEqual([
       "a",

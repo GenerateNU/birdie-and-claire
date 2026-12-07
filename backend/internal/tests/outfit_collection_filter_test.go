@@ -84,24 +84,37 @@ func listEveryOutfit(ctx context.Context, t *testing.T, service services.OutfitS
 	}
 }
 
-func TestListOutfitsInSomeoneElsesOrAMissingCollectionIsNotFound(t *testing.T) {
+// A filter left on a deleted collection, or naming someone else's, narrows the list rather than failing it.
+func TestListOutfitsInSomeoneElsesOrAMissingCollectionMatchesNothing(t *testing.T) {
 	db := openTestDB(t)
 	collections := repository.NewCollectionRepository(db)
 	ownerID := insertTestUser(t, db)
 	strangerID := insertTestUser(t, db)
 	mine := createCollection(t, collections, ownerID, "mine")
 	theirs := createCollection(t, collections, strangerID, "theirs")
+	saved := insertSavedOutfits(t, db, ownerID, 2, -1)
+	theirSaved := insertSavedOutfits(t, db, strangerID, 1, -1)
+	addedAt := time.Now()
+	addToCollection(t, db, mine.ID, saved.ids[1], addedAt)
+	addToCollection(t, db, theirs.ID, theirSaved.ids[0], addedAt)
 	service := services.NewOutfitService(repository.New(db), "")
 	ctx := auth.WithUserID(context.Background(), ownerID)
 
-	for label, ids := range map[string][]uuid.UUID{
-		"someone else's":           {theirs.ID},
-		"missing":                  {uuid.New()},
-		"mine with someone else's": {mine.ID, theirs.ID},
-	} {
-		t.Run(label, func(t *testing.T) {
-			_, err := service.List(ctx, ids, cursorParams(t, 20, ""))
-			wantNotFound(t, err)
+	cases := []struct {
+		name          string
+		collectionIDs []uuid.UUID
+		want          []uuid.UUID
+	}{
+		{name: "someone else's", collectionIDs: []uuid.UUID{theirs.ID}, want: []uuid.UUID{}},
+		{name: "missing", collectionIDs: []uuid.UUID{uuid.New()}, want: []uuid.UUID{}},
+		{name: "mine with a missing one", collectionIDs: []uuid.UUID{mine.ID, uuid.New()}, want: []uuid.UUID{saved.ids[1]}},
+		{name: "mine with someone else's", collectionIDs: []uuid.UUID{mine.ID, theirs.ID}, want: []uuid.UUID{saved.ids[1]}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := listEveryOutfit(ctx, t, service, tc.collectionIDs, len(tc.want)); !slices.Equal(got, tc.want) {
+				t.Fatalf("outfits = %v, want %v", got, tc.want)
+			}
 		})
 	}
 }
@@ -135,7 +148,7 @@ func TestListOutfitsValidatesCollectionIDs(t *testing.T) {
 		{name: "a hundred and one", query: repeated(101), wantStatus: http.StatusUnprocessableEntity},
 		{name: "not a UUID", query: "?collection_id=nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "repeated", query: "?collection_id=" + id + "&collection_id=" + id, wantStatus: http.StatusUnprocessableEntity},
-		// uniqueItems compares the raw text, so CheckOwned has to count each collection once itself.
+		// uniqueItems compares the raw text, so the list query has to count each collection once itself.
 		{name: "repeated in another case", query: "?collection_id=" + id + "&collection_id=" + strings.ToUpper(id), wantStatus: http.StatusNoContent},
 	}
 	for _, test := range tests {

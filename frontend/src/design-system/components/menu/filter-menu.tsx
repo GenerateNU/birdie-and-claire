@@ -3,9 +3,10 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { CheckboxIndicator } from "@/design-system/components/buttons/checkbox";
 import { buttonClasses, buttonIconSize } from "@/design-system/components/buttons/variant";
+import { textLinkClasses } from "@/design-system/components/links/text-link-classes";
+import { menuSurfaceClasses } from "@/design-system/components/menu/menu-panel";
 import { LoadMoreSentinel } from "@/design-system/components/status/load-more-sentinel";
 import { Box } from "@/design-system/primitives/box";
-import { Divider } from "@/design-system/primitives/divider";
 
 type FilterMenuOption<Value extends string> = {
   value: Value;
@@ -16,8 +17,8 @@ type FilterMenuProps<Value extends string> = {
   label: string;
   options: FilterMenuOption<Value>[];
   /** The checked options' values. Empty when the filter is off. */
-  checked: Value[];
-  onCheckedChange: (checked: Value[]) => void;
+  selected: Value[];
+  onSelectedChange: (selected: Value[]) => void;
   disabled?: boolean;
   /** Called when the last option scrolls into view. Leave it out once every option is loaded. */
   onLoadMore?: () => void;
@@ -38,56 +39,69 @@ const rowClasses =
 export function FilterMenu<Value extends string>({
   label,
   options,
-  checked,
-  onCheckedChange,
+  selected,
+  onSelectedChange,
   disabled = false,
   onLoadMore,
   onRetryLoadMore,
 }: FilterMenuProps<Value>) {
-  function toggleOption(optionValue: Value, optionChecked: boolean) {
-    onCheckedChange(
-      optionChecked
-        ? [...checked, optionValue]
-        : checked.filter((checkedValue) => checkedValue !== optionValue),
+  function toggleOption(optionValue: Value, checked: boolean) {
+    onSelectedChange(
+      checked
+        ? [...selected, optionValue]
+        : selected.filter((selectedValue) => selectedValue !== optionValue),
     );
   }
 
   return (
     <BaseMenu.Root modal={false}>
       <BaseMenu.Trigger disabled={disabled} className={buttonClasses("primary", "md")}>
-        {checked.length > 0 ? `${label} (${checked.length})` : label}
+        {/* A hidden two-digit count shares the cell, so checking options doesn't resize the button. */}
+        <Box className="grid">
+          <Box aria-hidden="true" className="invisible col-start-1 row-start-1">
+            {`${label} (00)`}
+          </Box>
+          <Box className="col-start-1 row-start-1">
+            {selected.length > 0 ? `${label} (${selected.length})` : label}
+          </Box>
+        </Box>
         <CaretDownIcon size={buttonIconSize.md} aria-hidden="true" />
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={MENU_OFFSET_PX} className="z-50">
           {/* Figma's Filter Dropdown is 238px wide; no token matches. Base UI sets --available-height
               to the room below the button, so a long list scrolls. */}
-          <BaseMenu.Popup className="scrollbar-thin flex max-h-[var(--available-height)] w-[238px] flex-col overflow-y-auto border bg-card py-xxs shadow-menu focus:outline-none">
-            {/* Disabled rather than hidden while nothing is checked, so checking the first option
-                doesn't push the list down under the pointer. */}
+          <BaseMenu.Popup
+            className={`scrollbar-thin flex max-h-[var(--available-height)] w-[238px] flex-col overflow-y-auto ${menuSurfaceClasses}`}
+          >
+            {/* Select all covers only the options loaded so far. */}
+            {/* Base UI focuses the highlighted item, so focus:outline-none drops textLinkClasses'
+                focus ring and the underline marks it instead, as the highlight does on other rows. */}
             <BaseMenu.Item
-              onClick={() => onCheckedChange([])}
-              disabled={checked.length === 0}
+              onClick={() =>
+                onSelectedChange(selected.length > 0 ? [] : options.map((option) => option.value))
+              }
               closeOnClick={false}
-              className={`${rowClasses} justify-end text-label-l text-primary data-[disabled]:cursor-default data-[disabled]:text-disabled`}
+              className={`${textLinkClasses} cursor-pointer self-end px-sm py-xs focus:outline-none data-[highlighted]:underline`}
             >
-              Clear all
+              {selected.length > 0 ? "Clear all" : "Select all"}
             </BaseMenu.Item>
-            <Box className="py-xxs">
-              <Divider />
-            </Box>
-            {options.map((option) => (
-              <BaseMenu.CheckboxItem
-                key={option.value}
-                checked={checked.includes(option.value)}
-                onCheckedChange={(optionChecked) => toggleOption(option.value, optionChecked)}
-                closeOnClick={false}
-                className={`${rowClasses} group justify-between gap-md text-body-l text-primary`}
-              >
-                <Box className="min-w-0 break-words">{option.label}</Box>
-                <CheckboxIndicator checked={checked.includes(option.value)} />
-              </BaseMenu.CheckboxItem>
-            ))}
+            {options.map((option) => {
+              const checked = selected.includes(option.value);
+
+              return (
+                <BaseMenu.CheckboxItem
+                  key={option.value}
+                  checked={checked}
+                  onCheckedChange={(nextChecked) => toggleOption(option.value, nextChecked)}
+                  closeOnClick={false}
+                  className={`${rowClasses} group justify-between gap-md text-body-l text-primary`}
+                >
+                  <Box className="min-w-0 break-words">{option.label}</Box>
+                  <CheckboxIndicator checked={checked} />
+                </BaseMenu.CheckboxItem>
+              );
+            })}
             {onLoadMore && <LoadMoreSentinel as="div" onVisible={onLoadMore} />}
             {onRetryLoadMore && (
               <BaseMenu.Item

@@ -21,7 +21,6 @@ type OutfitService interface {
 	Create(ctx context.Context, params models.CreateOutfitParams) (models.OutfitDetailResponse, error)
 	Get(ctx context.Context, id uuid.UUID) (models.OutfitDetailResponse, error)
 	Update(ctx context.Context, id uuid.UUID, params models.UpdateOutfitParams) (models.OutfitDetailResponse, error)
-	// List fails with errs.ErrNotFound when a collection in collectionIDs is missing or someone else's.
 	List(ctx context.Context, collectionIDs []uuid.UUID, params pagination.CursorParams) (models.ListOutfitsResponse, error)
 	Share(ctx context.Context, id uuid.UUID) (models.ShareOutfitResponse, error)
 	Unshare(ctx context.Context, id uuid.UUID) error
@@ -122,13 +121,7 @@ func (s *outfitService) cartURL(cartItems ...string) string {
 }
 
 func (s *outfitService) List(ctx context.Context, collectionIDs []uuid.UUID, params pagination.CursorParams) (models.ListOutfitsResponse, error) {
-	userID := auth.UserID(ctx)
-	if len(collectionIDs) > 0 {
-		if err := s.repo.Collection.CheckOwned(ctx, collectionIDs, userID); err != nil {
-			return models.ListOutfitsResponse{}, err
-		}
-	}
-	rows, total, err := s.repo.Outfit.List(ctx, userID, collectionIDs, params)
+	rows, total, err := s.repo.Outfit.List(ctx, auth.UserID(ctx), collectionIDs, params)
 	if err != nil {
 		return models.ListOutfitsResponse{}, err
 	}

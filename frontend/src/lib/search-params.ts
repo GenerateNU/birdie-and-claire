@@ -27,7 +27,7 @@ export function stringifySearch(search: RouterSearch): string {
     for (const value of values) {
       // Plain, not JSON-quoted like a lone value: the default parser leaves a repeated key's values
       // unparsed, so quotes would come back as part of the value. It still reads "123" as a number,
-      // which is why repeatedSearchParam takes a coercing item schema.
+      // so an item schema for values that can look numeric has to coerce.
       params.append(key, String(value));
     }
   }

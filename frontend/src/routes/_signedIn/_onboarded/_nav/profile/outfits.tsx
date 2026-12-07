@@ -6,10 +6,9 @@ import { repeatedSearchParam } from "@/lib/search-params";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/outfits")({
   validateSearch: z.object({
-    // Coerced, because the router reads ?collection=123 as a number. Whatever the value, it goes to
-    // the API, which rejects anything that isn't one of the user's collections, and the page shows
-    // "Collection not found".
-    collection: repeatedSearchParam(z.coerce.string()),
+    // A value that isn't a UUID is dropped, so on its own it shows every outfit. A UUID that isn't
+    // one of the user's collections reaches the API, which matches nothing to it.
+    collection: repeatedSearchParam(z.uuid()),
   }),
   component: OutfitsPage,
 });

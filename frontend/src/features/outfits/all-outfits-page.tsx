@@ -57,10 +57,6 @@ function SavedOutfits({ collectionIds }: { collectionIds: string[] }) {
     );
   }
 
-  if (saved.status === "collection-not-found") {
-    return <EmptyState title="Collection not found" action={showAllOutfits} />;
-  }
-
   if (saved.status === "error") {
     return <ErrorState message={saved.message} onRetry={saved.retry} />;
   }

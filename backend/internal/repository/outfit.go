@@ -32,8 +32,8 @@ type OutfitRepository interface {
 	Share(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Unshare(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	// List returns userID's outfits, newest first. A nil or empty collectionIDs keeps every outfit; otherwise it keeps
-	// the outfits in any of them, each once, and does not check who owns the collections. total counts the outfits that
-	// match across every page.
+	// the outfits in any of them, each once. A collection that is missing or someone else's holds none of userID's
+	// outfits, so it matches nothing. total counts the outfits that match across every page.
 	List(ctx context.Context, userID uuid.UUID, collectionIDs []uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
 	ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error)
 }
