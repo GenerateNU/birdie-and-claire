@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { SharedOutfitPage, type SharedOutfitViewer } from "@/features/outfits/shared-outfit-page";
 import { supabase } from "@/lib/supabase";
+import { pageTitle } from "@/lib/page-title";
 
 // Public: anyone with a share link can open it, signed in or not.
 export const Route = createFileRoute("/o/$outfitId")({
+  head: () => ({ meta: [{ title: pageTitle("Shared outfit") }] }),
   beforeLoad: async (): Promise<{ viewer: SharedOutfitViewer }> => {
     const {
       data: { session },

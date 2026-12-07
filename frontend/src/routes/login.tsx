@@ -9,8 +9,10 @@ import { SignupScreen } from "@/features/auth/signup-screen";
 import { useAuthFlow } from "@/features/auth/use-auth-flow";
 import { VerifiedScreen } from "@/features/auth/verified-screen";
 import { VerifyScreen } from "@/features/auth/verify-screen";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [{ title: pageTitle("Log in") }] }),
   validateSearch: z.object({
     redirect: z.string().optional(),
     mode: z.literal("signup").optional(),

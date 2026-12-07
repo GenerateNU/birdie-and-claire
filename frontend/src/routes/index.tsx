@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AccountError, getAccountStatus, requireAccountStatus } from "@/features/account/account";
 import { Home } from "@/features/home/home";
 import { Landing } from "@/features/landing/landing";
+import { pageTitle } from "@/lib/page-title";
 import { supabase } from "@/lib/supabase";
 
 // Public, but a signed-in user still goes through requireAccountStatus's redirects.
@@ -16,8 +17,8 @@ export const Route = createFileRoute("/")({
       return { signedIn: false, onboarded: false };
     }
 
-    // Someone partway through onboarding can land here from its X. The landing's links lead to
-    // onboarded-only pages, whose guard sends them back to finish.
+    // Someone partway through onboarding sees the landing page. Its links lead to onboarded-only
+    // pages, whose guard sends them back to finish.
     await requireAccountStatus({ queryClient: context.queryClient, userId: session.user.id }, [
       "onboarded",
       "needs-preferences",
@@ -31,6 +32,9 @@ export const Route = createFileRoute("/")({
 
     return { signedIn: true, onboarded: status === "onboarded" };
   },
+  head: ({ match }) => ({
+    meta: [{ title: match.context.onboarded ? pageTitle("Home") : "Birdie & Claire" }],
+  }),
   errorComponent: AccountError,
   component: IndexPage,
 });

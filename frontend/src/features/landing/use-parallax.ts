@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 type ParallaxOptions = {
   // How far the element drifts per pixel its center sits from the viewport's center.
@@ -17,7 +17,8 @@ export function useParallax<T extends HTMLElement>({
 }: ParallaxOptions) {
   const ref = useRef<T>(null);
 
-  useEffect(() => {
+  // A layout effect, so the first paint already has the scale and drift rather than snapping to them.
+  useLayoutEffect(() => {
     const element = ref.current;
 
     if (!element) return;

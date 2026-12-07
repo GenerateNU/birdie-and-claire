@@ -60,6 +60,8 @@ export { ExternalLink, Link } from "@/design-system/components/links/link";
 
 export { ExternalTextLink, TextLink } from "@/design-system/components/links/text-link";
 
+export { SkipLink } from "@/design-system/components/links/skip-link";
+
 export { textLinkClasses } from "@/design-system/components/links/text-link-classes";
 
 export { Logo } from "@/design-system/components/logo/logo";

@@ -18,8 +18,10 @@ import {
 import type { Product } from "@/features/outfits/outfit-items";
 import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { seedProductSchema } from "@/features/outfits/seed-product";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/create-outfit/build")({
+  head: () => ({ meta: [{ title: pageTitle("Create new outfit") }] }),
   // `base` is a saved outfit to start from. Without it the canvas starts empty.
   validateSearch: z.object({ base: z.string().optional() }),
   component: BuildOutfitPage,

@@ -8,8 +8,10 @@ import { signOut } from "@/features/account/account";
 import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
 import { StylePreferencesModal } from "@/features/style-preferences/style-preferences-modal";
 import { useDialog } from "@/lib/use-dialog";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/settings/")({
+  head: () => ({ meta: [{ title: pageTitle("Your info") }] }),
   component: SettingsPage,
 });
 

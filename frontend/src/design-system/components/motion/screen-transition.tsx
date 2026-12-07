@@ -33,7 +33,9 @@ export function ScreenTransition({ screenKey, className, children }: ScreenTrans
     const heading = screenRef.current?.querySelector<HTMLElement>("h1, h2");
 
     if (heading) {
+      // Reachable for focus but not a control, so it doesn't get a focus outline.
       heading.tabIndex = -1;
+      heading.classList.add("outline-none");
       heading.focus({ preventScroll: true });
     }
   }, [screenKey]);

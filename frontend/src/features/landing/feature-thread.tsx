@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 // The thread is drawn from the page's own layout, so it can't be an SVG file like the other
 // assets: it has to follow the sections at every width, stacked or side by side.
@@ -100,7 +100,7 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
   const [drawing, setDrawing] = useState<{ width: number; height: number; pieces: Piece[] }>();
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
 
     if (!container) return;
@@ -121,7 +121,7 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
     return () => observer.disconnect();
   }, [containerRef]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!drawing) return;
 
     const pieces = drawing.pieces;

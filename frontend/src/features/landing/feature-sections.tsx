@@ -8,7 +8,7 @@ import { useParallax } from "@/features/landing/use-parallax";
 
 const SECTIONS = [
   {
-    title: "Get occasion based styling, for any event",
+    title: "Get occasion-based styling, for any event",
     description:
       "Have an event coming up, but unsure of what to wear? We’ve got you covered. Select or enter what occasion you’re going to and describe additional details to get tailored recommendations.",
     explore: "Explore occasion styling",
@@ -19,10 +19,10 @@ const SECTIONS = [
   {
     title: "Create and edit your own outfit",
     description:
-      "Ever thought of an outfit idea, but wasn’t sure how it’d look right in front of you? Use our outfit editor to create, visualize, and edit any ideas you have.",
+      "Ever had an outfit idea, but weren’t sure how it’d look right in front of you? Use our outfit editor to create, visualize, and edit any ideas you have.",
     explore: "Explore outfit editor",
     image: slideCreate,
-    imageAlt: "The outfit editor, with a top being swapped from the catalogue",
+    imageAlt: "The outfit editor, with a top being swapped from the catalog",
     imageSize: { width: 668, height: 450 },
   },
   {
@@ -38,7 +38,7 @@ const SECTIONS = [
     title: "Add Birdie & Claire items you own",
     description:
       "Add Birdie & Claire items that you already own to your wardrobe and find new ways to style them.",
-    explore: "Explore catalogue",
+    explore: "Explore catalog",
     image: slideOwned,
     imageAlt: "Picking Birdie & Claire clothes you own",
     imageSize: { width: 693, height: 450 },
@@ -102,6 +102,8 @@ function FeatureImage({ image, imageAlt, imageSize }: FeatureImageProps) {
       data-thread="image"
       src={image}
       alt={imageAlt}
+      loading="lazy"
+      decoding="async"
       width={imageSize.width}
       height={imageSize.height}
       className="w-full min-w-0 border shadow-screenshot lg:w-2/3"

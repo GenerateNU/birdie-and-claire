@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
@@ -16,7 +16,7 @@ export function Landing({ signedIn }: LandingProps) {
   const threadRef = useRef<HTMLDivElement>(null);
 
   return (
-    <Box className="flex min-h-screen flex-col">
+    <Box className="flex min-h-dvh flex-col">
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
@@ -56,6 +56,7 @@ type HeroProps = {
 
 function Hero({ signedIn }: HeroProps) {
   const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, scale: 1.12 });
+  const [photoLoaded, setPhotoLoaded] = useState(false);
 
   return (
     <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:px-xxxl">
@@ -63,7 +64,9 @@ function Hero({ signedIn }: HeroProps) {
         ref={photoRef}
         src={heroPhoto}
         alt=""
-        className="absolute inset-0 size-full object-cover"
+        fetchPriority="high"
+        onLoad={() => setPhotoLoaded(true)}
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-slow ${photoLoaded ? "opacity-100" : "opacity-0"}`}
       />
       <Box className="absolute inset-0 bg-photo-overlay" />
       <Box className="relative flex w-full flex-col items-center gap-xxl">
@@ -72,7 +75,7 @@ function Hero({ signedIn }: HeroProps) {
             Meet Birdie & Claire’s closet curator
           </Text>
           <Text variant="body-l">
-            A personalized digital look-book that helps you visualize outfit ideas: create your own
+            A personalized digital lookbook that helps you visualize outfit ideas: create your own
             outfits from scratch, get occasion-based styling, and save outfits you love to look back
             on at any time. Ready to get started?
           </Text>

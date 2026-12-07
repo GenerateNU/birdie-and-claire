@@ -14,8 +14,10 @@ import {
   signOut,
 } from "@/features/account/account";
 import { AuthScreen } from "@/features/auth/auth-screen";
+import { pageTitle } from "@/lib/page-title";
 
 export const Route = createFileRoute("/_signedIn/create-account")({
+  head: () => ({ meta: [{ title: pageTitle("Create your account") }] }),
   beforeLoad: ({ context }) => requireAccountStatus(context, ["none"]),
   errorComponent: AccountError,
   component: CreateAccount,
