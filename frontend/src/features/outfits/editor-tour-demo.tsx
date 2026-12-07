@@ -25,7 +25,8 @@ type DemoPieces = { top: Product; otherTop: Product; bottom: Product };
 /** What the cursor clicks in the panel: a control by its accessible name, or a piece's card. */
 export type TourClick = { label: string } | { piece: keyof DemoPieces };
 
-type CursorPoint = { x: number; y: number };
+/** A control's box, in the demo frame's own pixels. */
+type TargetBox = { left: number; top: number; width: number; height: number };
 
 // Figma's editor frame below the page header. The demo lays the editor out at this size, then
 // scales it down to the demo's width, the tour frame's 1017px less its padding.
@@ -79,30 +80,32 @@ function clickLabel(click: TourClick, pieces: DemoPieces | null): string | null 
   return pieces === null ? null : pieces[click.piece].title;
 }
 
-// The control's center, in the demo frame's own pixels: its on-screen box is scaled down twice,
-// by the demo and, on a small window, by the tour.
-function centerIn(frame: HTMLElement, control: Element): CursorPoint {
+// The control's on-screen box is scaled down twice, by the demo and, on a small window, by the
+// tour, so it's measured back into the frame's own pixels.
+function boxIn(frame: HTMLElement, control: Element): TargetBox {
   const frameBox = frame.getBoundingClientRect();
   const controlBox = control.getBoundingClientRect();
   const toFramePixels = frame.offsetWidth / frameBox.width;
 
   return {
-    x: (controlBox.left + controlBox.width / 2 - frameBox.left) * toFramePixels,
-    y: (controlBox.top + controlBox.height / 2 - frameBox.top) * toFramePixels,
+    left: (controlBox.left - frameBox.left) * toFramePixels,
+    top: (controlBox.top - frameBox.top) * toFramePixels,
+    width: controlBox.width * toFramePixels,
+    height: controlBox.height * toFramePixels,
   };
 }
 
 const LOCATE_INTERVAL_MS = 100;
 
-/** Where the cursor should sit for this step, once the control it clicks has rendered. Picker cards
- * arrive with the catalog, so it looks again until they do. */
-function useCursorPoint(
+/** The control this step clicks, once it has rendered. Picker cards arrive with the catalog, so it
+ * looks again until they do. */
+function useTargetBox(
   frameRef: RefObject<HTMLElement | null>,
   panelRef: RefObject<HTMLElement | null>,
   label: string | null,
   demo: TourDemo,
-): CursorPoint | null {
-  const [point, setPoint] = useState<CursorPoint | null>(null);
+): TargetBox | null {
+  const [box, setBox] = useState<TargetBox | null>(null);
 
   useEffect(() => {
     function locate(): boolean {
@@ -122,7 +125,7 @@ function useCursorPoint(
         return false;
       }
 
-      setPoint(centerIn(frame, control));
+      setBox(boxIn(frame, control));
 
       return true;
     }
@@ -140,41 +143,66 @@ function useCursorPoint(
     return () => clearInterval(timer);
   }, [frameRef, panelRef, label, demo]);
 
-  return point;
+  return box;
 }
 
-type TourCursorProps = { point: CursorPoint; clicking: boolean };
+type TourCursorProps = { target: TargetBox; clicking: boolean };
 
-function TourCursor({ point, clicking }: TourCursorProps) {
+/** A pointer that glides to the target and, while `clicking`, presses it: the pointer dips, a ring
+ * ripples out from its tip, and the target darkens for a moment. */
+function TourCursor({ target, clicking }: TourCursorProps) {
   const reducedMotion = useReducedMotion() === true;
 
   return (
-    <motion.div
-      aria-hidden="true"
-      className="pointer-events-none absolute left-0 top-0 z-10 text-primary"
-      initial={false}
-      animate={{ x: point.x, y: point.y }}
-      transition={{ duration: reducedMotion ? 0 : 0.8, ease: "easeInOut" }}
-    >
+    <>
       {clicking && (
-        <Box className="absolute -left-md -top-md size-xl">
-          <motion.div
-            className="size-full rounded-full border-thick border-primary"
-            initial={{ scale: 0.3, opacity: 1 }}
-            animate={{ scale: 1.4, opacity: 0 }}
-            transition={{ duration: 0.6 }}
-          />
-        </Box>
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-10 bg-primary"
+          style={target}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0.18, 0] }}
+          transition={{ duration: 0.5, times: [0, 0.3, 1] }}
+        />
       )}
-      {/* Phosphor's arrow tip sits a little in from the icon's corner, so this puts the tip on the point. */}
       <motion.div
-        className="-ml-xxs -mt-xxs"
-        animate={{ scale: clicking ? [1, 0.8, 1] : 1 }}
-        transition={{ duration: 0.3 }}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-10"
+        initial={false}
+        animate={{ x: target.left + target.width / 2, y: target.top + target.height / 2 }}
+        transition={{ duration: reducedMotion ? 0 : 0.8, ease: "easeInOut" }}
       >
-        <CursorIcon size={28} weight="fill" />
+        {clicking && (
+          <Box className="absolute -left-lg -top-lg size-xxxl">
+            <motion.div
+              className="size-full rounded-full border-thick border-primary bg-card"
+              initial={{ scale: 0, opacity: 0.9 }}
+              animate={{ scale: 1, opacity: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+            />
+          </Box>
+        )}
+        {/* Phosphor's arrow tip sits a little in from the icon's corner, so this puts the tip on
+            the point. */}
+        <motion.div
+          className="-ml-xxs -mt-xxs origin-top-left"
+          animate={{ scale: clicking ? [1, 0.75, 0.75, 1] : 1 }}
+          transition={{ duration: 0.45, times: [0, 0.25, 0.6, 1] }}
+        >
+          {/* The drop shadows take the wrapper's color, so together they draw a crisp light outline
+              around the dark arrow, which keeps it readable on the tan canvas and dark buttons. */}
+          <Box className="text-inverse [filter:drop-shadow(1px_0_0)_drop-shadow(-1px_0_0)_drop-shadow(0_1px_0)_drop-shadow(0_-1px_0)]">
+            {/* Phosphor draws the arrow on the diagonal. Turned about its tip, its left edge stands
+                near upright like a system pointer. */}
+            <CursorIcon
+              size={28}
+              weight="fill"
+              className="origin-top-left rotate-12 text-primary"
+            />
+          </Box>
+        </motion.div>
       </motion.div>
-    </motion.div>
+    </>
   );
 }
 
@@ -191,7 +219,7 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
   const pieces = useDemoPieces();
   const frameRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const cursorPoint = useCursorPoint(frameRef, panelRef, clickLabel(click, pieces), demo);
+  const targetBox = useTargetBox(frameRef, panelRef, clickLabel(click, pieces), demo);
   const items = pieces === null ? [] : draftItems(demo, pieces);
   const shownItems = items.filter((item) => !item.hidden);
   const spotOriginalId = demo.picker?.card === "bottom" ? pieces?.bottom.id : pieces?.top.id;
@@ -274,7 +302,7 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
           )}
         </Box>
       </Box>
-      {cursorPoint !== null && <TourCursor point={cursorPoint} clicking={clicking} />}
+      {targetBox !== null && <TourCursor target={targetBox} clicking={clicking} />}
     </Box>
   );
 }

@@ -105,7 +105,7 @@ const TOUR_STEPS: TourStep[] = [
 const STEP_MS = 3000;
 
 // How long before a step ends the cursor clicks, so the click lands just before the demo changes.
-const CLICK_LEAD_MS = 600;
+const CLICK_LEAD_MS = 800;
 
 // Figma's Help tour frame, and the margin kept around it on a window too small for it.
 const TOUR_SIZE = { width: 1017, height: 766 };
