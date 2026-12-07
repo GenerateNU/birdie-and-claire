@@ -94,7 +94,8 @@ export async function signOut() {
 export function AccountError() {
   const router = useRouter();
   const retrying = useRouterState({ select: (state) => state.isLoading });
-  const signOutMutation = useMutation({ mutationFn: signOut });
+  // networkMode "always": offline, the default would pause the sign-out until the network is back.
+  const signOutMutation = useMutation({ mutationFn: signOut, networkMode: "always" });
 
   return (
     <Page>

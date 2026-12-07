@@ -23,7 +23,8 @@ function SettingsPage() {
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const stylePreferences = useDialog<true>();
   // Signing out reloads the page, so the button stays loading until then.
-  const signOutMutation = useMutation({ mutationFn: signOut });
+  // networkMode "always": offline, the default would pause the sign-out until the network is back.
+  const signOutMutation = useMutation({ mutationFn: signOut, networkMode: "always" });
 
   return (
     <>

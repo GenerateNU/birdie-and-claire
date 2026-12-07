@@ -96,7 +96,13 @@ export function NavItem(props: NavItemProps) {
 
   if ("href" in props) {
     return (
-      <ExternalLink href={props.href} className={classes} {...collapsedProps}>
+      <ExternalLink
+        href={props.href}
+        className={classes}
+        {...collapsedProps}
+        // A collapsed row's aria-label replaces the link's hidden new-tab note, so it says so itself.
+        aria-label={collapsed ? `${label} (opens in a new tab)` : undefined}
+      >
         {content}
       </ExternalLink>
     );
