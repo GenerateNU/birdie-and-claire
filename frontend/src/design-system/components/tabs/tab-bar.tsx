@@ -7,9 +7,9 @@ const tabClasses =
   "flex items-center justify-center border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:border-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
 
 const layoutClasses = {
-  row: { row: "flex items-center gap-lg border-b", list: "flex gap-lg", tab: tabClasses },
+  singleRow: { bar: "flex items-center gap-lg border-b", list: "flex gap-lg", tab: tabClasses },
   stacked: {
-    row: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",
+    bar: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",
     list: "flex gap-lg overflow-x-auto border-b sm:overflow-visible sm:border-b-0",
     tab: `${tabClasses} shrink-0`,
   },
@@ -44,7 +44,7 @@ export function TabBar<T extends string>({
   stackOnPhones = false,
   children,
 }: TabBarProps<T>) {
-  const layout = layoutClasses[stackOnPhones ? "stacked" : "row"];
+  const layout = layoutClasses[stackOnPhones ? "stacked" : "singleRow"];
 
   return (
     <BaseTabs.Root
@@ -53,7 +53,7 @@ export function TabBar<T extends string>({
       onValueChange={(next) => onValueChange(next as T)}
       className="flex flex-col gap-lg"
     >
-      <Box className={layout.row}>
+      <Box className={layout.bar}>
         <BaseTabs.List className={layout.list}>
           {tabs.map(({ label, value: tabValue }) => (
             <BaseTabs.Tab

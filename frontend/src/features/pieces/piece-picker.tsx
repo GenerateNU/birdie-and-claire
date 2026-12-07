@@ -171,8 +171,12 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
             keeps at least a card photo's height, and on a screen too short for that the modal
             scrolls. A scroll box clips on every side, so the padding leaves room for the selected
             ring and hover outline outside the cards, and the negative margin keeps the grid where
-            Figma puts it. */}
-        <Box className="scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm">
+            Figma puts it. With fitsPhones, a phone also stacks the search and the buttons and wraps
+            the subtitle, which comes to about 430px, measured at 375px wide, and its smaller cards
+            set the floor. */}
+        <Box
+          className={`scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm ${fitsPhones ? "max-sm:h-[clamp(theme(height.item-sm),100vh-430px,theme(height.item-grid))]" : ""}`}
+        >
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
@@ -282,8 +286,6 @@ type CatalogProps = {
   fitsPhones?: boolean;
 };
 
-// The catalog's grid, card size, and loading placeholders. fitsPhones puts two cards across a phone
-// and narrows them to their column on a tablet, where four md cards don't fit.
 const catalogLayouts = {
   fixed: { grid: "grid grid-cols-4 gap-lg", card: "md", skeleton: "h-item-md w-item-md" },
   fitsPhones: {

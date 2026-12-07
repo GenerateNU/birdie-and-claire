@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { replaceCurrentUserStylePreferencesMutation } from "@/api/generated/@tanstack/react-query.gen";
@@ -102,6 +102,13 @@ function Onboarding() {
   const saving = saveMutation.isPending || saveMutation.isSuccess;
 
   const back = previousStep(step);
+
+  // The steps share one route, so the browser would keep the last step's scroll position, and a
+  // phone that scrolled down to Next would open the next step partway down. A layout effect moves
+  // it before the paint, and inside a crossfade before the browser snapshots the new step.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
 
   function goTo(next: OnboardingStep) {
     const crossfades = crossfadedMoves.some(([from, to]) => from === step && to === next);
@@ -267,7 +274,7 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
   const picked: readonly PreferenceValue[] = preferences[field];
 
   // Five shoe cards in a row are wider than a 1280px screen. On lg they shrink to stay on one row,
-  // so the step fits the screen height instead of wrapping to a second row. Phones get two per row.
+  // so the step fits the screen height instead of wrapping to a second row.
   return (
     <Box className="grid w-full grid-cols-2 gap-lg sm:flex sm:flex-wrap sm:justify-center lg:flex-nowrap">
       {options.map((option) => (

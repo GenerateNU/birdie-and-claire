@@ -24,7 +24,7 @@ type DismissProps =
     }
   | { dismissible?: false; busy?: never };
 
-// 0.3s is how long the Figma prototype takes to open the Add Items window.
+// Every modal opens and closes over 0.3s, the time the Figma prototype takes to open Add Items.
 const fadeClasses =
   "motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0";
 
