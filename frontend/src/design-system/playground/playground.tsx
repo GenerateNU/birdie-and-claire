@@ -127,11 +127,9 @@ const iconButtonVariants = ["primary", "secondary", "ghost", "ghost-destructive"
 // The serif variants are named for their role, so their type-scale keys differ.
 const textSamples = [
   { variant: "display", scale: "display" },
-  { variant: "headline", scale: "heading-l" },
   { variant: "heading", scale: "heading-m" },
   { variant: "subheading", scale: "heading-s" },
   { variant: "body-l", scale: "body-l" },
-  { variant: "body-m", scale: "body-m" },
   { variant: "label-l-strong", scale: "label-l-strong" },
   { variant: "body", scale: "body-m" },
   { variant: "caption", scale: "body-s" },

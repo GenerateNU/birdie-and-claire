@@ -49,7 +49,7 @@ export function SignupScreen({
   return (
     <AuthScreen title="Create an Account">
       {noAccountNotice && (
-        <Text variant="body-m" role="status" className="animate-fade-in text-center">
+        <Text variant="body" role="status" className="animate-fade-in text-center">
           There's no account for that email yet. Add your name to create one.
         </Text>
       )}

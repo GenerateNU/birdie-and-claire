@@ -34,7 +34,7 @@ export function ListCard({
         <LeadingIcon aria-hidden="true" className="size-md shrink-0" />
         <Box className="flex flex-col">
           <Text variant="label-l-strong">{title}</Text>
-          <Text variant="body-m" className={italic ? "italic" : undefined}>
+          <Text variant="body" className={italic ? "italic" : undefined}>
             {value}
           </Text>
         </Box>

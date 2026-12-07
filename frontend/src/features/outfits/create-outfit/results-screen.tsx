@@ -215,7 +215,9 @@ export function ResultsScreen({
           ) : (
             <Box className="flex flex-col items-center gap-xl px-md pb-xl pt-xxxl md:gap-xxxl md:p-xxxl">
               <Box className="flex flex-col items-center gap-xs text-center">
-                <Text variant="headline">Select your favorite outfit</Text>
+                <Text variant="heading-l" as="h2">
+                  Select your favorite outfit
+                </Text>
                 <Text variant="caption" className="text-secondary">
                   You can fine-tune it after.
                 </Text>

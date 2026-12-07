@@ -30,7 +30,7 @@ export function StepScreen({ step, title, description, next, onBack, children }:
             {title}
           </Text>
           {description !== null && (
-            <Text variant="body-m" className="whitespace-pre-line">
+            <Text variant="body" className="whitespace-pre-line">
               {description}
             </Text>
           )}

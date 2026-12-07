@@ -43,7 +43,7 @@ export function Home() {
           <Box className="flex overflow-clip lg:h-hero">
             <CardImage src={heroPhoto} className="h-full w-hero-photo shrink-0 max-lg:hidden" />
             <Box className="flex min-w-0 flex-1 flex-col items-start justify-center gap-md bg-surface px-lg py-xl lg:px-xxxl lg:py-0">
-              <Text variant="headline">
+              <Text variant="heading-l" as="h2">
                 Create a <em className="italic">new</em> outfit
               </Text>
               <Text variant="body" className="max-w-content-sm text-secondary">

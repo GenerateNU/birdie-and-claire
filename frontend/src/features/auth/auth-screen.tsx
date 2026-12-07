@@ -22,7 +22,7 @@ export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
               </Text>
             )}
             {subtitle && (
-              <Text variant="body-m" className="text-center text-secondary">
+              <Text variant="body" className="text-center text-secondary">
                 {subtitle}
               </Text>
             )}

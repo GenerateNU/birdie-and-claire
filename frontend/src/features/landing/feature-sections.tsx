@@ -66,10 +66,10 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
             className="flex max-w-content-md flex-col items-start gap-xxl lg:min-w-0 lg:max-w-none lg:flex-1"
           >
             <Box className="flex flex-col gap-xs">
-              <Text variant="headline" className="max-lg:text-heading-m">
+              <Text variant="heading-l" as="h2" className="max-lg:text-heading-m">
                 {section.title}
               </Text>
-              <Text variant="body-m">{section.description}</Text>
+              <Text variant="body">{section.description}</Text>
             </Box>
             {!signedIn && (
               <Link to="/login" search={{ mode: "signup" }} variant="primary">

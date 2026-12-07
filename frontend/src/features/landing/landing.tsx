@@ -32,7 +32,7 @@ export function Landing({ signedIn }: LandingProps) {
               className="reveal-on-scroll relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg"
             >
               <Box data-thread="cta-copy" className="flex flex-col gap-xs">
-                <Text variant="headline" className="max-lg:text-heading-m">
+                <Text variant="heading-l" as="h2" className="max-lg:text-heading-m">
                   Ready to get started?
                 </Text>
                 <Text variant="body-l">Visualize your next outfit.</Text>

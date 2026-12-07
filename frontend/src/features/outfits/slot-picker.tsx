@@ -37,6 +37,7 @@ import {
   useProductSearch,
   useSearchedProductPages,
 } from "@/features/pieces/product-search";
+import { useDelayedFlag } from "@/lib/use-delayed-flag";
 import { useLoadMore } from "@/lib/use-load-more";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
@@ -361,6 +362,7 @@ function SlotProducts({
   } = useSearchedProductPages(slotProductsQuery(card, list, search));
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
+  const slowSearch = useDelayedFlag(isPlaceholderData, SLOW_SEARCH_MS);
 
   if (isPending) {
     return <ItemsLoading label={copy.loading} />;
@@ -390,6 +392,7 @@ function SlotProducts({
       aria-busy={isPlaceholderData}
       className={`motion-safe:transition-opacity ${isPlaceholderData ? "opacity-disabled" : ""}`}
     >
+      {slowSearch && <SlowSearchNote />}
       <ItemGrid
         products={exactMatches}
         similar={{
@@ -476,6 +479,17 @@ function ItemGrid({
       {similarProducts.map((product) => card(product))}
       {onLoadMore && <LoadMoreSentinel as="li" onVisible={onLoadMore} loading={loadingMore} />}
     </ul>
+  );
+}
+
+// The search service sleeps when idle, so the first search after a while can take many seconds.
+const SLOW_SEARCH_MS = 1500;
+
+function SlowSearchNote() {
+  return (
+    <Text variant="caption" role="status" className="mb-sm block animate-fade-in text-secondary">
+      Still searching. The first search can take a few seconds.
+    </Text>
   );
 }
 
