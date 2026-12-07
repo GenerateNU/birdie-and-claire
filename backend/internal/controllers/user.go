@@ -50,18 +50,20 @@ func (c *UserController) GetUser(ctx context.Context, _ *struct{}) (*CurrentUser
 
 type CreateUserInput struct {
 	Body struct {
-		Name string `json:"name" required:"true" minLength:"1" maxLength:"100" pattern:"\\S" doc:"Display name; leading and trailing whitespace is removed"`
+		FirstName string `json:"first_name" required:"true" minLength:"1" maxLength:"100" pattern:"\\S" doc:"May be several words; leading and trailing whitespace is removed"`
+		LastName  string `json:"last_name,omitempty" maxLength:"100" doc:"Leading and trailing whitespace is removed"`
 	}
 }
 
 var _ huma.Resolver = (*CreateUserInput)(nil)
 
 func (input *CreateUserInput) Resolve(huma.Context) []error {
-	input.Body.Name = strings.TrimSpace(input.Body.Name)
+	input.Body.FirstName = strings.TrimSpace(input.Body.FirstName)
+	input.Body.LastName = strings.TrimSpace(input.Body.LastName)
 	// Not a repeat of the pattern tag. Go's \S only knows ASCII whitespace, but TrimSpace also
 	// removes Unicode spaces like U+00A0, so a name made of those passes the tag and trims to "".
-	if input.Body.Name == "" {
-		return []error{&huma.ErrorDetail{Location: "body.name", Message: "name must not be blank"}}
+	if input.Body.FirstName == "" {
+		return []error{&huma.ErrorDetail{Location: "body.first_name", Message: "first_name must not be blank"}}
 	}
 	return nil
 }
@@ -71,7 +73,7 @@ type CreateUserOutput struct {
 }
 
 func (c *UserController) CreateUser(ctx context.Context, input *CreateUserInput) (*CreateUserOutput, error) {
-	response, err := c.service.CreateUser(ctx, input.Body.Name)
+	response, err := c.service.CreateUser(ctx, input.Body.FirstName, input.Body.LastName)
 	if err != nil {
 		return nil, errs.ToHuma(ctx, err)
 	}
