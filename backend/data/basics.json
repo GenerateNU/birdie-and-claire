@@ -81,7 +81,7 @@
   },
   {
     "id": "d62180d1-d907-4111-844c-f85705181294",
-    "name": "Grey Jeans",
+    "name": "Gray Jeans",
     "product_type": "Jeans",
     "slot": "bottom",
     "source": "basic",
@@ -101,8 +101,8 @@
   },
   {
     "id": "2d8a10ad-f37f-4089-9d0a-9bd3eea2c1cf",
-    "name": "Black Trousers",
-    "product_type": "Trousers",
+    "name": "Black Pants",
+    "product_type": "Pants",
     "slot": "bottom",
     "source": "basic",
     "image_file": "black-trousers.png",
@@ -121,8 +121,8 @@
   },
   {
     "id": "9644f1da-72ae-4e25-b9ec-89ab2eb35618",
-    "name": "Camel Trousers",
-    "product_type": "Trousers",
+    "name": "Camel Pants",
+    "product_type": "Pants",
     "slot": "bottom",
     "source": "basic",
     "image_file": "camel-trousers.png",
@@ -141,8 +141,8 @@
   },
   {
     "id": "7869d32b-751f-4f57-8b54-8d82cfff081a",
-    "name": "Grey Trousers",
-    "product_type": "Trousers",
+    "name": "Gray Pants",
+    "product_type": "Pants",
     "slot": "bottom",
     "source": "basic",
     "image_file": "grey-trousers.png",
