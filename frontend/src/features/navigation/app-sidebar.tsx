@@ -45,7 +45,12 @@ const myPiecesItem: AppSidebarItem = {
 export function AppSidebar() {
   const matchRoute = useMatchRoute();
   const navigate = useNavigate();
-  const nameQuery = useQuery({ ...currentUserQuery(), select: (user) => user.name });
+
+  const nameQuery = useQuery({
+    ...currentUserQuery(),
+    select: (user) => `${user.first_name} ${user.last_name}`.trim(),
+  });
+
   const sidebar = useSidebarCollapsed();
   const toast = useToast();
   const [creatingCollection, setCreatingCollection] = useState(false);

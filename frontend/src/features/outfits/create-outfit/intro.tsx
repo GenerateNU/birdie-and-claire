@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Box, Button, ErrorState, Page, Spinner, Text } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
-import { firstName } from "@/features/account/first-name";
 
 type IntroProps = {
   onStart: () => void;
@@ -11,7 +10,7 @@ type IntroProps = {
 };
 
 export function Intro({ onStart, onBack }: IntroProps) {
-  const firstNameQuery = useQuery({ ...currentUserQuery(), select: firstName });
+  const firstNameQuery = useQuery({ ...currentUserQuery(), select: (user) => user.first_name });
 
   const backButton = (
     <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
@@ -38,7 +37,9 @@ export function Intro({ onStart, onBack }: IntroProps) {
     <Page className="flex flex-col">
       <Box className="flex flex-1 flex-col items-center justify-center gap-xl text-center">
         <Box className="flex flex-col gap-xs">
-          <Text variant="display">Hi there, {firstNameQuery.data}!</Text>
+          <Text variant="display">
+            {firstNameQuery.data === "" ? "Hi there!" : `Hi there, ${firstNameQuery.data}!`}
+          </Text>
           <Text variant="body-l">Let’s figure out what occasion you need styling for</Text>
         </Box>
         <Box className="flex flex-col items-center gap-xs">

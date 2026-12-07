@@ -277,7 +277,7 @@ func insertTestUser(t *testing.T, db *sql.DB) uuid.UUID {
 	t.Helper()
 
 	id := uuid.New()
-	if _, err := db.ExecContext(context.Background(), `INSERT INTO users (id) VALUES ($1)`, id); err != nil {
+	if _, err := db.ExecContext(context.Background(), `INSERT INTO users (id, first_name) VALUES ($1, 'Test')`, id); err != nil {
 		t.Fatalf("insert user: %v", err)
 	}
 	t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM users WHERE id = $1`, id) })
