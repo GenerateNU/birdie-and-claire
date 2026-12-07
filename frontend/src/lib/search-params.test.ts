@@ -66,12 +66,10 @@ describe("repeatedSearchParam", () => {
     ]);
     expect(collections.parse(defaultParseSearch("?collection=a").collection)).toEqual(["a"]);
   });
-});
 
-describe("repeatedSearchParam in a search schema", () => {
-  const search = z.object({ collection: repeatedSearchParam(z.coerce.string()) });
+  test("reads a missing key in a search schema as an empty list", () => {
+    const search = z.object({ collection: collections });
 
-  test("reads a missing key as an empty list", () => {
     expect(search.parse({})).toEqual({ collection: [] });
   });
 });

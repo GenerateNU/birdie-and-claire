@@ -10,8 +10,8 @@ export type CatalogFilter = Omit<
 
 type CatalogTab = {
   label: string;
-  /** My Pieces filters by the API's category of the same name. The backend's categoryConditions
-   * spells out the same rule as filter, and has to change with it. */
+  /** My Pieces filters by the API's category of the same name. The backend's owned products
+   * repository spells out the same rule as filter in ListOwnedProducts, and has to change with it. */
   value: ProductCategory;
   filter: Pick<CatalogFilter, "slot" | "product_type" | "exclude_product_type">;
 };

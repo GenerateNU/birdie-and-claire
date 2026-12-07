@@ -36,8 +36,8 @@ export function CollectionFilter({ collectionIds, onCollectionIdsChange }: Colle
         value: collection.id,
         label: `${collection.name} (${collection.outfit_count})`,
       }))}
-      value={collectionIds}
-      onValueChange={onCollectionIdsChange}
+      checked={collectionIds}
+      onCheckedChange={onCollectionIdsChange}
       disabled={collections.length === 0}
       onLoadMore={hasNextPage ? loadMore : undefined}
       onRetryLoadMore={isFetchNextPageError ? () => void fetchNextPage() : undefined}

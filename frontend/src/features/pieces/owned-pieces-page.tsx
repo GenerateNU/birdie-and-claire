@@ -47,16 +47,9 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
           <FilterMenu
             label="Filter"
             options={catalogTabs}
-            value={categories}
-            onValueChange={(nextCategories) =>
-              void navigate({
-                to: "/profile/pieces",
-                search: {
-                  category: catalogTabs
-                    .filter((tab) => nextCategories.includes(tab.value))
-                    .map((tab) => tab.value),
-                },
-              })
+            checked={categories}
+            onCheckedChange={(nextCategories) =>
+              void navigate({ to: "/profile/pieces", search: { category: nextCategories } })
             }
           />
         </Box>
@@ -104,7 +97,8 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
     usePagination(
       listCurrentUserPiecesInfiniteOptions({
-        query: { limit: 20, category: filtered ? categories : undefined },
+        // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
+        query: { limit: 20, category: categories.length > 0 ? categories : undefined },
       }),
     );
 
@@ -177,7 +171,9 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
   if (filtered) {
     return (
       <EmptyState
-        title="No pieces in the chosen categories"
+        icon={CoatHangerIcon}
+        title="No pieces in the chosen categories yet"
+        description="Pieces you add in these categories show up here"
         action={{
           label: "Show all pieces",
           onClick: () => void navigate({ to: "/profile/pieces" }),

@@ -31,17 +31,18 @@ func TestPiecesListByCategory(t *testing.T) {
 	tunics := "Tunics"
 	cardigan := "cardigan"
 	birdieAndClaire := models.SourceBirdieAndClaire
+	const active = true
 
-	typedSweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &sweaters, true, now)
+	typedSweater := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &sweaters, active, now)
 	labeledSweater := insertTypedCatalogTop(t, db, &cardigan, now)
-	untypedTop := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, true, now)
-	tunic := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &tunics, true, now)
-	bottom := insertCatalogProduct(t, db, birdieAndClaire, models.SlotBottom, nil, true, now)
-	dress := insertCatalogProduct(t, db, birdieAndClaire, models.SlotOnePiece, nil, true, now)
-	accessory := insertCatalogProduct(t, db, birdieAndClaire, models.SlotAccessory, nil, true, now)
-	shoe := insertCatalogProduct(t, db, birdieAndClaire, models.SlotShoe, nil, true, now)
+	untypedTop := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, nil, active, now)
+	tunic := insertCatalogProduct(t, db, birdieAndClaire, models.SlotTop, &tunics, active, now)
+	bottom := insertCatalogProduct(t, db, birdieAndClaire, models.SlotBottom, nil, active, now)
+	jumpsuit := insertCatalogProduct(t, db, birdieAndClaire, models.SlotOnePiece, nil, active, now)
+	accessory := insertCatalogProduct(t, db, birdieAndClaire, models.SlotAccessory, nil, active, now)
+	shoe := insertCatalogProduct(t, db, birdieAndClaire, models.SlotShoe, nil, active, now)
 
-	for _, productID := range []uuid.UUID{typedSweater, labeledSweater, untypedTop, tunic, bottom, dress, accessory, shoe} {
+	for _, productID := range []uuid.UUID{typedSweater, labeledSweater, untypedTop, tunic, bottom, jumpsuit, accessory, shoe} {
 		if err := service.AddOwnedProducts(ctx, []uuid.UUID{productID}); err != nil {
 			t.Fatalf("add %s: %v", productID, err)
 		}
@@ -55,20 +56,22 @@ func TestPiecesListByCategory(t *testing.T) {
 		{name: "tops", categories: []models.ProductCategory{models.CategoryTops}, want: []uuid.UUID{tunic, untypedTop}},
 		{name: "sweaters", categories: []models.ProductCategory{models.CategorySweaters}, want: []uuid.UUID{labeledSweater, typedSweater}},
 		{name: "bottoms", categories: []models.ProductCategory{models.CategoryBottoms}, want: []uuid.UUID{bottom}},
-		{name: "jumpsuits", categories: []models.ProductCategory{models.CategoryJumpsuits}, want: []uuid.UUID{dress}},
+		{name: "jumpsuits", categories: []models.ProductCategory{models.CategoryJumpsuits}, want: []uuid.UUID{jumpsuit}},
 		{name: "accessories", categories: []models.ProductCategory{models.CategoryAccessories}, want: []uuid.UUID{accessory}},
 		{name: "shoes", categories: []models.ProductCategory{models.CategoryShoes}, want: []uuid.UUID{shoe}},
 		{name: "sweaters or bottoms", categories: []models.ProductCategory{models.CategorySweaters, models.CategoryBottoms}, want: []uuid.UUID{bottom, labeledSweater, typedSweater}},
-		{name: "every category", categories: models.ProductCategories, want: []uuid.UUID{shoe, accessory, dress, bottom, tunic, untypedTop, labeledSweater, typedSweater}},
+		{name: "every category", categories: models.ProductCategories, want: []uuid.UUID{shoe, accessory, jumpsuit, bottom, tunic, untypedTop, labeledSweater, typedSweater}},
 	}
 	for _, tc := range cases {
-		page, err := service.ListOwnedProducts(ctx, tc.categories, cursorParams(t, 20, ""))
-		if err != nil {
-			t.Fatalf("list %s: %v", tc.name, err)
-		}
-		if got := ownedIDs(page.Items); !slices.Equal(got, tc.want) {
-			t.Errorf("%s = %v, want %v", tc.name, got, tc.want)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			page, err := service.ListOwnedProducts(ctx, tc.categories, cursorParams(t, 20, ""))
+			if err != nil {
+				t.Fatalf("list: %v", err)
+			}
+			if got := ownedIDs(page.Items); !slices.Equal(got, tc.want) {
+				t.Errorf("pieces = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

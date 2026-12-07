@@ -10,7 +10,17 @@ type RouterSearch = Parameters<SearchSerializer>[0];
  * repeated key back as an array, so links stay readable and match how the API takes lists.
  */
 export function stringifySearch(search: RouterSearch): string {
-  const { arrays, others } = splitArrays(search);
+  const arrays: [string, unknown[]][] = [];
+  const others: RouterSearch = {};
+
+  for (const [key, value] of Object.entries(search)) {
+    if (Array.isArray(value)) {
+      arrays.push([key, value]);
+    } else {
+      others[key] = value;
+    }
+  }
+
   const params = new URLSearchParams(defaultStringifySearch(others));
 
   for (const [key, values] of arrays) {
@@ -25,21 +35,6 @@ export function stringifySearch(search: RouterSearch): string {
   const query = params.toString();
 
   return query === "" ? "" : `?${query}`;
-}
-
-function splitArrays(search: RouterSearch) {
-  const arrays: [string, unknown[]][] = [];
-  const others: RouterSearch = {};
-
-  for (const [key, value] of Object.entries(search)) {
-    if (Array.isArray(value)) {
-      arrays.push([key, value]);
-    } else {
-      others[key] = value;
-    }
-  }
-
-  return { arrays, others };
 }
 
 /**

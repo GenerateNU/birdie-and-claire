@@ -57,8 +57,8 @@ function SavedOutfits({ collectionIds }: { collectionIds: string[] }) {
     );
   }
 
-  if (saved.status === "missing-collection") {
-    return <EmptyState title="A chosen collection no longer exists" action={showAllOutfits} />;
+  if (saved.status === "collection-not-found") {
+    return <EmptyState title="Collection not found" action={showAllOutfits} />;
   }
 
   if (saved.status === "error") {
@@ -69,7 +69,7 @@ function SavedOutfits({ collectionIds }: { collectionIds: string[] }) {
     <EmptyState
       icon={CoatHangerIcon}
       title="No outfits in the chosen collections yet"
-      description="Outfits you add to them show up here"
+      description="Outfits you add to these collections show up here"
       action={showAllOutfits}
     />
   ) : (

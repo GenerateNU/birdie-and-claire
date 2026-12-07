@@ -123,15 +123,12 @@ func (s *outfitService) cartURL(cartItems ...string) string {
 
 func (s *outfitService) List(ctx context.Context, collectionIDs []uuid.UUID, params pagination.CursorParams) (models.ListOutfitsResponse, error) {
 	userID := auth.UserID(ctx)
-	// nil tells the repository to keep every outfit.
-	var inCollections []uuid.UUID
 	if len(collectionIDs) > 0 {
 		if err := s.repo.Collection.CheckOwned(ctx, collectionIDs, userID); err != nil {
 			return models.ListOutfitsResponse{}, err
 		}
-		inCollections = collectionIDs
 	}
-	rows, total, err := s.repo.Outfit.List(ctx, userID, inCollections, params)
+	rows, total, err := s.repo.Outfit.List(ctx, userID, collectionIDs, params)
 	if err != nil {
 		return models.ListOutfitsResponse{}, err
 	}

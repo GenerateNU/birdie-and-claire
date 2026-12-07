@@ -7,17 +7,17 @@ import { LoadMoreSentinel } from "@/design-system/components/status/load-more-se
 import { Box } from "@/design-system/primitives/box";
 import { Divider } from "@/design-system/primitives/divider";
 
-type FilterMenuOption = {
-  value: string;
+type FilterMenuOption<Value extends string> = {
+  value: Value;
   label: string;
 };
 
-type FilterMenuProps = {
+type FilterMenuProps<Value extends string> = {
   label: string;
-  options: FilterMenuOption[];
-  /** The ticked options' values. Empty when the filter is off. */
-  value: string[];
-  onValueChange: (values: string[]) => void;
+  options: FilterMenuOption<Value>[];
+  /** The checked options' values. Empty when the filter is off. */
+  checked: Value[];
+  onCheckedChange: (checked: Value[]) => void;
   disabled?: boolean;
   /** Called when the last option scrolls into view. Leave it out once every option is loaded. */
   onLoadMore?: () => void;
@@ -33,31 +33,29 @@ const rowClasses =
 
 /**
  * A primary button that opens a list of options with checkboxes below it, right-aligned. Any number
- * can be ticked, and the list stays open while ticking. The button shows how many are ticked.
+ * can be checked, and the list stays open while checking. The button shows how many are checked.
  */
-export function FilterMenu({
+export function FilterMenu<Value extends string>({
   label,
   options,
-  value,
-  onValueChange,
+  checked,
+  onCheckedChange,
   disabled = false,
   onLoadMore,
   onRetryLoadMore,
-}: FilterMenuProps) {
-  const ticked = new Set(value);
-
-  function toggleOption(optionValue: string, checked: boolean) {
-    onValueChange(
-      checked
-        ? [...value, optionValue]
-        : value.filter((tickedValue) => tickedValue !== optionValue),
+}: FilterMenuProps<Value>) {
+  function toggleOption(optionValue: Value, optionChecked: boolean) {
+    onCheckedChange(
+      optionChecked
+        ? [...checked, optionValue]
+        : checked.filter((checkedValue) => checkedValue !== optionValue),
     );
   }
 
   return (
     <BaseMenu.Root modal={false}>
       <BaseMenu.Trigger disabled={disabled} className={buttonClasses("primary", "md")}>
-        {value.length > 0 ? `${label} (${value.length})` : label}
+        {checked.length > 0 ? `${label} (${checked.length})` : label}
         <CaretDownIcon size={buttonIconSize.md} aria-hidden="true" />
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
@@ -65,11 +63,11 @@ export function FilterMenu({
           {/* Figma's Filter Dropdown is 238px wide; no token matches. Base UI sets --available-height
               to the room below the button, so a long list scrolls. */}
           <BaseMenu.Popup className="scrollbar-thin flex max-h-[var(--available-height)] w-[238px] flex-col overflow-y-auto border bg-card py-xxs shadow-menu focus:outline-none">
-            {/* Disabled rather than hidden while nothing is ticked, so ticking the first option
+            {/* Disabled rather than hidden while nothing is checked, so checking the first option
                 doesn't push the list down under the pointer. */}
             <BaseMenu.Item
-              onClick={() => onValueChange([])}
-              disabled={value.length === 0}
+              onClick={() => onCheckedChange([])}
+              disabled={checked.length === 0}
               closeOnClick={false}
               className={`${rowClasses} justify-end text-label-l text-primary data-[disabled]:cursor-default data-[disabled]:text-disabled`}
             >
@@ -81,13 +79,13 @@ export function FilterMenu({
             {options.map((option) => (
               <BaseMenu.CheckboxItem
                 key={option.value}
-                checked={ticked.has(option.value)}
-                onCheckedChange={(checked) => toggleOption(option.value, checked)}
+                checked={checked.includes(option.value)}
+                onCheckedChange={(optionChecked) => toggleOption(option.value, optionChecked)}
                 closeOnClick={false}
                 className={`${rowClasses} group justify-between gap-md text-body-l text-primary`}
               >
                 <Box className="min-w-0 break-words">{option.label}</Box>
-                <CheckboxIndicator checked={ticked.has(option.value)} />
+                <CheckboxIndicator checked={checked.includes(option.value)} />
               </BaseMenu.CheckboxItem>
             ))}
             {onLoadMore && <LoadMoreSentinel as="div" onVisible={onLoadMore} />}

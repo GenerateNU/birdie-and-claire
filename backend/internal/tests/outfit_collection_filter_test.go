@@ -45,8 +45,11 @@ func TestListOutfitsInAnyOfTheCollectionsPagesNewestFirstOnce(t *testing.T) {
 	}{
 		{name: "one collection", collectionIDs: []uuid.UUID{work.ID}, want: []uuid.UUID{saved.ids[0], saved.ids[2]}},
 		{name: "two collections", collectionIDs: []uuid.UUID{work.ID, weekend.ID}, want: []uuid.UUID{saved.ids[0], saved.ids[2], saved.ids[3]}},
+		// The API rejects a repeated ID, but only as text, so the same ID in two letter cases gets here.
+		{name: "one collection twice", collectionIDs: []uuid.UUID{work.ID, work.ID}, want: []uuid.UUID{saved.ids[0], saved.ids[2]}},
 		{name: "an empty collection", collectionIDs: []uuid.UUID{empty.ID}, want: []uuid.UUID{}},
 		{name: "no collection", collectionIDs: nil, want: saved.ids},
+		{name: "an empty list", collectionIDs: []uuid.UUID{}, want: saved.ids},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,7 +118,11 @@ func TestListOutfitsValidatesCollectionIDs(t *testing.T) {
 
 	id := uuid.NewString()
 	repeated := func(count int) string {
-		return "?collection_id=" + strings.Join(newProductIDs(count), "&collection_id=")
+		ids := make([]string, 0, count)
+		for range count {
+			ids = append(ids, uuid.NewString())
+		}
+		return "?collection_id=" + strings.Join(ids, "&collection_id=")
 	}
 	tests := []struct {
 		name       string
@@ -128,6 +135,8 @@ func TestListOutfitsValidatesCollectionIDs(t *testing.T) {
 		{name: "a hundred and one", query: repeated(101), wantStatus: http.StatusUnprocessableEntity},
 		{name: "not a UUID", query: "?collection_id=nope", wantStatus: http.StatusUnprocessableEntity},
 		{name: "repeated", query: "?collection_id=" + id + "&collection_id=" + id, wantStatus: http.StatusUnprocessableEntity},
+		// uniqueItems compares the raw text, so CheckOwned has to count each collection once itself.
+		{name: "repeated in another case", query: "?collection_id=" + id + "&collection_id=" + strings.ToUpper(id), wantStatus: http.StatusNoContent},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

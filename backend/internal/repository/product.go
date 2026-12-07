@@ -585,15 +585,21 @@ func wordPatterns(words []string) []string {
 	return patterns
 }
 
-// productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders. product_type is NULL for some products, and
-// IS DISTINCT FROM keeps those when a type is excluded. The store leaves some sweaters untyped, so a product with no
-// type labeled sweater, cardigan or poncho also counts as Sweaters. COALESCE keeps an unlabeled product's check false,
-// not NULL, so NOT (...) does not drop every unlabeled product from a list that excludes Sweaters.
+// productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders.
+// product_type is NULL for some products, and productTypeIs keeps those when a type is excluded.
 func productTypeConditions(productType, excludeProductType string) string {
-	return `(` + productType + `::text = '' OR p.product_type = ` + productType + `::text
-			OR (` + productType + `::text = 'Sweaters' AND ` + labeledSweater + `))
-		AND (` + excludeProductType + `::text = '' OR (p.product_type IS DISTINCT FROM ` + excludeProductType + `::text
-			AND NOT (` + excludeProductType + `::text = 'Sweaters' AND ` + labeledSweater + `)))`
+	return `(` + productType + `::text = '' OR ` + productTypeIs(productType+`::text`) + `)
+		AND (` + excludeProductType + `::text = '' OR NOT ` + productTypeIs(excludeProductType+`::text`) + `)`
+}
+
+// productTypeIs is the SQL that keeps a product p of productType, a SQL text expression. The store leaves some
+// sweaters untyped, so for Sweaters a product with no type labeled sweater, cardigan or poncho counts too. It is never
+// NULL, so NOT (...) leaves out exactly the products it keeps: IS NOT DISTINCT FROM is false for a NULL product_type,
+// and COALESCE keeps an unlabeled product's label check false.
+func productTypeIs(productType string) string {
+	return `(p.product_type IS NOT DISTINCT FROM ` + productType + `
+		OR (` + productType + ` = 'Sweaters' AND p.product_type IS NULL
+			AND COALESCE(p.secondary_type, '') IN ('sweater', 'cardigan', 'poncho')))`
 }
 
 // secondaryTypeConditions is the SQL for a models.SecondaryTypeFilter on products p, shared so a card filters alike in
@@ -604,8 +610,6 @@ func secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes string) strin
 		-- an unlabeled top (NULL) and a plain one ('') both stay in
 		AND COALESCE(p.secondary_type, '') <> ALL(COALESCE(` + excludeSecondaryTypes + `::text[], '{}'))`
 }
-
-const labeledSweater = `p.product_type IS NULL AND COALESCE(p.secondary_type, '') IN ('sweater', 'cardigan', 'poncho')`
 
 // productRowSource selects a product list's rows as (id, sorted_at). It may use $1, the user's ID, and gets one
 // placeholder per extra query arg, in order, so it never has to count the arguments that come before them. The SQL it

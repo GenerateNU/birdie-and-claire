@@ -31,8 +31,8 @@ type OutfitRepository interface {
 	Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Share(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Unshare(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
-	// List returns userID's outfits, newest first. A nil collectionIDs keeps every outfit; otherwise it keeps the
-	// outfits in any of them, each once, and does not check who owns the collections. total counts the outfits that
+	// List returns userID's outfits, newest first. A nil or empty collectionIDs keeps every outfit; otherwise it keeps
+	// the outfits in any of them, each once, and does not check who owns the collections. total counts the outfits that
 	// match across every page.
 	List(ctx context.Context, userID uuid.UUID, collectionIDs []uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
 	ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error)
@@ -310,8 +310,9 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, collectio
 			SELECT id, user_id, name, description, tags, shared_at, created_at, updated_at, count(*) OVER () AS total
 			FROM outfits
 			WHERE user_id = $1
-				-- EXISTS rather than a join, so an outfit in two of the collections is one row.
-				AND ($5::uuid[] IS NULL OR EXISTS (
+				-- A nil list arrives as NULL, whose cardinality is NULL too. EXISTS rather than a join, so an outfit in two
+				-- of the collections is one row.
+				AND (coalesce(cardinality($5::uuid[]), 0) = 0 OR EXISTS (
 					SELECT 1 FROM collection_outfits co WHERE co.outfit_id = outfits.id AND co.collection_id = ANY($5::uuid[])
 				))
 		), outfit_page AS (

@@ -25,7 +25,7 @@ export function BasePicker() {
 }
 
 function SavedOutfitBases() {
-  const saved = useSavedOutfits();
+  const saved = useSavedOutfits([]);
   const navigate = useNavigate();
 
   if (saved.status === "loading") {
@@ -42,8 +42,14 @@ function SavedOutfitBases() {
     );
   }
 
-  if (saved.status === "error") {
-    return <ErrorState message={saved.message} onRetry={saved.retry} />;
+  // Unfiltered, the list never answers "collection-not-found", so this only ever retries an error.
+  if (saved.status !== "loaded") {
+    return (
+      <ErrorState
+        message="Couldn't load your outfits."
+        onRetry={saved.status === "error" ? saved.retry : undefined}
+      />
+    );
   }
 
   if (isEmptyList(saved.outfits.length, saved.hasMore)) {

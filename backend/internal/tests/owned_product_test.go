@@ -201,7 +201,7 @@ func TestPiecesListMostRecentlyAddedFirstAcrossPages(t *testing.T) {
 }
 
 // Each Add is its own statement, so every list comes in the add order reversed.
-func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
+func TestPiecesListKeepsDemoAndInactiveProducts(t *testing.T) {
 	db := openTestDB(t)
 	userID := insertTestUser(t, db)
 	ctx := auth.WithUserID(context.Background(), userID)
@@ -234,8 +234,6 @@ func TestPiecesListByFilterKeepsDemoAndInactiveProducts(t *testing.T) {
 	}{
 		{name: "no filter", categories: nil, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop, sweater, bottom, shoe}},
 		{name: "tops", categories: []models.ProductCategory{models.CategoryTops}, want: []uuid.UUID{demoTop, inactiveTop, top, untypedTop}},
-		{name: "sweaters", categories: []models.ProductCategory{models.CategorySweaters}, want: []uuid.UUID{sweater}},
-		{name: "several categories", categories: []models.ProductCategory{models.CategoryBottoms, models.CategoryShoes}, want: []uuid.UUID{bottom, shoe}},
 	}
 	for _, tc := range cases {
 		page, err := service.ListOwnedProducts(ctx, tc.categories, cursorParams(t, 10, ""))

@@ -22,16 +22,13 @@ type SavedOutfitsLoaded = {
 
 type SavedOutfitsFlow =
   | { status: "loading" }
+  | { status: "collection-not-found" }
   | { status: "error"; message: string; retry: () => void }
   | SavedOutfitsLoaded;
 
-type FilteredSavedOutfitsFlow = SavedOutfitsFlow | { status: "missing-collection" };
-
-/** Every saved outfit, newest first, a page at a time. */
-export function useSavedOutfits(): SavedOutfitsFlow;
-/** The saved outfits in any of `collectionIds`, or every one when it is empty. */
-export function useSavedOutfits(collectionIds: string[]): FilteredSavedOutfitsFlow;
-export function useSavedOutfits(collectionIds: string[] = []): FilteredSavedOutfitsFlow {
+/** The saved outfits in any of `collectionIds`, or every one when it is empty, newest first, a page
+ * at a time. */
+export function useSavedOutfits(collectionIds: string[]): SavedOutfitsFlow {
   const {
     data,
     error,
@@ -43,13 +40,14 @@ export function useSavedOutfits(collectionIds: string[] = []): FilteredSavedOutf
     refetch,
   } = usePagination({
     ...listOutfitsInfiniteOptions({
-      // Left out rather than empty when unfiltered, so every caller shares one cached list.
+      // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
       query: {
         limit: OUTFIT_LIST_PAGE_SIZE,
         collection_id: collectionIds.length > 0 ? collectionIds : undefined,
       },
     }),
-    // The API answers 404 when any of the collections isn't the user's.
+    // The API answers 404 when a collection isn't the user's, and 422 for an ID that isn't a UUID or
+    // for more than 100 IDs.
     retry: retryUnlessCollectionNotFound,
   });
 
@@ -61,7 +59,7 @@ export function useSavedOutfits(collectionIds: string[] = []): FilteredSavedOutf
 
   // Before the data check: a refetch that finds a collection gone keeps the old pages in data.
   if (isCollectionNotFound(error)) {
-    return { status: "missing-collection" };
+    return { status: "collection-not-found" };
   }
 
   if (!data) {

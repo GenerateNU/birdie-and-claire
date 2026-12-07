@@ -23,7 +23,7 @@ func NewOwnedProductController(service services.OwnedProductService) *OwnedProdu
 
 type ListOwnedProductsInput struct {
 	pagination.CursorParams
-	Categories []models.ProductCategory `query:"category,explode" nullable:"false" uniqueItems:"true" doc:"Only pieces in one of these categories; repeat the parameter for more than one, without repeating a category. Every piece when left out. The tops category holds the tops that aren't sweaters. The sweaters category holds the tops typed Sweaters, plus the untyped tops labeled sweater, cardigan or poncho."`
+	Categories []models.ProductCategory `query:"category,explode" nullable:"false" uniqueItems:"true" doc:"Only pieces in at least one of these categories. Repeat the parameter for more than one, without repeating a category. Every piece when left out. Tops holds the tops that aren't sweaters. Sweaters holds the tops whose product type is Sweaters, and the tops with no product type labeled sweater, cardigan or poncho. Bottoms holds the bottoms. Jumpsuits holds the one-pieces, dresses included. Accessories holds the accessories. Shoes holds the shoes."`
 }
 
 type ListOwnedProductsOutput struct {

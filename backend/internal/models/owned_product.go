@@ -14,13 +14,6 @@ type OwnedProductResponse struct {
 	AddedAt time.Time `json:"added_at" doc:"When the user added the product to the pieces they own"`
 }
 
-// ProductTypeFilter is the product type half of an Add Items tab's rule, which the catalog list takes as query params.
-// An empty ProductType or ExcludeProductType filters nothing.
-type ProductTypeFilter struct {
-	ProductType        string `query:"product_type" doc:"Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts."`
-	ExcludeProductType string `query:"exclude_product_type" doc:"Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too."`
-}
-
 // SecondaryTypeFilter splits the top slot into the editor's Jacket and Top cards; an empty list filters nothing.
 type SecondaryTypeFilter struct {
 	SecondaryTypes        []TopSecondaryType `query:"secondary_type,explode" nullable:"false" doc:"Only products with one of these secondary types; repeat the parameter for more than one. Applies to the top slot only; any other slot returns 422."`
