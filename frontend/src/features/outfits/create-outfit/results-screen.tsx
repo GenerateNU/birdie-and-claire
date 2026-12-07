@@ -28,6 +28,7 @@ import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { defaultOutfitName } from "@/features/outfits/default-outfit-name";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
+import { tagsSchema } from "@/features/outfits/outfit-tags";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
 
 type ResultsScreenProps = {
@@ -98,7 +99,7 @@ export function ResultsScreen({
 
   const suggestedTags = [occasion, ...(weatherLabel ? [`${weatherLabel} Weather`] : [])].filter(
     (tag, index, tags) =>
-      tag.length <= 30 &&
+      tag.length <= (tagsSchema.element.maxLength ?? Infinity) &&
       tags.findIndex((other) => other.toLowerCase() === tag.toLowerCase()) === index,
   );
 
