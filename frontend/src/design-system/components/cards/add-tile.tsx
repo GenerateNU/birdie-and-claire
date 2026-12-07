@@ -27,7 +27,7 @@ const sizeClasses = {
     iconSize: 28,
   },
   collection: {
-    tile: "h-collection w-collection gap-lg",
+    tile: "h-collection w-collection max-w-full gap-lg",
     textGap: "gap-sm",
     title: "text-label-l-strong",
     label: "text-label-m",

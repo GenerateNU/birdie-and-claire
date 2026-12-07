@@ -36,7 +36,7 @@ export { Tag } from "@/design-system/components/chips/tag";
 
 export { CheckboxList } from "@/design-system/components/choices/checkbox-list";
 
-export { ChoiceGroup } from "@/design-system/components/choices/choice-group";
+export { ChoiceButtons, ChoiceGroup } from "@/design-system/components/choices/choice-group";
 
 export { OptionTileGroup } from "@/design-system/components/choices/option-tile-group";
 

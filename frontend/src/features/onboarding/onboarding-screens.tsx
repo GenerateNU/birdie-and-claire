@@ -6,7 +6,16 @@ import hero from "@/design-system/assets/landing/hero.jpg";
 import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
 import welcomeLeft from "@/design-system/assets/onboarding/welcome-left.jpg";
 import welcomeRight from "@/design-system/assets/onboarding/welcome-right.jpg";
-import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text, TextButton } from "@/design-system";
+import {
+  Box,
+  Button,
+  CardImage,
+  ChoiceButtons,
+  Logo,
+  Page,
+  Text,
+  TextButton,
+} from "@/design-system";
 import { signOut } from "@/features/account/account";
 import { MotionDuration } from "@/design-system/tokens/motion";
 import { Spacing } from "@/design-system/tokens/spacing";
@@ -161,62 +170,35 @@ type ChoiceQuestionProps<T extends string> = {
   onSelect: (value: T) => void;
 };
 
-/** A question answered by picking a row, which moves the flow on. */
+/** A question answered by pressing a row, which moves the flow on. */
 export function ChoiceQuestion<T extends string>({
   heading,
   label,
   options,
   onSelect,
 }: ChoiceQuestionProps<T>) {
-  const [value, setValue] = useState<T | null>(null);
-  // Read in the click that follows a change, before the state update renders.
-  const valueRef = useRef<T | null>(null);
+  const [chosen, setChosen] = useState<T | null>(null);
   const advanceTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
-  function choose(next: T) {
-    valueRef.current = next;
-    setValue(next);
-  }
-
-  // Moves on after the picked row has shown as checked for a moment, so the press is confirmed.
-  function advance() {
-    const picked = valueRef.current;
-
-    if (picked === null) {
-      return;
-    }
-
+  // The pressed row shows as checked for a moment before the screen changes, so the press is
+  // confirmed.
+  function choose(value: T) {
+    setChosen(value);
     window.clearTimeout(advanceTimer.current);
-    advanceTimer.current = window.setTimeout(() => onSelect(picked), MotionDuration.fast);
+    advanceTimer.current = window.setTimeout(() => onSelect(value), MotionDuration.fast);
   }
 
-  // Choosing and moving on are separate. Arrow keys only choose: Base UI selects with a synthetic
-  // click on the hidden input, whose detail is 0. A pointer click moves on even on the row already
-  // checked, so a step reopens after Back; Space and Enter move on from the keyboard.
   return (
     <Box className="flex w-full flex-col items-center gap-xl">
       <Box className="flex flex-col items-center gap-xs text-center">{heading}</Box>
-      <Box
-        className="w-onboarding-choices max-w-full"
-        onClick={(event) => {
-          if (event.detail > 0) {
-            advance();
-          }
-        }}
-        onKeyUp={(event) => {
-          if (event.key === " " || event.key === "Enter") {
-            advance();
-          }
-        }}
-      >
-        <ChoiceGroup
+      <Box className="w-onboarding-choices max-w-full">
+        <ChoiceButtons
           accessibleLabel={label}
           options={options}
-          value={value}
-          onValueChange={choose}
-          hideRadio
+          chosen={chosen}
+          onChoose={choose}
         />
       </Box>
     </Box>

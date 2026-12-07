@@ -1,3 +1,4 @@
+import { Button as BaseButton } from "@base-ui/react/button";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
@@ -97,5 +98,48 @@ export function ChoiceGroup<T extends string>({
         );
       })}
     </BaseRadioGroup>
+  );
+}
+
+type ChoiceButtonOption<T extends string> = {
+  label: string;
+  subtitle?: string;
+  value: T;
+};
+
+type ChoiceButtonsProps<T extends string> = {
+  /** Names the group for screen readers, such as the question above it. */
+  accessibleLabel: string;
+  options: ChoiceButtonOption<T>[];
+  /** The option just pressed, drawn checked while the screen moves on. */
+  chosen: T | null;
+  onChoose: (value: T) => void;
+};
+
+/** ChoiceGroup's rows as buttons, for a question where answering moves the flow on. Each row is one
+ * press, so arrow keys, screen readers, and pointers all answer the same way. */
+export function ChoiceButtons<T extends string>({
+  accessibleLabel,
+  options,
+  chosen,
+  onChoose,
+}: ChoiceButtonsProps<T>) {
+  return (
+    <Box role="group" aria-label={accessibleLabel} className="flex flex-col gap-sm">
+      {options.map((option) => (
+        <BaseButton
+          key={option.value}
+          type="button"
+          onClick={() => onChoose(option.value)}
+          data-checked={option.value === chosen ? "" : undefined}
+          className={`${rowClasses} ${rowStateClasses.enabled}`}
+        >
+          <Box className="flex min-w-0 flex-1 flex-col gap-xxs">
+            <Box className="text-label-m uppercase">{option.label}</Box>
+            {option.subtitle && <Box className="text-body-s text-secondary">{option.subtitle}</Box>}
+          </Box>
+        </BaseButton>
+      ))}
+    </Box>
   );
 }
