@@ -19,7 +19,6 @@ export function Landing({ signedIn }: LandingProps) {
         <Hero signedIn={signedIn} />
         <Box
           id="features"
-          data-scroll-snap="landing"
           className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:scroll-mt-landing-header lg:px-xxxl"
         >
           <Box className="relative mx-auto w-full max-w-landing-features">
@@ -53,7 +52,7 @@ function Hero({ signedIn }: HeroProps) {
   const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, scale: 1.12 });
 
   return (
-    <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:snap-start lg:px-xxxl">
+    <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:px-xxxl">
       <img
         ref={photoRef}
         src={heroPhoto}
