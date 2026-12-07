@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState, type RefObject } from "react";
 
 import { listCurrentUserPiecesInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
+import type { ProductCategory } from "@/api/generated/types.gen";
 import {
   AddTile,
   Box,
@@ -16,22 +17,21 @@ import {
   Text,
   useToast,
 } from "@/design-system";
-import { type CatalogTabFilter, catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
 import { PiecePicker, saveOwnedPiecesMutationKey } from "@/features/pieces/piece-picker";
 import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
 
 type OwnedPiecesPageProps = {
-  /** An Add Items tab's value, or undefined for every piece. */
-  category: string | undefined;
+  /** Empty for every piece. */
+  categories: ProductCategory[];
 };
 
-/** My Pieces, filtered to one Add Items tab when `category` is set. */
-export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
+/** My Pieces, filtered to the pieces in any of `categories` when it has some. */
+export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
   const toast = useToast();
-  const categoryTab = catalogTabs.find((tab) => tab.value === category);
   const [adding, setAdding] = useState(false);
   const piecesRef = useRef<HTMLDivElement>(null);
   // A first save swaps the empty state, and the Add items button that opened the modal, for the
@@ -47,11 +47,15 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
           <FilterMenu
             label="Filter"
             options={catalogTabs}
-            value={category ?? null}
-            onValueChange={(nextCategory) =>
+            value={categories}
+            onValueChange={(nextCategories) =>
               void navigate({
                 to: "/profile/pieces",
-                search: nextCategory === null ? {} : { category: nextCategory },
+                search: {
+                  category: catalogTabs
+                    .filter((tab) => nextCategories.includes(tab.value))
+                    .map((tab) => tab.value),
+                },
               })
             }
           />
@@ -59,7 +63,7 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
         <Text variant="body-l">Pieces that I own from Birdie & Claire</Text>
       </Box>
       <OwnedPieces
-        filter={categoryTab?.filter}
+        categories={categories}
         piecesRef={piecesRef}
         onAdd={() => {
           closedBySave.current = false;
@@ -89,14 +93,20 @@ export function OwnedPiecesPage({ category }: OwnedPiecesPageProps) {
 }
 
 type OwnedPiecesProps = {
-  filter: CatalogTabFilter | undefined;
+  categories: ProductCategory[];
   piecesRef: RefObject<HTMLDivElement | null>;
   onAdd: () => void;
 };
 
-function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
+function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
+  const filtered = categories.length > 0;
+
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
-    usePagination(listCurrentUserPiecesInfiniteOptions({ query: { limit: 20, ...filter } }));
+    usePagination(
+      listCurrentUserPiecesInfiniteOptions({
+        query: { limit: 20, category: filtered ? categories : undefined },
+      }),
+    );
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
@@ -130,7 +140,7 @@ function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
     // piece, when the empty state replaces the list.
     <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
       {pieces.length === 0 ? (
-        <NoPieces filtered={filter !== undefined} onAdd={onAdd} />
+        <NoPieces filtered={filtered} onAdd={onAdd} />
       ) : (
         <>
           {/* No scroll anchoring: when a removed piece above the fold leaves, Chrome would scroll up a
@@ -141,7 +151,7 @@ function OwnedPieces({ filter, piecesRef, onAdd }: OwnedPiecesProps) {
               <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
             ))}
             {/* Saved outfits hides its add tile while filtered too. */}
-            {filter === undefined && (
+            {!filtered && (
               <li>
                 <AddTile title="Something else?" label="Add your own" onClick={onAdd} />
               </li>
@@ -167,7 +177,7 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
   if (filtered) {
     return (
       <EmptyState
-        title="No pieces in this category"
+        title="No pieces in the chosen categories"
         action={{
           label: "Show all pieces",
           onClick: () => void navigate({ to: "/profile/pieces" }),

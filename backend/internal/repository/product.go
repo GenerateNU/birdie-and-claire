@@ -585,8 +585,7 @@ func wordPatterns(words []string) []string {
 	return patterns
 }
 
-// productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders, so the
-// catalog and pieces lists apply a tab's type rule the same way. product_type is NULL for some products, and
+// productTypeConditions is the SQL for a models.ProductTypeFilter on products p, given its two placeholders. product_type is NULL for some products, and
 // IS DISTINCT FROM keeps those when a type is excluded. The store leaves some sweaters untyped, so a product with no
 // type labeled sweater, cardigan or poncho also counts as Sweaters. COALESCE keeps an unlabeled product's check false,
 // not NULL, so NOT (...) does not drop every unlabeled product from a list that excludes Sweaters.

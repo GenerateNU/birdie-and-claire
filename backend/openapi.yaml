@@ -771,6 +771,15 @@ components:
         - next_cursor
         - has_more
       type: object
+    ProductCategory:
+      enum:
+        - tops
+        - sweaters
+        - bottoms
+        - jumpsuits
+        - accessories
+        - shoes
+      type: string
     ProductImageResponse:
       additionalProperties: false
       properties:
@@ -1718,6 +1727,17 @@ paths:
           schema:
             description: Opaque cursor from a previous page's next_cursor
             type: string
+        - description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. Every collection must be the user's, or the request returns 404. Every outfit when left out.
+          explode: true
+          in: query
+          name: collection_id
+          schema:
+            description: Only outfits in at least one of these collections; an outfit in several of them appears once. Repeat the parameter for more than one, without repeating an ID. Every collection must be the user's, or the request returns 404. Every outfit when left out.
+            items:
+              type: string
+            maxItems: 100
+            type: array
+            uniqueItems: true
       responses:
         "200":
           content:
@@ -2313,35 +2333,16 @@ paths:
           schema:
             description: Opaque cursor from a previous page's next_cursor
             type: string
-        - description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+        - description: Only pieces in one of these categories; repeat the parameter for more than one, without repeating a category. Every piece when left out. The tops category holds the tops that aren't sweaters. The sweaters category holds the tops typed Sweaters, plus the untyped tops labeled sweater, cardigan or poncho.
           explode: true
           in: query
-          name: slot
+          name: category
           schema:
-            description: Only these slots; repeat the parameter for more than one. Every slot when left out.
+            description: Only pieces in one of these categories; repeat the parameter for more than one, without repeating a category. Every piece when left out. The tops category holds the tops that aren't sweaters. The sweaters category holds the tops typed Sweaters, plus the untyped tops labeled sweater, cardigan or poncho.
             items:
-              enum:
-                - top
-                - one_piece
-                - bottom
-                - shoe
-                - accessory
-              type: string
+              $ref: "#/components/schemas/ProductCategory"
             type: array
-        - description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
-          explode: false
-          in: query
-          name: product_type
-          schema:
-            description: Only products of this product type. For Sweaters, a product with no type labeled sweater, cardigan or poncho also counts.
-            type: string
-        - description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
-          explode: false
-          in: query
-          name: exclude_product_type
-          schema:
-            description: Leave out products of this product type. Products with no type stay in, except that for Sweaters a product with no type labeled sweater, cardigan or poncho is left out too.
-            type: string
+            uniqueItems: true
       responses:
         "200":
           content:

@@ -1,16 +1,17 @@
 import { listOutfitsInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse } from "@/api/generated/types.gen";
+import {
+  isCollectionNotFound,
+  retryUnlessCollectionNotFound,
+} from "@/features/collections/collection-query";
+import { OUTFIT_LIST_PAGE_SIZE } from "@/features/outfits/saved-outfits";
 import { useLoadMore } from "@/lib/use-load-more";
 import { usePagination } from "@/lib/use-pagination";
-
-// 12 fills whole rows at 2, 3, 4 and 6 columns. Each outfit costs one garment cut-out per product,
-// so pages stay small.
-const PAGE_SIZE = 12;
 
 type SavedOutfitsLoaded = {
   status: "loaded";
   outfits: OutfitResponse[];
-  /** Every saved outfit, counting pages not loaded yet. */
+  /** Every outfit the list holds, counting pages not loaded yet. */
   total: number;
   hasMore: boolean;
   loadMore: () => void;
@@ -24,14 +25,43 @@ type SavedOutfitsFlow =
   | { status: "error"; message: string; retry: () => void }
   | SavedOutfitsLoaded;
 
-export function useSavedOutfits(): SavedOutfitsFlow {
-  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
-    usePagination(listOutfitsInfiniteOptions({ query: { limit: PAGE_SIZE } }));
+type FilteredSavedOutfitsFlow = SavedOutfitsFlow | { status: "missing-collection" };
+
+/** Every saved outfit, newest first, a page at a time. */
+export function useSavedOutfits(): SavedOutfitsFlow;
+/** The saved outfits in any of `collectionIds`, or every one when it is empty. */
+export function useSavedOutfits(collectionIds: string[]): FilteredSavedOutfitsFlow;
+export function useSavedOutfits(collectionIds: string[] = []): FilteredSavedOutfitsFlow {
+  const {
+    data,
+    error,
+    isPending,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    refetch,
+  } = usePagination({
+    ...listOutfitsInfiniteOptions({
+      // Left out rather than empty when unfiltered, so every caller shares one cached list.
+      query: {
+        limit: OUTFIT_LIST_PAGE_SIZE,
+        collection_id: collectionIds.length > 0 ? collectionIds : undefined,
+      },
+    }),
+    // The API answers 404 when any of the collections isn't the user's.
+    retry: retryUnlessCollectionNotFound,
+  });
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
   if (isPending) {
     return { status: "loading" };
+  }
+
+  // Before the data check: a refetch that finds a collection gone keeps the old pages in data.
+  if (isCollectionNotFound(error)) {
+    return { status: "missing-collection" };
   }
 
   if (!data) {

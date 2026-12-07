@@ -1,33 +1,26 @@
 import type { Query, QueryClient } from "@tanstack/react-query";
 
 import { listBirdieAndClaireProductsInfiniteQueryKey } from "@/api/generated/@tanstack/react-query.gen";
-import type {
-  ListBirdieAndClaireProductsData,
-  ListCurrentUserPiecesData,
-} from "@/api/generated/types.gen";
+import type { ListBirdieAndClaireProductsData, ProductCategory } from "@/api/generated/types.gen";
 
 export type CatalogFilter = Omit<
   ListBirdieAndClaireProductsData["query"],
   "limit" | "cursor" | "q"
 >;
 
-type CatalogTabParam = "slot" | "product_type" | "exclude_product_type";
-
-/** What a tab picks by. It filters My Pieces too, so it is checked against both lists' params, and a
- * param either list drops or renames fails the build. */
-export type CatalogTabFilter = Pick<CatalogFilter, CatalogTabParam> &
-  Pick<NonNullable<ListCurrentUserPiecesData["query"]>, CatalogTabParam>;
-
 type CatalogTab = {
   label: string;
-  value: string;
-  filter: CatalogTabFilter;
+  /** My Pieces filters by the API's category of the same name. The backend's categoryConditions
+   * spells out the same rule as filter, and has to change with it. */
+  value: ProductCategory;
+  filter: Pick<CatalogFilter, "slot" | "product_type" | "exclude_product_type">;
 };
 
 // Shopify's product type for sweaters, which sit in the top slot with every other top.
 const sweaterProductType = "Sweaters";
 
-/** The Add Items tabs from Figma, plus Shoes, which Figma leaves out. A dress sits under Jumpsuits. */
+/** The Add Items tabs from Figma, plus Shoes, which Figma leaves out. A dress sits under Jumpsuits.
+ * My Pieces' filter lists the same labels, in this order. */
 export const catalogTabs: CatalogTab[] = [
   {
     label: "Tops",
