@@ -67,6 +67,12 @@ export const ItemCardSize = {
 // the photo, the 8px gap, and a one-line name.
 export const ItemGridHeight = "518px";
 
+// About how much of the screen's height a picker modal's header, tabs, buttons, and margin take,
+// so its item grid (`h-item-grid-fit`) gets the rest of a short screen. On a phone, onboarding's Add
+// Items modal also stacks its search and buttons and wraps its subtitle, which comes to about 430px,
+// measured at 375px wide (`h-item-grid-fit-phone`).
+export const ItemPickerReservedHeight = { DEFAULT: "300px", phone: "430px" } as const;
+
 // The B&C stamp on an item card's photo (`size-stamp-*`), from Figma.
 export const StampSize = { md: "48px", sm: "36px" } as const;
 

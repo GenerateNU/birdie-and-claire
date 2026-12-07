@@ -167,15 +167,11 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
         }
       >
         {/* A fixed height, so the modal keeps one size whichever tab is open, capped so the modal
-            fits a short screen: 300px is about the modal's header, tabs, buttons, and margin. It
-            keeps at least a card photo's height, and on a screen too short for that the modal
-            scrolls. A scroll box clips on every side, so the padding leaves room for the selected
-            ring and hover outline outside the cards, and the negative margin keeps the grid where
-            Figma puts it. With fitsPhones, a phone also stacks the search and the buttons and wraps
-            the subtitle, which comes to about 430px, measured at 375px wide, and its smaller cards
-            set the floor. */}
+            fits a short screen. A scroll box clips on every side, so the padding leaves room for the
+            selected ring and hover outline outside the cards, and the negative margin keeps the grid
+            where Figma puts it. */}
         <Box
-          className={`scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm ${fitsPhones ? "max-sm:h-[clamp(theme(height.item-sm),100vh-430px,theme(height.item-grid))]" : ""}`}
+          className={`scrollbar-thin -m-sm h-item-grid-fit overflow-y-auto p-sm ${fitsPhones ? "max-sm:h-item-grid-fit-phone" : ""}`}
         >
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.

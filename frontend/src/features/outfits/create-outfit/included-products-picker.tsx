@@ -66,8 +66,8 @@ export function IncludedProductsPicker({ initialProducts, onStyle }: IncludedPro
           />
         }
       >
-        {/* Sized like the Add Items grid in PiecePicker, which explains the clamp and padding. */}
-        <Box className="scrollbar-thin -m-sm h-[clamp(theme(height.item-md),100vh-300px,theme(height.item-grid))] overflow-y-auto p-sm">
+        {/* Sized like the Add Items grid in PiecePicker, which explains the height and padding. */}
+        <Box className="scrollbar-thin -m-sm h-item-grid-fit overflow-y-auto p-sm">
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}

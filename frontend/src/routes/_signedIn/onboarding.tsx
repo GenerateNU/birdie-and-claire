@@ -112,16 +112,21 @@ function Onboarding() {
 
   function goTo(next: OnboardingStep) {
     const crossfades = crossfadedMoves.some(([from, to]) => from === step && to === next);
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!crossfades || !("startViewTransition" in document)) {
+    if (!crossfades || prefersReducedMotion || !("startViewTransition" in document)) {
       setStep(next);
 
       return;
     }
 
     // The browser blends a snapshot of the old screen into the new one, so parts both screens share
-    // stay still. flushSync puts the new screen in the DOM before the browser snapshots it.
-    document.startViewTransition(() => flushSync(() => setStep(next)));
+    // stay still. flushSync puts the new screen in the DOM before the browser snapshots it. The
+    // browser calls this a frame later, so a Back click in between has already moved off `step`,
+    // and this leaves it there.
+    document.startViewTransition(() =>
+      flushSync(() => setStep((current) => (current === step ? next : current))),
+    );
   }
 
   function toggle(field: PreferenceField, value: PreferenceValue, pressed: boolean) {

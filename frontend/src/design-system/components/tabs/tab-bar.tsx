@@ -11,7 +11,9 @@ const layoutClasses = {
   stacked: {
     bar: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",
     list: "flex gap-lg overflow-x-auto border-b sm:overflow-visible sm:border-b-0",
-    tab: `${tabClasses} shrink-0`,
+    // The scrolling list clips whatever reaches outside it, so on phones the focus ring sits inside
+    // the tab.
+    tab: `${tabClasses} shrink-0 max-sm:focus-visible:-outline-offset-focus-ring`,
   },
 };
 
