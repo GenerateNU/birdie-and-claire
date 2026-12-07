@@ -105,7 +105,8 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
 
   return (
     <>
-      {/* Columns are as many outfit-card widths (`width.outfit`) as fit, spread across the row. The
+      {/* Columns are as many outfit-card widths (`width.outfit`) as fit, spread across the row, or
+          one narrower column when the panel is too narrow for a card. The
           padding is the hover outline's width, so the outline stays inside the list. The tab panel
           scrolls, so a side margin would push the list past it and scroll it sideways; only the
           top and bottom take a negative margin. */}
@@ -113,7 +114,7 @@ export function OutfitList({ outfits, hasMore, onLoadMore, onOpen, addTile }: Ou
         ref={listRef}
         tabIndex={-1}
         aria-label="Saved outfits"
-        className="grid grid-cols-[repeat(auto-fill,theme(width.outfit))] justify-between gap-x-md gap-y-outfit-row p-card-hover -my-card-hover focus-ring"
+        className="grid grid-cols-[repeat(auto-fill,min(100%,theme(width.outfit)))] justify-between gap-x-md gap-y-outfit-row p-card-hover -my-card-hover focus-ring"
       >
         {outfits.map((outfit) => (
           <li key={outfit.id} data-outfit-id={outfit.id}>

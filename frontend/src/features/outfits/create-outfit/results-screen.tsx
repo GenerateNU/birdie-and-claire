@@ -147,15 +147,17 @@ export function ResultsScreen({
           onEdit={onEdit}
         />
       </Modal>
-      <Box className="relative flex min-h-0 flex-1 flex-col">
-        <Button
-          label="Back"
-          variant="ghost"
-          leadingIcon={ArrowLeftIcon}
-          className="absolute left-xxxl top-lg"
-          disabled={saveMutation.isPending}
-          onClick={selected ? () => setSelectedIndex(null) : onBack}
-        />
+      <Box className="flex min-h-0 flex-1 flex-col">
+        {/* Outside the scrolling list, so a card scrolled up can't cover it and take its clicks. */}
+        <Box className="flex shrink-0 px-xxxl pt-lg">
+          <Button
+            label="Back"
+            variant="ghost"
+            leadingIcon={ArrowLeftIcon}
+            disabled={saveMutation.isPending}
+            onClick={selected ? () => setSelectedIndex(null) : onBack}
+          />
+        </Box>
         {selectedIndex !== null && selected ? (
           <Box className="flex min-h-0 flex-1">
             <Box className="flex min-h-0 flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
@@ -193,7 +195,7 @@ export function ResultsScreen({
             </Box>
           </Box>
         ) : (
-          <Box className="flex flex-col items-center gap-xxxl overflow-y-auto p-xxxl">
+          <Box className="flex flex-col items-center gap-xxxl overflow-y-auto px-xxxl pb-xxxl">
             <Box className="flex flex-col items-center gap-xs text-center">
               <Text variant="headline">Select your favorite outfit</Text>
               <Text variant="caption" className="text-secondary">
