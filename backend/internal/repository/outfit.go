@@ -31,7 +31,10 @@ type OutfitRepository interface {
 	Delete(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Share(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	Unshare(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
-	List(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
+	// List returns userID's outfits, newest first. A nil or empty collectionIDs keeps every outfit; otherwise it keeps
+	// the outfits in any of them, each once. A collection that is missing or someone else's holds none of userID's
+	// outfits, so it matches nothing. total counts the outfits that match across every page.
+	List(ctx context.Context, userID uuid.UUID, collectionIDs []uuid.UUID, params pagination.CursorParams) (outfits []models.OutfitResponse, total int, err error)
 	ListByIDs(ctx context.Context, ids []uuid.UUID) ([]models.OutfitResponse, error)
 }
 
@@ -288,9 +291,9 @@ func (r *outfitRepository) Unshare(ctx context.Context, id uuid.UUID, userID uui
 	return nil
 }
 
-// List returns up to params.Limit+1 of the user's outfits with their products, newest first, so the caller can tell
-// if more remain, and how many outfits the user has in all.
-func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pagination.CursorParams) ([]models.OutfitResponse, int, error) {
+// List returns up to params.Limit+1 of the matching outfits with their products, newest first, so the caller can tell
+// if more remain, and how many outfits match in all.
+func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, collectionIDs []uuid.UUID, params pagination.CursorParams) ([]models.OutfitResponse, int, error) {
 	afterCreatedAt, err := params.After().Time("created_at")
 	if err != nil {
 		return nil, 0, fmt.Errorf("list outfits for user %s: after cursor created_at: %w", userID, err)
@@ -307,6 +310,11 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 			SELECT id, user_id, name, description, tags, shared_at, created_at, updated_at, count(*) OVER () AS total
 			FROM outfits
 			WHERE user_id = $1
+				-- A nil list arrives as NULL, whose cardinality is NULL too. EXISTS rather than a join, so an outfit in two
+				-- of the collections is one row.
+				AND (coalesce(cardinality($5::uuid[]), 0) = 0 OR EXISTS (
+					SELECT 1 FROM collection_outfits co WHERE co.outfit_id = outfits.id AND co.collection_id = ANY($5::uuid[])
+				))
 		), outfit_page AS (
 			SELECT id, user_id, name, description, tags, shared_at, created_at, updated_at, total
 			FROM user_outfits
@@ -330,7 +338,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, params pa
 		-- Outfits stay newest first and together, and each one's products run head to toe, the order its page lists them in.
 		ORDER BY o.created_at DESC, o.id DESC,
 			p.slot, p.id
-	`, userID, afterCreatedAt, afterID, params.Limit+1)
+	`, userID, afterCreatedAt, afterID, params.Limit+1, collectionIDs)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list outfits for user %s: %w", userID, err)
 	}

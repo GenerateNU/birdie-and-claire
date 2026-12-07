@@ -27,7 +27,7 @@ func TestListOutfitsTotalIgnoresCursor(t *testing.T) {
 	// Another user's outfit, which a total of 3 proves is not counted.
 	insertTestOutfit(t, db)
 
-	first, err := service.List(ctx, cursorParams(t, 2, ""))
+	first, err := service.List(ctx, nil, cursorParams(t, 2, ""))
 	if err != nil {
 		t.Fatalf("list first page: %v", err)
 	}
@@ -35,7 +35,7 @@ func TestListOutfitsTotalIgnoresCursor(t *testing.T) {
 		t.Fatalf("first page: %d items, has_more %t, total %d; want 2, true, 3", len(first.Items), first.HasMore, first.Total)
 	}
 
-	second, err := service.List(ctx, cursorParams(t, 2, *first.NextCursor))
+	second, err := service.List(ctx, nil, cursorParams(t, 2, *first.NextCursor))
 	if err != nil {
 		t.Fatalf("list second page: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestListOutfitsWithNoOutfitsHasZeroTotal(t *testing.T) {
 	service := services.NewOutfitService(repository.New(db), "")
 	ctx := auth.WithUserID(context.Background(), insertTestUser(t, db))
 
-	page, err := service.List(ctx, cursorParams(t, 20, ""))
+	page, err := service.List(ctx, nil, cursorParams(t, 20, ""))
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestListOutfitsPagesKeepEveryOutfitWhole(t *testing.T) {
 
 	cursor := ""
 	for page := range pageCount {
-		got, err := service.List(ctx, cursorParams(t, pageSize, cursor))
+		got, err := service.List(ctx, nil, cursorParams(t, pageSize, cursor))
 		if err != nil {
 			t.Fatalf("list page %d: %v", page, err)
 		}

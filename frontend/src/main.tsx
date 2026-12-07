@@ -8,6 +8,7 @@ import "@/index.css";
 import "@/api/client";
 import { ToastProvider } from "@/design-system";
 import { routeTree } from "@/routeTree.gen";
+import { stringifySearch } from "@/lib/search-params";
 import { supabase } from "@/lib/supabase";
 
 // Pages show a fixed message for what failed, so the error itself is only logged.
@@ -25,6 +26,8 @@ const router = createRouter({
   context: { queryClient },
   // Without a default, a crash in any page would bubble up to the account error screen.
   defaultErrorComponent: ErrorComponent,
+  // The filters' lists go in the URL as a repeated key. The default parser already reads that back.
+  stringifySearch,
 });
 
 declare module "@tanstack/react-router" {

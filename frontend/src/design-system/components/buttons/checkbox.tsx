@@ -1,5 +1,6 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
+import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 const iconSize = 14;
@@ -17,6 +18,12 @@ const boxClasses = {
   },
 };
 
+const boxBaseClasses = "flex size-control shrink-0 items-center justify-center border";
+
+function boxStateClasses(filled: boolean, disabled: boolean) {
+  return boxClasses[filled ? "filled" : "empty"][disabled ? "disabled" : "enabled"];
+}
+
 type CheckboxBoxProps = {
   checked: boolean;
   /** Shows a dash instead of a check, for a parent whose children are only partly checked. */
@@ -31,9 +38,6 @@ export function CheckboxBox({
   onCheckedChange,
   disabled = false,
 }: CheckboxBoxProps) {
-  const boxState =
-    boxClasses[checked || indeterminate ? "filled" : "empty"][disabled ? "disabled" : "enabled"];
-
   const StateIcon = indeterminate ? MinusIcon : CheckIcon;
 
   return (
@@ -42,12 +46,25 @@ export function CheckboxBox({
       indeterminate={indeterminate}
       onCheckedChange={onCheckedChange}
       disabled={disabled}
-      className={`flex size-control shrink-0 items-center justify-center border focus-ring motion-safe:transition-colors ${boxState}`}
+      className={`${boxBaseClasses} focus-ring motion-safe:transition-colors ${boxStateClasses(checked || indeterminate, disabled)}`}
     >
       <BaseCheckbox.Indicator aria-hidden="true" className="flex">
         <StateIcon size={iconSize} />
       </BaseCheckbox.Indicator>
     </BaseCheckbox.Root>
+  );
+}
+
+/** CheckboxBox's look without its control, for a row that is itself the checkbox, like a menu's
+ * checkbox item. Nesting a real checkbox there would put one control inside another. */
+export function CheckboxIndicator({ checked }: { checked: boolean }) {
+  return (
+    <Box
+      aria-hidden="true"
+      className={`${boxBaseClasses} motion-safe:transition-colors ${boxStateClasses(checked, false)}`}
+    >
+      {checked && <CheckIcon size={iconSize} />}
+    </Box>
   );
 }
 
