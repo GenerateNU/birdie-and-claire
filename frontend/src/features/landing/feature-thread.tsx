@@ -1,5 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 // The thread is drawn from the page's own layout, so it can't be an SVG file like the other
 // assets: it has to follow the sections at every width, stacked or side by side.
@@ -82,8 +81,8 @@ const HEART_CROSSING_DEPTH = 27;
 // The direction the thread comes into the heart from: down and to the left of where it arrives.
 const HEART_APPROACH = { x: -84, y: 64 };
 
-// One stretch of thread, drawn inside the element it belongs to, so it fades and lifts in with it.
-type Piece = { owner: HTMLElement; offset: Point; path: string };
+// One stretch of thread, in the container's coordinates, and the section it draws in with.
+type Piece = { owner: HTMLElement; path: string };
 
 type FeatureThreadProps = {
   // The positioned box the thread is measured against, holding the sections and the closing row.
@@ -94,11 +93,12 @@ type FeatureThreadProps = {
  * A hand-drawn style thread through the landing feature sections. It starts at a heart above the
  * first section, runs behind each screenshot, curls in the gaps, and ends in a heart beside the
  * closing call to action. The container marks what it passes through with data-thread attributes.
- * Each section, and the closing row, draws its own stretch, so the thread runs down the page as
- * they scroll in.
+ * Each section's stretch draws along its length as that section scrolls in, so the thread runs
+ * down the page with them.
  */
 export function FeatureThread({ containerRef }: FeatureThreadProps) {
   const [drawing, setDrawing] = useState<{ width: number; height: number; pieces: Piece[] }>();
+  const pathRefs = useRef<(SVGPathElement | null)[]>([]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -121,33 +121,112 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
     return () => observer.disconnect();
   }, [containerRef]);
 
+  useEffect(() => {
+    if (!drawing) return;
+
+    const pieces = drawing.pieces;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      pieces.forEach((piece, index) => {
+        const path = pathRefs.current[index];
+
+        if (path) path.style.strokeDashoffset = String(1 - drawnShare(piece.owner));
+      });
+    }
+
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(update);
+    }
+
+    // With pathLength 1, a dash and a gap of 1 each let the offset run from hidden (1) to drawn (0).
+    function start() {
+      for (const path of pathRefs.current) {
+        if (path) path.style.strokeDasharray = "1 1";
+      }
+
+      update();
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule);
+    }
+
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+
+      for (const path of pathRefs.current) {
+        if (!path) continue;
+        path.style.strokeDasharray = "";
+        path.style.strokeDashoffset = "";
+      }
+    }
+
+    // The setting can change while the page is open, so follow it rather than reading it once.
+    function followPreference() {
+      if (reduceMotion.matches) stop();
+      else start();
+    }
+
+    if (!reduceMotion.matches) start();
+    reduceMotion.addEventListener("change", followPreference);
+
+    return () => {
+      reduceMotion.removeEventListener("change", followPreference);
+      stop();
+    };
+  }, [drawing]);
+
   if (!drawing) return null;
 
-  // Each piece is drawn in the container's coordinates and shifted back by its owner's position.
-  // -z-10 keeps it behind the owner's copy and screenshot, and behind every other section's too.
-  return drawing.pieces.map((piece) =>
-    createPortal(
-      <svg
-        aria-hidden="true"
-        width={drawing.width}
-        height={drawing.height}
-        className="pointer-events-none absolute -z-10 overflow-visible text-primary"
-        style={{ left: -piece.offset.x, top: -piece.offset.y }}
-      >
+  // Painted before the sections, which are positioned, so it sits behind their copy and
+  // screenshots. It sits outside them so their fade-in doesn't fade the thread too.
+  return (
+    <svg
+      aria-hidden="true"
+      width={drawing.width}
+      height={drawing.height}
+      className="pointer-events-none absolute left-0 top-0 overflow-visible text-primary"
+    >
+      {drawing.pieces.map((piece, index) => (
         <path
+          // The pieces are rebuilt together in a fixed order, one per section.
+          key={index}
+          ref={(path) => {
+            pathRefs.current[index] = path;
+          }}
           d={piece.path}
           pathLength={1}
-          className="draw-on-scroll"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-      </svg>,
-      piece.owner,
-    ),
+      ))}
+    </svg>
   );
+}
+
+// How much of a section's stretch is drawn: none as its top enters at the bottom of the screen,
+// all of it once its middle reaches the middle of the screen. The closing row never gets that far,
+// since the page ends first, so a stretch is also done once the page is scrolled to the bottom.
+function drawnShare(owner: HTMLElement) {
+  const viewport = window.innerHeight;
+  const rect = owner.getBoundingClientRect();
+  const top = rect.top + window.scrollY;
+  const start = top - viewport;
+  const centered = top + rect.height / 2 - viewport / 2;
+  const bottom = document.documentElement.scrollHeight - viewport;
+  const end = Math.min(centered, bottom);
+
+  if (end <= start) return 1;
+
+  return Math.max(0, Math.min(1, (window.scrollY - start) / (end - start)));
 }
 
 function threadPieces(container: HTMLElement): Piece[] | undefined {
@@ -212,7 +291,7 @@ function threadPieces(container: HTMLElement): Piece[] | undefined {
 
     commands.push(curveTo(current, loopAt), loop(gap / 6));
     current = loopAt;
-    pieces.push(pieceOf(section.element, container, commands));
+    pieces.push(pieceOf(section.element, commands));
   });
 
   commands = [`M ${point(current)}`];
@@ -232,15 +311,13 @@ function threadPieces(container: HTMLElement): Piece[] | undefined {
   const endGutter = passesCopy ? gutterBeside(endCopy) : undefined;
   commands.push(curveTo(current, endHeart, endGutter, scale));
   heart(commands, endHeart, scale);
-  pieces.push(pieceOf(ctaRow, container, commands));
+  pieces.push(pieceOf(ctaRow, commands));
 
   return pieces;
 }
 
-function pieceOf(owner: HTMLElement, container: HTMLElement, commands: string[]): Piece {
-  const { left, top } = rectWithin(owner, container);
-
-  return { owner, offset: { x: left, y: top }, path: commands.join(" ") };
+function pieceOf(owner: HTMLElement, commands: string[]): Piece {
+  return { owner, path: commands.join(" ") };
 }
 
 function required(section: HTMLElement, part: string) {
