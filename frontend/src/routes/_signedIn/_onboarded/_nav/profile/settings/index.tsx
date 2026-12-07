@@ -20,8 +20,9 @@ function SettingsPage() {
   return (
     <>
       <AllOutfitsPage collectionIds={[]} />
+      {/* Hidden while the sign out confirmation is up, and back if it's cancelled. */}
       <Modal
-        open
+        open={!confirmingSignOut}
         onClose={() => void navigate({ to: "/profile/outfits" })}
         title="Your Info"
         size="md"
@@ -52,22 +53,22 @@ function SettingsPage() {
             <ArrowRightIcon size={16} aria-hidden="true" />
           </button>
         </Box>
-        {/* Inside the settings modal so they open as nested dialogs, not ones the first one blocks. */}
+        {/* Inside the settings modal so it opens as a nested dialog, not one the first one blocks. */}
         {showingStylePreferences && (
           <StylePreferencesModal onClose={() => setShowingStylePreferences(false)} />
         )}
-        <Modal
-          open={confirmingSignOut}
-          onClose={() => setConfirmingSignOut(false)}
-          title="Are you sure you want to sign out?"
-          message="You will need to sign back in after signing out."
-          dismissible
-          actions={[
-            { label: "Cancel", variant: "ghost", onClick: () => setConfirmingSignOut(false) },
-            { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
-          ]}
-        />
       </Modal>
+      <Modal
+        open={confirmingSignOut}
+        onClose={() => setConfirmingSignOut(false)}
+        title="Are you sure you want to sign out?"
+        message="You will need to sign back in after signing out."
+        dismissible
+        actions={[
+          { label: "Cancel", variant: "ghost", onClick: () => setConfirmingSignOut(false) },
+          { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
+        ]}
+      />
     </>
   );
 }

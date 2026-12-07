@@ -18,6 +18,14 @@ const sizeClasses = {
     label: "text-overline",
     iconSize: 20,
   },
+  // As wide as a medium item card, and stretched to the height of its row, but never shorter than its photo.
+  item: {
+    tile: "min-h-item-md w-item-md self-stretch gap-lg",
+    textGap: "gap-sm",
+    title: "font-serif text-heading-m-italic italic",
+    label: "text-overline",
+    iconSize: 28,
+  },
   // As wide as an outfit card, and stretched to the height of its row, but never shorter than a card's image.
   outfit: {
     tile: "min-h-outfit w-outfit self-stretch gap-lg",

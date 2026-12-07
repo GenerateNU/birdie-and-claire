@@ -116,7 +116,7 @@ export function ResultsScreen({
   }
 
   return (
-    <Box className="flex min-h-screen flex-col">
+    <Box className="flex h-screen flex-col">
       <PageHeader
         title={occasion}
         logoTo="/"
@@ -147,22 +147,25 @@ export function ResultsScreen({
           onEdit={onEdit}
         />
       </Modal>
-      <Box className="relative flex flex-1 flex-col">
-        <Button
-          label="Back"
-          variant="ghost"
-          leadingIcon={ArrowLeftIcon}
-          className="absolute left-xxxl top-lg"
-          disabled={saveMutation.isPending}
-          onClick={selected ? () => setSelectedIndex(null) : onBack}
-        />
+      <Box className="flex min-h-0 flex-1 flex-col">
+        {/* Outside the scrolling list, so a card scrolled up can't cover it and take its clicks. */}
+        <Box className="flex shrink-0 px-xxxl pt-lg">
+          <Button
+            label="Back"
+            variant="ghost"
+            leadingIcon={ArrowLeftIcon}
+            disabled={saveMutation.isPending}
+            onClick={selected ? () => setSelectedIndex(null) : onBack}
+          />
+        </Box>
         {selectedIndex !== null && selected ? (
-          <Box className="flex flex-1">
-            <Box className="flex flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
-              <Box className="h-outfit-lg w-outfit-lg bg-surface">
+          <Box className="flex min-h-0 flex-1">
+            <Box className="flex min-h-0 flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
+              {/* Shrinks on a short screen, so the buttons stay on it without the page scrolling. */}
+              <Box className="h-outfit-lg min-h-0 w-outfit-lg bg-surface">
                 <OutfitCollage products={outfitPieces(selected)} />
               </Box>
-              <Box className="flex w-outfit-lg flex-col gap-md">
+              <Box className="flex w-outfit-lg shrink-0 flex-col gap-md">
                 <Button
                   label="Save outfit"
                   disabled={saveMutation.isPending}
@@ -178,7 +181,7 @@ export function ResultsScreen({
                 />
               </Box>
             </Box>
-            <Box className="flex flex-col gap-md border-l px-xl py-lg">
+            <Box className="flex flex-col gap-md overflow-y-auto border-l px-xl py-lg">
               <SectionHeader title="Outfit details" />
               <Box className="grid grid-cols-2 gap-md">
                 {outfitPieces(selected).map((piece) => (
@@ -192,7 +195,7 @@ export function ResultsScreen({
             </Box>
           </Box>
         ) : (
-          <Box className="flex flex-col items-center gap-xxxl p-xxxl">
+          <Box className="flex flex-col items-center gap-xxxl overflow-y-auto px-xxxl pb-xxxl">
             <Box className="flex flex-col items-center gap-xs text-center">
               <Text variant="headline">Select your favorite outfit</Text>
               <Text variant="caption" className="text-secondary">

@@ -54,7 +54,9 @@ export function OutfitCard(props: OutfitCardProps) {
   const selected = props.mode !== "browse" && props.selected;
 
   return (
-    <Box className={`group relative flex ${sizes[size].card} flex-col gap-sm text-primary`}>
+    <Box
+      className={`group relative flex ${sizes[size].card} max-w-full flex-col gap-sm text-primary`}
+    >
       <Box className={`relative ${sizes[size].image} w-full shrink-0 bg-surface`}>
         {image !== null ? (
           <Box aria-hidden="true" className="size-full">

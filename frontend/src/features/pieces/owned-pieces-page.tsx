@@ -146,14 +146,14 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
           {/* No scroll anchoring: when a removed piece above the fold leaves, Chrome would scroll up a
               row to hold the view still, pushing the load-more sentinel off screen after the user
               already reached the end. */}
-          <ul className="flex flex-wrap items-start gap-md [overflow-anchor:none]">
+          <ul className="flex flex-wrap gap-md [overflow-anchor:none]">
             {pieces.map((piece) => (
               <OwnedPieceCard key={piece.id} piece={piece} onRemoved={focusPieces} />
             ))}
             {/* Saved outfits hides its add tile while filtered too. */}
             {!filtered && (
-              <li>
-                <AddTile title="Something else?" label="Add your own" onClick={onAdd} />
+              <li className="flex">
+                <AddTile size="item" title="Something else?" label="Add your own" onClick={onAdd} />
               </li>
             )}
             {hasNextPage && <LoadMoreSentinel as="li" onVisible={loadMore} />}

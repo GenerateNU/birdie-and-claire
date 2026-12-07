@@ -207,6 +207,7 @@ export default {
       minHeight: {
         "choice-row": ChoiceRowHeight,
         outfit: OutfitCardSize.imageHeight,
+        "item-md": ItemCardSize.md.photoHeight,
         "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
         // The landing hero fills the viewport below the sticky header, like the Figma frame.
         "landing-hero": `calc(100svh - ${landingHeaderHeight})`,
