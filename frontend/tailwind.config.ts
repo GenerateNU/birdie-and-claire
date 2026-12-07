@@ -32,6 +32,8 @@ import {
   HomeProductCardSize,
   ItemCardSize,
   ItemGridHeight,
+  LoadingRackSize,
+  LoadingShirtBox,
   LogoSize,
   MenuWidth,
   ModalImageWidth,
@@ -115,6 +117,10 @@ export default {
         "logo-sidebar": LogoSize.sidebar.width,
         "logo-header": LogoSize.header.width,
         "logo-onboarding": LogoSize.onboarding.width,
+        "loading-rack": LoadingRackSize.width,
+        ...Object.fromEntries(
+          Object.entries(LoadingShirtBox).map(([key, box]) => [`loading-shirt-${key}`, box.width]),
+        ),
         ...Object.fromEntries(
           Object.entries(OnboardingWidth).map(([key, value]) => [`onboarding-${key}`, value]),
         ),
@@ -122,8 +128,18 @@ export default {
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
         ),
       },
-      margin: { "onboarding-photo": OnboardingWidth.photo, "card-hover": CardHoverOutlineWidth },
-      gap: { "outfit-row": OutfitGridRowGap },
+      margin: {
+        "onboarding-photo": OnboardingWidth.photo,
+        "card-hover": CardHoverOutlineWidth,
+        "loading-rail": LoadingRackSize.railOffset,
+        ...Object.fromEntries(
+          Object.entries(LoadingShirtBox).flatMap(([key, box]) => [
+            [`loading-shirt-${key}-x`, box.x],
+            [`loading-shirt-${key}-y`, box.y],
+          ]),
+        ),
+      },
+      gap: { "outfit-row": OutfitGridRowGap, "loading-lines": LoadingRackSize.linesGap },
       maxWidth: {
         "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
@@ -160,6 +176,10 @@ export default {
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
         "logo-onboarding": LogoSize.onboarding.height,
+        "loading-rack": LoadingRackSize.height,
+        ...Object.fromEntries(
+          Object.entries(LoadingShirtBox).map(([key, box]) => [`loading-shirt-${key}`, box.height]),
+        ),
       },
       maxHeight: { "scroll-area": ScrollAreaHeight },
       minHeight: {
