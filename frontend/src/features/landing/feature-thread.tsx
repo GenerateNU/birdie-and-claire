@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 // The thread is drawn from the page's own layout, so it can't be an SVG file like the other
 // assets: it has to follow the sections at every width, stacked or side by side.
@@ -81,25 +82,36 @@ const HEART_CROSSING_DEPTH = 27;
 // The direction the thread comes into the heart from: down and to the left of where it arrives.
 const HEART_APPROACH = { x: -84, y: 64 };
 
+// One stretch of thread, drawn inside the element it belongs to, so it fades and lifts in with it.
+type Piece = { owner: HTMLElement; offset: Point; path: string };
+
+type FeatureThreadProps = {
+  // The positioned box the thread is measured against, holding the sections and the closing row.
+  containerRef: RefObject<HTMLElement | null>;
+};
+
 /**
- * A hand-drawn style thread behind the landing feature sections. It starts at a heart above the
+ * A hand-drawn style thread through the landing feature sections. It starts at a heart above the
  * first section, runs behind each screenshot, curls in the gaps, and ends in a heart beside the
- * closing call to action. Its parent marks what it passes through with data-thread attributes.
+ * closing call to action. The container marks what it passes through with data-thread attributes.
+ * Each section, and the closing row, draws its own stretch, so the thread runs down the page as
+ * they scroll in.
  */
-export function FeatureThread() {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [drawing, setDrawing] = useState<{ width: number; height: number; path: string }>();
+export function FeatureThread({ containerRef }: FeatureThreadProps) {
+  const [drawing, setDrawing] = useState<{ width: number; height: number; pieces: Piece[] }>();
 
   useEffect(() => {
-    const container = svgRef.current?.parentElement;
+    const container = containerRef.current;
 
     if (!container) return;
 
     function draw() {
       if (!container) return;
-      const path = threadPath(container);
+      const pieces = threadPieces(container);
       setDrawing(
-        path ? { width: container.offsetWidth, height: container.offsetHeight, path } : undefined,
+        pieces
+          ? { width: container.offsetWidth, height: container.offsetHeight, pieces }
+          : undefined,
       );
     }
 
@@ -107,41 +119,50 @@ export function FeatureThread() {
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, []);
+  }, [containerRef]);
 
-  return (
-    <svg
-      ref={svgRef}
-      aria-hidden="true"
-      width={drawing?.width ?? 0}
-      height={drawing?.height ?? 0}
-      className="pointer-events-none absolute left-0 top-0 overflow-visible text-primary"
-    >
-      {drawing && (
+  if (!drawing) return null;
+
+  // Each piece is drawn in the container's coordinates and shifted back by its owner's position.
+  // -z-10 keeps it behind the owner's copy and screenshot, and behind every other section's too.
+  return drawing.pieces.map((piece) =>
+    createPortal(
+      <svg
+        aria-hidden="true"
+        width={drawing.width}
+        height={drawing.height}
+        className="pointer-events-none absolute -z-10 overflow-visible text-primary"
+        style={{ left: -piece.offset.x, top: -piece.offset.y }}
+      >
         <path
-          d={drawing.path}
+          d={piece.path}
+          pathLength={1}
+          className="draw-on-scroll"
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-      )}
-    </svg>
+      </svg>,
+      piece.owner,
+    ),
   );
 }
 
-function threadPath(container: HTMLElement) {
+function threadPieces(container: HTMLElement): Piece[] | undefined {
   const sections = [...container.querySelectorAll<HTMLElement>("[data-thread='section']")].map(
     (section) => ({
+      element: section,
       copy: rectWithin(required(section, "copy"), container),
       image: rectWithin(required(section, "image"), container),
     }),
   );
 
+  const ctaRow = container.querySelector<HTMLElement>("[data-thread='cta-row']");
   const ctaCopy = container.querySelector<HTMLElement>("[data-thread='cta-copy']");
 
-  if (sections.length === 0 || !ctaCopy) return undefined;
+  if (sections.length === 0 || !ctaRow || !ctaCopy) return undefined;
 
   const width = container.offsetWidth;
   const scale = Math.min(1, Math.max(0.55, width / DESIGN_WIDTH));
@@ -165,10 +186,14 @@ function threadPath(container: HTMLElement) {
     y: startHeart.y + HEART_APPROACH.y * scale * 0.5,
   };
 
-  const commands = [`M ${point(leadIn)}`, arriveAt(leadIn, startHeart, scale)];
+  const pieces: Piece[] = [];
+  let commands = [`M ${point(leadIn)}`, arriveAt(leadIn, startHeart, scale)];
   let current = heart(commands, startHeart, scale);
 
+  // Each section's stretch runs from the curl above it, through its screenshot, to the curl below.
   sections.forEach((section, index) => {
+    if (index > 0) commands = [`M ${point(current)}`];
+
     const imageCenter = center(section.image);
     const gutter = isAbove(section.copy, section.image) ? gutterBeside(section.copy) : undefined;
     commands.push(curveTo(current, imageCenter, gutter));
@@ -187,7 +212,10 @@ function threadPath(container: HTMLElement) {
 
     commands.push(curveTo(current, loopAt), loop(gap / 6));
     current = loopAt;
+    pieces.push(pieceOf(section.element, container, commands));
   });
+
+  commands = [`M ${point(current)}`];
 
   // The last heart sits above and right of the button, its tail curling down to the button's side.
   // When the copy is stacked above the button, the heart moves right of the copy so it doesn't
@@ -204,8 +232,15 @@ function threadPath(container: HTMLElement) {
   const endGutter = passesCopy ? gutterBeside(endCopy) : undefined;
   commands.push(curveTo(current, endHeart, endGutter, scale));
   heart(commands, endHeart, scale);
+  pieces.push(pieceOf(ctaRow, container, commands));
 
-  return commands.join(" ");
+  return pieces;
+}
+
+function pieceOf(owner: HTMLElement, container: HTMLElement, commands: string[]): Piece {
+  const { left, top } = rectWithin(owner, container);
+
+  return { owner, offset: { x: left, y: top }, path: commands.join(" ") };
 }
 
 function required(section: HTMLElement, part: string) {

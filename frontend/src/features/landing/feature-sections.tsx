@@ -57,7 +57,7 @@ export function FeatureSections({ signedIn }: FeatureSectionsProps) {
           key={section.title}
           data-thread="section"
           className={joinClasses(
-            "reveal-on-scroll flex flex-col gap-xl lg:flex-row lg:items-center lg:gap-xxxl",
+            "reveal-on-scroll relative flex flex-col gap-xl lg:flex-row lg:items-center lg:gap-xxxl",
             index % 2 === 1 ? "lg:flex-row-reverse" : undefined,
           )}
         >

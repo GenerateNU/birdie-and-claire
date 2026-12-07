@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
@@ -12,6 +13,8 @@ type LandingProps = {
 };
 
 export function Landing({ signedIn }: LandingProps) {
+  const threadRef = useRef<HTMLDivElement>(null);
+
   return (
     <Box className="flex min-h-screen flex-col">
       <LandingHeader signedIn={signedIn} />
@@ -21,10 +24,13 @@ export function Landing({ signedIn }: LandingProps) {
           id="features"
           className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:scroll-mt-landing-header lg:px-xxxl"
         >
-          <Box className="relative mx-auto w-full max-w-landing-features">
-            <FeatureThread />
+          <Box ref={threadRef} className="relative mx-auto w-full max-w-landing-features">
+            <FeatureThread containerRef={threadRef} />
             <FeatureSections signedIn={signedIn} />
-            <Box className="reveal-on-scroll relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg">
+            <Box
+              data-thread="cta-row"
+              className="reveal-on-scroll relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg"
+            >
               <Box data-thread="cta-copy" className="flex flex-col gap-xs">
                 <Text variant="headline" className="max-lg:text-heading-m">
                   Ready to get started?

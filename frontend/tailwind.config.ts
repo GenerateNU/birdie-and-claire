@@ -263,6 +263,12 @@ export default {
           },
         },
         {
+          "@keyframes draw-on-scroll": {
+            from: { strokeDashoffset: "1" },
+            to: { strokeDashoffset: "0" },
+          },
+        },
+        {
           body: {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
@@ -295,13 +301,24 @@ export default {
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
         // Fades and lifts an element in as it scrolls into view, driven by the scroll itself. Where
-        // scroll-driven animations aren't supported, or motion is reduced, it simply shows.
+        // scroll-driven animations aren't supported, or motion is reduced, it simply shows, and a
+        // .draw-on-scroll stroke is simply drawn.
         "@supports (animation-timeline: view())": {
           "@media (prefers-reduced-motion: no-preference)": {
+            // Named, so what's inside it can follow the same scroll, as .draw-on-scroll does.
             ".reveal-on-scroll": {
+              viewTimelineName: "--reveal-on-scroll",
               animation: "reveal-on-scroll linear both",
-              animationTimeline: "view()",
+              animationTimeline: "--reveal-on-scroll",
               animationRange: "entry 10% cover 35%",
+            },
+            // Draws an SVG stroke along its length as the .reveal-on-scroll around it comes into
+            // view, a little ahead of the fade. The path needs pathLength="1".
+            ".draw-on-scroll": {
+              strokeDasharray: "1 1",
+              animation: "draw-on-scroll linear both",
+              animationTimeline: "--reveal-on-scroll",
+              animationRange: "entry 0% cover 50%",
             },
           },
         },
