@@ -20,11 +20,10 @@ import {
   Text,
 } from "@/design-system";
 import { SaveToCollections } from "@/features/collections/save-to-collections";
-import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { CANVAS_SIZE } from "@/features/outfits/outfit-items";
 import { outfitQueryOptions } from "@/features/outfits/outfit-query";
-import { PiecesSection } from "@/features/outfits/pieces-section";
+import { OutfitPieces } from "@/features/outfits/pieces-section";
 import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 import { useDialog } from "@/lib/use-dialog";
 import { isNotFound } from "@/lib/not-found";
@@ -99,9 +98,6 @@ export function OutfitDetailsPage({ outfitId }: OutfitDetailsPageProps) {
     add_all_to_cart_url: addAllToCartUrl,
   } = outfitQuery.data;
 
-  const storePieces = products.filter((product) => product.source !== "basic");
-  const basics = products.filter((product) => product.source === "basic");
-
   return (
     <main className="flex animate-fade-in flex-col gap-xl p-md md:p-xl xl:h-dvh xl:flex-row xl:gap-xxxl xl:p-xxl">
       <Box
@@ -171,10 +167,7 @@ export function OutfitDetailsPage({ outfitId }: OutfitDetailsPageProps) {
             </Box>
           )}
         </header>
-        <Box className="order-3 flex flex-col gap-xl">
-          <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
-          <ExternalPiecesSection products={basics} />
-        </Box>
+        <OutfitPieces products={products} addAllToCartUrl={addAllToCartUrl} className="order-3" />
       </section>
       {saveDialog.target && (
         <SaveToCollections

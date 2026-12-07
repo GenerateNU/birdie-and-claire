@@ -2,6 +2,8 @@ import { ArrowSquareOutIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/
 import { useState } from "react";
 
 import { Box, Button, ExternalLink, PieceRow, SectionHeader, TextButton } from "@/design-system";
+import { joinClasses } from "@/design-system/utils/join-classes";
+import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import type { OutfitDetailProductResponse, ProductResponse } from "@/api/generated/types.gen";
 import { shoppingUrl, STORE_PRODUCT_URL } from "@/lib/shopping-url";
 
@@ -134,5 +136,25 @@ function OutfitPieceRow({ product }: OutfitPieceRowProps) {
         </ExternalLink>
       }
     />
+  );
+}
+
+type OutfitPiecesProps = {
+  products: OutfitPiece[];
+  addAllToCartUrl: string | undefined;
+  className?: string;
+};
+
+/** An outfit's pieces: the store pieces, with Add all to cart, then the basics. Both the outfit page
+ * and the shared outfit page list them this way. */
+export function OutfitPieces({ products, addAllToCartUrl, className }: OutfitPiecesProps) {
+  const storePieces = products.filter((product) => product.source !== "basic");
+  const basics = products.filter((product) => product.source === "basic");
+
+  return (
+    <Box className={joinClasses("flex flex-col gap-xl", className)}>
+      <PiecesSection products={storePieces} addAllToCartUrl={addAllToCartUrl} />
+      <ExternalPiecesSection products={basics} />
+    </Box>
   );
 }

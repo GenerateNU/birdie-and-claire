@@ -21,9 +21,8 @@ import {
 } from "@/design-system";
 import { accountStatusQuery } from "@/features/account/account";
 import { rememberReturnPath } from "@/features/auth/return-path";
-import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
-import { PiecesSection } from "@/features/outfits/pieces-section";
+import { OutfitPieces } from "@/features/outfits/pieces-section";
 import { isNotFound, retryUnlessNotFound } from "@/lib/not-found";
 
 /** Who is looking at the share page, or null for a visitor who isn't signed in. */
@@ -110,9 +109,6 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
     return <Navigate to="/outfits/$outfitId" params={{ outfitId: outfit.id }} replace />;
   }
 
-  const storePieces = outfit.products.filter((product) => product.source !== "basic");
-  const basics = outfit.products.filter((product) => product.source === "basic");
-
   return (
     <SharedOutfitFrame title={outfit.name}>
       <main className="flex min-h-0 flex-1 animate-fade-in flex-col gap-xl overflow-y-auto p-md lg:flex-row lg:gap-xxl lg:overflow-visible lg:px-xxl">
@@ -132,10 +128,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
             </Text>
             <SaveAction outfit={outfit} viewer={viewer} />
           </header>
-          <Box className="flex flex-col gap-xl">
-            <PiecesSection products={storePieces} addAllToCartUrl={outfit.add_all_to_cart_url} />
-            <ExternalPiecesSection products={basics} />
-          </Box>
+          <OutfitPieces products={outfit.products} addAllToCartUrl={outfit.add_all_to_cart_url} />
         </section>
       </main>
     </SharedOutfitFrame>
