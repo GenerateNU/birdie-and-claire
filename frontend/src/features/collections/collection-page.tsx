@@ -3,15 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { Box, Button, EmptyState, ErrorState, IconButton, Skeleton, Text } from "@/design-system";
-import {
-  collectionQueryOptions,
-  isCollectionNotFound,
-} from "@/features/collections/collection-query";
+import { collectionQueryOptions } from "@/features/collections/collection-query";
 import { EditCollection } from "@/features/collections/edit-collection";
 import { useCollectionOutfits } from "@/features/collections/use-collection-outfits";
 import { OutfitList, OutfitListSkeleton } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useDialog } from "@/lib/use-dialog";
+import { isNotFound } from "@/lib/not-found";
 
 type CollectionPageProps = {
   collectionId: string;
@@ -31,7 +29,7 @@ export function CollectionPage({ collectionId }: CollectionPageProps) {
     return <CollectionPageSkeleton />;
   }
 
-  if (isCollectionNotFound(collectionQuery.error)) {
+  if (isNotFound(collectionQuery.error)) {
     return (
       <EmptyState
         title="Collection not found"

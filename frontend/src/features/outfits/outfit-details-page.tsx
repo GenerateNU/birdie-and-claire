@@ -23,10 +23,11 @@ import { SaveToCollections } from "@/features/collections/save-to-collections";
 import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { CANVAS_SIZE } from "@/features/outfits/outfit-items";
-import { isOutfitNotFound, outfitQueryOptions } from "@/features/outfits/outfit-query";
+import { outfitQueryOptions } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
 import { ShareOutfitDialog } from "@/features/outfits/share-outfit";
 import { useDialog } from "@/lib/use-dialog";
+import { isNotFound } from "@/lib/not-found";
 
 // SAFETY: CSSProperties has no index for custom properties; the value is a plain string.
 const canvasRatioStyle = {
@@ -61,7 +62,7 @@ export function OutfitDetailsPage({ outfitId }: OutfitDetailsPageProps) {
     return <OutfitDetailsSkeleton />;
   }
 
-  if (isOutfitNotFound(outfitQuery.error)) {
+  if (isNotFound(outfitQuery.error)) {
     return (
       <main>
         <EmptyState

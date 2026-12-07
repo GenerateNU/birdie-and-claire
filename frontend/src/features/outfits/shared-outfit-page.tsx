@@ -23,8 +23,8 @@ import { accountStatusQuery } from "@/features/account/account";
 import { rememberReturnPath } from "@/features/auth/return-path";
 import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
-import { isOutfitNotFound, retryUnlessOutfitNotFound } from "@/features/outfits/outfit-query";
 import { PiecesSection } from "@/features/outfits/pieces-section";
+import { isNotFound, retryUnlessNotFound } from "@/lib/not-found";
 
 /** Who is looking at the share page, or null for a visitor who isn't signed in. */
 export type SharedOutfitViewer = {
@@ -54,7 +54,7 @@ type SaveSharedOutfitProps = {
 export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
   const outfitQuery = useQuery({
     ...getSharedOutfitOptions({ path: { id: outfitId } }),
-    retry: retryUnlessOutfitNotFound,
+    retry: retryUnlessNotFound,
   });
 
   if (outfitQuery.isPending) {
@@ -79,7 +79,7 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
     );
   }
 
-  if (isOutfitNotFound(outfitQuery.error)) {
+  if (isNotFound(outfitQuery.error)) {
     return (
       <SharedOutfitFrame>
         <EmptyState

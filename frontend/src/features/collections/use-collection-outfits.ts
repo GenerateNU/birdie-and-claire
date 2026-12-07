@@ -2,12 +2,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { listCollectionOutfitsInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse } from "@/api/generated/types.gen";
-import {
-  isCollectionNotFound,
-  retryUnlessCollectionNotFound,
-} from "@/features/collections/collection-query";
 import { OUTFIT_LIST_PAGE_SIZE } from "@/features/outfits/saved-outfits";
 import { useLoadMore } from "@/lib/use-load-more";
+import { isNotFound, retryUnlessNotFound } from "@/lib/not-found";
 
 type CollectionOutfitsFlow =
   | { status: "loading" }
@@ -45,7 +42,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     // required path param, so this one starts from the path instead.
     initialPageParam: { path: { id: collectionId } },
     staleTime: 60_000,
-    retry: retryUnlessCollectionNotFound,
+    retry: retryUnlessNotFound,
     getNextPageParam: (lastPage) =>
       lastPage.has_more && lastPage.next_cursor !== null ? lastPage.next_cursor : undefined,
   });
@@ -57,7 +54,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
   }
 
   // Before the data check: a refetch that finds the collection gone keeps the old pages in data.
-  if (isCollectionNotFound(error)) {
+  if (isNotFound(error)) {
     return { status: "collection-not-found" };
   }
 

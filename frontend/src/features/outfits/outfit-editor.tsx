@@ -29,7 +29,6 @@ import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
 import { cardFor, type Product } from "@/features/outfits/outfit-items";
-import { isOutfitNotFound } from "@/features/outfits/outfit-query";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -37,6 +36,7 @@ import { UndoRedoControls } from "@/features/outfits/undo-redo-controls";
 import { useCanvasHint } from "@/features/outfits/use-canvas-hint";
 import { useEditorTour } from "@/features/outfits/use-editor-tour";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
+import { isNotFound } from "@/lib/not-found";
 
 /** What the editor hands its caller to save. */
 export type OutfitEditorSave = {
@@ -406,7 +406,7 @@ export function editorLoadState(
     );
   }
 
-  if (isOutfitNotFound(query.error)) {
+  if (isNotFound(query.error)) {
     return (
       <EditorFrame onSave={ignoreSave} saveDisabled>
         <EmptyState title="Outfit not found" className="px-lg" />
