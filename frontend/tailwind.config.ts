@@ -59,12 +59,15 @@ import {
   ThumbnailSize,
   TileSize,
 } from "./src/design-system/tokens/layout";
+import { MotionDuration, MotionEasing, PressScale } from "./src/design-system/tokens/motion";
 import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
 
 // The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
+const easeOut = `cubic-bezier(${MotionEasing.join(",")})`;
+
 const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
 
 export default {
@@ -87,6 +90,34 @@ export default {
     fontFamily: FontFamily,
     fontSize: TypeScale,
     extend: {
+      transitionDuration: {
+        DEFAULT: `${MotionDuration.fast}ms`,
+        instant: `${MotionDuration.instant}ms`,
+        fast: `${MotionDuration.fast}ms`,
+        base: `${MotionDuration.base}ms`,
+        slow: `${MotionDuration.slow}ms`,
+      },
+      transitionTimingFunction: { DEFAULT: easeOut, out: easeOut },
+      scale: { press: String(PressScale) },
+      // An inset ring over a 1px border draws a heavier border without changing the box's size, so a
+      // checked or selected control doesn't nudge its content. Each tops up the 1px border to the
+      // border token of the same name.
+      ringWidth: {
+        medium: `calc(${BorderWidth.medium} - ${BorderWidth.DEFAULT})`,
+        thick: `calc(${BorderWidth.thick} - ${BorderWidth.DEFAULT})`,
+      },
+      // Enter animations for content that mounts in place of other content: a step, a panel, an
+      // error line. They need no exit state, so a keyed remount is enough to play them.
+      keyframes: {
+        "fade-in": { from: { opacity: "0" } },
+        "rise-in": { from: { opacity: "0", transform: "translateY(0.5rem)" } },
+        "pop-in": { from: { opacity: "0", transform: "scale(0.8)" } },
+      },
+      animation: {
+        "fade-in": `fade-in ${MotionDuration.base}ms ${easeOut} both`,
+        "rise-in": `rise-in ${MotionDuration.base}ms ${easeOut} both`,
+        "pop-in": `pop-in ${MotionDuration.fast}ms ${easeOut} both`,
+      },
       width: {
         "modal-sm": ModalWidth.sm,
         "modal-md": ModalWidth.md,

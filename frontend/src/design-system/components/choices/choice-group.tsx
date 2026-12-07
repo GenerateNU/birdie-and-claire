@@ -11,7 +11,7 @@ import { Box } from "@/design-system/primitives/box";
 // leaves hover out: no class resets the border color to its default, and group-hover would win
 // over a data-[disabled] class.
 const rowClasses =
-  "group flex min-h-choice-row w-full items-center gap-sm border px-md py-sm text-left data-[checked]:border-medium data-[checked]:border-primary data-[checked]:bg-surface focus-ring";
+  "group flex min-h-choice-row w-full items-center gap-sm border px-md py-sm text-left data-[checked]:border-primary data-[checked]:bg-surface data-[checked]:ring-medium data-[checked]:ring-inset data-[checked]:ring-current focus-ring motion-safe:transition-[color,background-color,border-color,box-shadow]";
 
 const rowStateClasses = {
   enabled: "cursor-pointer bg-card text-primary hover:border-primary",

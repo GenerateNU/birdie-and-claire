@@ -29,7 +29,7 @@ function Anchor({
 
   const classes = isButton
     ? joinClasses(
-        `${buttonClasses(variant, size)} motion-safe:transition-transform motion-safe:active:scale-95`,
+        `${buttonClasses(variant, size)} motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-press`,
         className,
       )
     : className;

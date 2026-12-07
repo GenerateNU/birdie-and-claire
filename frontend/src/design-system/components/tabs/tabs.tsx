@@ -2,8 +2,11 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
+import { TabIndicator } from "@/design-system/components/tabs/tab-indicator";
+import { TabLabel } from "@/design-system/components/tabs/tab-label";
+
 const tabClasses =
-  "flex items-center justify-center gap-xxs border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:border-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
+  "flex items-center justify-center gap-xxs border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
 
 const iconSize = 20;
 
@@ -37,7 +40,7 @@ export function Tabs<T extends string>({
       // Fills its container's height and scrolls the panel, so a long grid stays under the tabs.
       className="flex min-h-0 w-full flex-1 flex-col gap-md"
     >
-      <BaseTabs.List className="flex w-full gap-lg border-b">
+      <BaseTabs.List className="relative flex w-full gap-lg border-b">
         {tabs.map(({ label, value: tabValue, icon: TabIcon }) => (
           <BaseTabs.Tab
             key={tabValue}
@@ -46,11 +49,16 @@ export function Tabs<T extends string>({
             className={TabIcon ? `${tabClasses} flex-col` : tabClasses}
           >
             {TabIcon && <TabIcon size={iconSize} aria-hidden="true" />}
-            {label}
+            <TabLabel label={label} />
           </BaseTabs.Tab>
         ))}
+        <TabIndicator />
       </BaseTabs.List>
-      <BaseTabs.Panel value={value} className="min-h-0 w-full flex-1 overflow-y-auto">
+      <BaseTabs.Panel
+        key={value}
+        value={value}
+        className="min-h-0 w-full flex-1 animate-fade-in overflow-y-auto"
+      >
         {children}
       </BaseTabs.Panel>
     </BaseTabs.Root>

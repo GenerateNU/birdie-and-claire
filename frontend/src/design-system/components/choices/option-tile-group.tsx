@@ -7,7 +7,7 @@ import { Box } from "@/design-system/primitives/box";
 
 // Hover is left off a disabled tile, since no class resets the border color to its default.
 const tileClasses =
-  "group flex h-tile w-tile flex-col items-center justify-center gap-xs border bg-card p-md text-center text-primary data-[checked]:border-thick data-[checked]:border-primary data-[disabled]:bg-disabled data-[disabled]:text-disabled focus-ring";
+  "group flex h-tile w-tile flex-col items-center justify-center gap-xs border bg-card p-md text-center text-primary data-[checked]:border-primary data-[checked]:ring-thick data-[checked]:ring-inset data-[checked]:ring-current data-[disabled]:bg-disabled data-[disabled]:text-disabled focus-ring motion-safe:transition-[color,background-color,border-color,box-shadow]";
 
 type OptionTileOption<T extends string> = {
   label: string;

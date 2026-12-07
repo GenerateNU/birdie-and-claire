@@ -59,7 +59,7 @@ function ToastList() {
       <BaseToast.Root
         key={toast.id}
         toast={toast}
-        className="data-[limited]:hidden motion-safe:transition-opacity motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0"
+        className="transition-[opacity,transform] duration-base data-[ending-style]:duration-fast data-[limited]:hidden data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-safe:data-[starting-style]:translate-y-xs"
       >
         <Toast
           variant={variant}

@@ -8,6 +8,8 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from "@/design-system/components/buttons/variant";
+import { Spinner } from "@/design-system/components/status/spinner";
+import { PressScale } from "@/design-system/tokens/motion";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 type ButtonProps = {
@@ -18,6 +20,7 @@ type ButtonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** What a screen reader hears while loading, like "Saving…". */
   loadingLabel?: string;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   type?: "button" | "submit" | "reset";
@@ -41,23 +44,46 @@ export function Button({
   autoFocus = false,
   className,
 }: ButtonProps) {
-  const classes = joinClasses(buttonClasses(variant, size), className);
+  const classes = joinClasses(`${buttonClasses(variant, size)} relative`, className);
 
+  // A loading button keeps its colors and its width, with a spinner over its hidden label, so it
+  // reads as working rather than disabled. It stays focusable and ignores presses instead.
   return (
     <BaseButton
-      render={<motion.button whileTap={{ scale: 0.98 }} />}
+      render={<motion.button whileTap={loading ? undefined : { scale: PressScale }} />}
       type={type}
-      onClick={onClick}
-      disabled={disabled || loading}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault();
+
+          return;
+        }
+
+        onClick?.(event);
+      }}
+      disabled={disabled}
       autoFocus={autoFocus}
       aria-busy={loading}
-      // While loading, the visible loadingLabel is the name, so accessibleLabel steps aside.
+      aria-disabled={loading ? true : undefined}
+      // While loading, the spinner's label is the name, so accessibleLabel steps aside.
       aria-label={loading ? undefined : accessibleLabel}
       className={classes}
     >
-      {LeadingIcon && !loading && <LeadingIcon size={buttonIconSize[size]} aria-hidden="true" />}
-      {loading ? loadingLabel : label}
-      {TrailingIcon && !loading && <TrailingIcon size={buttonIconSize[size]} aria-hidden="true" />}
+      <span
+        className={joinClasses(
+          "inline-flex items-center gap-xs motion-safe:transition-opacity",
+          loading ? "invisible opacity-0" : undefined,
+        )}
+      >
+        {LeadingIcon && <LeadingIcon size={buttonIconSize[size]} aria-hidden="true" />}
+        {label}
+        {TrailingIcon && <TrailingIcon size={buttonIconSize[size]} aria-hidden="true" />}
+      </span>
+      {loading && (
+        <span className="absolute inset-0 flex animate-fade-in items-center justify-center">
+          <Spinner size="sm" label={loadingLabel} />
+        </span>
+      )}
     </BaseButton>
   );
 }

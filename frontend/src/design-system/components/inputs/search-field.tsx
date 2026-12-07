@@ -3,7 +3,11 @@ import { XIcon, type Icon } from "@phosphor-icons/react";
 import { useState, type KeyboardEvent } from "react";
 
 import { IconButton } from "@/design-system/components/buttons/icon-button";
-import { fieldBoxClasses, fieldTextClasses } from "@/design-system/components/inputs/field-classes";
+import {
+  fieldBoxClasses,
+  fieldFocusRingClasses,
+  fieldTextClasses,
+} from "@/design-system/components/inputs/field-classes";
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
@@ -53,7 +57,10 @@ export function SearchField({
     onSubmit?.();
   }
 
-  const boxClasses = variant === "bare" ? "" : fieldBoxClasses({ disabled, invalid: false });
+  // A bare field has no border to darken, so it shows the focus ring instead.
+  const boxClasses =
+    variant === "bare" ? fieldFocusRingClasses : fieldBoxClasses({ disabled, invalid: false });
+
   const textClasses = inactive ? `${fieldTextClasses} text-secondary` : fieldTextClasses;
   // An input can't put its ellipsis first, so its text hides under an overlay clipped from the left.
   const showsClippedOverlay = clipStart && !focused && !disabled && value !== "";
@@ -89,15 +96,16 @@ export function SearchField({
           </Box>
         )}
       </Box>
-      {value !== "" && !disabled && !inactive && (
+      {!disabled && !inactive && (
         <IconButton
           icon={XIcon}
           label={`Clear ${label}`}
           variant="ghost"
           size="sm"
           onClick={() => onValueChange("")}
-          // Pulls the 32px button into the padding so the x sits where Figma's 16px icon does.
-          className="-mr-xs"
+          // Stays in the layout while hidden, so the first keystroke doesn't narrow the input. Pulls
+          // the 32px button into the padding so the x sits where Figma's 16px icon does.
+          className={`-mr-xs motion-safe:transition-[opacity,color,background-color] ${value === "" ? "invisible opacity-0" : "opacity-100"}`}
         />
       )}
     </Box>

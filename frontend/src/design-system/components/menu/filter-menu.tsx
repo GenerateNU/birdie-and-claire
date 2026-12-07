@@ -5,6 +5,7 @@ import { CheckboxIndicator } from "@/design-system/components/buttons/checkbox";
 import { buttonClasses, buttonIconSize } from "@/design-system/components/buttons/variant";
 import { textLinkClasses } from "@/design-system/components/links/text-link-classes";
 import { menuSurfaceClasses } from "@/design-system/components/menu/menu-panel";
+import { popoverMotionClasses } from "@/design-system/components/popup-motion";
 import { LoadMoreSentinel } from "@/design-system/components/status/load-more-sentinel";
 import { Box } from "@/design-system/primitives/box";
 
@@ -74,7 +75,7 @@ export function FilterMenu<Value extends string>({
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={MENU_OFFSET_PX} className="z-50">
           {/* Base UI sets --available-height to the room below the button, so a long list scrolls. */}
           <BaseMenu.Popup
-            className={`scrollbar-thin flex max-h-[var(--available-height)] w-filter-menu flex-col overflow-y-auto ${menuSurfaceClasses}`}
+            className={`scrollbar-thin flex max-h-[var(--available-height)] w-filter-menu flex-col overflow-y-auto ${menuSurfaceClasses} ${popoverMotionClasses}`}
           >
             {/* Base UI focuses the highlighted item, so focus:outline-none drops textLinkClasses'
                 focus ring and the underline marks it instead, as the highlight does on other rows. */}

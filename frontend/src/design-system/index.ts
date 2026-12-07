@@ -96,6 +96,8 @@ export { EmptyState } from "@/design-system/components/status/empty-state";
 
 export { ErrorState } from "@/design-system/components/status/error";
 
+export { LoadingPage } from "@/design-system/components/status/loading-page";
+
 export { LoadMoreSentinel } from "@/design-system/components/status/load-more-sentinel";
 
 export { ProgressBar } from "@/design-system/components/status/progress-bar";

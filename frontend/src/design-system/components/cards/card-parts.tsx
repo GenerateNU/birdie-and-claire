@@ -42,7 +42,7 @@ export function CardSelectedRing() {
   return (
     <Box
       aria-hidden="true"
-      className="pointer-events-none absolute inset-card-ring border-thick border-primary"
+      className="pointer-events-none absolute inset-card-ring animate-fade-in border-thick border-primary"
     />
   );
 }
@@ -53,7 +53,7 @@ export function CardSelectedOutline() {
   return (
     <Box
       aria-hidden="true"
-      className="pointer-events-none absolute inset-card-hover border-thick border-primary"
+      className="pointer-events-none absolute inset-card-hover animate-fade-in border-thick border-primary"
     />
   );
 }
@@ -79,15 +79,18 @@ export function CardCheckBox({
     : "border-primary bg-card";
 
   const showOnHover = hoverOnly && !checked;
-  const hoverClasses = showOnHover ? `opacity-0 group-hover:opacity-100 ${hoverFadeClasses}` : "";
+
+  const hoverClasses = showOnHover
+    ? `opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 ${hoverFadeClasses}`
+    : "";
 
   return (
     <Box
       data-card-hover={showOnHover ? true : undefined}
       aria-hidden="true"
-      className={`pointer-events-none absolute flex items-center justify-center ${stateClasses} ${hoverClasses} ${className}`}
+      className={`pointer-events-none absolute flex items-center justify-center motion-safe:transition-colors ${stateClasses} ${hoverClasses} ${className}`}
     >
-      {checked && <CheckIcon size={iconSize} />}
+      {checked && <CheckIcon size={iconSize} className="motion-safe:animate-pop-in" />}
     </Box>
   );
 }
@@ -101,7 +104,9 @@ type CardSelectCoverProps = {
 
 // A button stretched over the card, so the ⋯ menu can sit above it without nesting buttons. It
 // must come after the photo in the DOM and before the menu, which are the other positioned parts.
-const coverClasses = "absolute inset-0 focus-ring";
+// The card presses in slightly, like a button.
+const coverClasses =
+  "absolute inset-0 focus-ring motion-safe:transition-transform motion-safe:active:scale-press";
 
 /** Makes the whole card a toggle. */
 export function CardSelectCover({

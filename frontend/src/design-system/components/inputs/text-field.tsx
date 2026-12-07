@@ -71,7 +71,7 @@ export function TextField({
         <Box
           id={messageId}
           role={error ? "alert" : undefined}
-          className={fieldHelperClasses(state)}
+          className={joinClasses(fieldHelperClasses(state), error ? "animate-fade-in" : undefined)}
         >
           {message}
         </Box>

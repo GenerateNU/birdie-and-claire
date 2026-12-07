@@ -5,11 +5,12 @@ type SkeletonProps = {
   className?: string;
 };
 
+// Square, like the cards and photos it stands in for, so nothing changes shape when they arrive.
 export function Skeleton({ className }: SkeletonProps) {
   return (
     <Box
       aria-hidden="true"
-      className={joinClasses("rounded-xs bg-placeholder motion-safe:animate-pulse", className)}
+      className={joinClasses("bg-placeholder motion-safe:animate-pulse", className)}
     />
   );
 }

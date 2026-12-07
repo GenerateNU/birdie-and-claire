@@ -1,12 +1,13 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import type { Icon } from "@phosphor-icons/react";
-import { useRef, useState, type FocusEvent } from "react";
+import { useId, useRef, useState, type FocusEvent } from "react";
 
 import {
   fieldBoxClasses,
   fieldHelperClasses,
   fieldTextClasses,
 } from "@/design-system/components/inputs/field-classes";
+import { popoverMotionClasses } from "@/design-system/components/popup-motion";
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
@@ -46,6 +47,7 @@ export function AutocompleteField({
   className,
 }: AutocompleteFieldProps) {
   const [open, setOpen] = useState(false);
+  const errorId = useId();
   const highlightedRef = useRef<AutocompleteOption | undefined>(undefined);
   const state = { disabled, invalid: Boolean(error) };
 
@@ -78,6 +80,7 @@ export function AutocompleteField({
           <Autocomplete.Input
             aria-label={label}
             aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
             placeholder={placeholder}
             autoFocus={autoFocus}
             onBlur={onBlur}
@@ -96,7 +99,9 @@ export function AutocompleteField({
         </Box>
         <Autocomplete.Portal>
           <Autocomplete.Positioner sideOffset={8} align="start" className="z-50">
-            <Autocomplete.Popup className="flex w-menu flex-col border bg-card py-xxs shadow-menu">
+            <Autocomplete.Popup
+              className={`flex w-menu flex-col border bg-card py-xxs shadow-menu ${popoverMotionClasses}`}
+            >
               <Autocomplete.List>
                 {(option: AutocompleteOption) => (
                   <Autocomplete.Item
@@ -114,7 +119,15 @@ export function AutocompleteField({
           </Autocomplete.Positioner>
         </Autocomplete.Portal>
       </Autocomplete.Root>
-      {error && <Box className={fieldHelperClasses(state)}>{error}</Box>}
+      {error && (
+        <Box
+          id={errorId}
+          role="alert"
+          className={joinClasses(fieldHelperClasses(state), "animate-fade-in")}
+        >
+          {error}
+        </Box>
+      )}
     </Box>
   );
 }

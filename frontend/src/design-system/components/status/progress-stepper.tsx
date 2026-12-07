@@ -36,15 +36,19 @@ function Step({ label, state, showLine, shrinks }: StepProps) {
     >
       <Box className="flex items-center gap-xs">
         <Box
-          className={`${markerClasses[state]} flex size-control shrink-0 items-center justify-center rounded-full`}
+          className={`${markerClasses[state]} flex size-control shrink-0 items-center justify-center rounded-full motion-safe:transition-colors motion-safe:duration-base`}
         >
-          {state === "done" && <CheckIcon size={12} aria-hidden="true" />}
-          {state === "current" && <Box className="size-xs rounded-full bg-primary" />}
+          {state === "done" && (
+            <CheckIcon size={12} aria-hidden="true" className="motion-safe:animate-pop-in" />
+          )}
+          {state === "current" && (
+            <Box className="size-xs rounded-full bg-primary motion-safe:animate-pop-in" />
+          )}
         </Box>
         {showLine && (
           <Box
             className={joinClasses(
-              "flex-1 border-t-medium",
+              "flex-1 border-t-medium motion-safe:transition-colors motion-safe:duration-base",
               state === "done" ? "border-primary" : undefined,
             )}
           />
@@ -53,7 +57,7 @@ function Step({ label, state, showLine, shrinks }: StepProps) {
       {/* Centered on the marker, so a label wider than it reaches past both sides, as in Figma. */}
       <Box className="flex w-control justify-center">
         <span
-          className={`whitespace-pre text-center text-overline uppercase ${state === "upcoming" ? "text-secondary" : "text-primary"}`}
+          className={`whitespace-pre text-center text-overline uppercase motion-safe:transition-colors ${state === "upcoming" ? "text-secondary" : "text-primary"}`}
         >
           {label}
         </span>

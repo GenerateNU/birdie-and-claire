@@ -5,7 +5,12 @@ import { useContext, type ReactNode } from "react";
 import { IconButton } from "@/design-system/components/buttons/icon-button";
 import { ModalOverlayContext } from "@/design-system/components/modal/modal-overlay-context";
 import { Scrim } from "@/design-system/components/modal/scrim";
+import { scrimMotionClasses } from "@/design-system/components/popup-motion";
 import { Box } from "@/design-system/primitives/box";
+
+// Slides in from the right edge. Reduced motion fades it instead.
+const panelMotionClasses =
+  "transition-[opacity,transform] duration-slow data-[ending-style]:duration-base motion-safe:data-[starting-style]:translate-x-full motion-safe:data-[ending-style]:translate-x-full motion-reduce:data-[starting-style]:opacity-0 motion-reduce:data-[ending-style]:opacity-0";
 
 type SidePanelProps = {
   open: boolean;
@@ -34,9 +39,12 @@ export function SidePanel({ open, onClose, title, children, footer }: SidePanelP
       {/* Undefined, not null: Base UI waits for a null container instead of using the page. */}
       <Dialog.Portal container={modalOverlay ?? undefined}>
         {/* Base UI leaves out a nested dialog's backdrop, and this one dims the modal. */}
-        <Dialog.Backdrop forceRender render={<Scrim className={`${position} inset-0`} />} />
+        <Dialog.Backdrop
+          forceRender
+          render={<Scrim className={`${position} inset-0 ${scrimMotionClasses}`} />}
+        />
         <Dialog.Popup
-          className={`${position} inset-y-0 right-0 flex w-side-panel max-w-full flex-col gap-lg border bg-card p-md text-primary`}
+          className={`${position} inset-y-0 right-0 flex w-side-panel max-w-full flex-col gap-lg border bg-card p-md text-primary ${panelMotionClasses}`}
         >
           <IconButton
             icon={XIcon}

@@ -6,7 +6,8 @@ import { createRoot } from "react-dom/client";
 
 import "@/index.css";
 import "@/api/client";
-import { ToastProvider } from "@/design-system";
+import { LoadingPage, ToastProvider } from "@/design-system";
+import { MotionDuration, MotionEasing } from "@/design-system/tokens/motion";
 import { routeTree } from "@/routeTree.gen";
 import { stringifySearch } from "@/lib/search-params";
 import { supabase } from "@/lib/supabase";
@@ -26,6 +27,12 @@ const router = createRouter({
   context: { queryClient },
   // Without a default, a crash in any page would bubble up to the account error screen.
   defaultErrorComponent: ErrorComponent,
+  // Guards await the session and the account before a page renders. Without a pending page that
+  // wait is a blank screen. The delay keeps it from flashing on fast loads, and the minimum keeps it
+  // from blinking once it shows.
+  defaultPendingComponent: LoadingPage,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 300,
   // The filters' lists go in the URL as a repeated key. The default parser already reads that back.
   stringifySearch,
 });
@@ -63,7 +70,10 @@ supabase.auth.onAuthStateChange((event, session) => {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.15, ease: "easeOut" }}>
+      <MotionConfig
+        reducedMotion="user"
+        transition={{ duration: MotionDuration.fast / 1000, ease: MotionEasing }}
+      >
         <ToastProvider>
           <RouterProvider router={router} />
         </ToastProvider>

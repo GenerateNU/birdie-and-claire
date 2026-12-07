@@ -10,6 +10,7 @@ import {
 } from "@/design-system/components/modal/modal-panel";
 import { ModalOverlayContext } from "@/design-system/components/modal/modal-overlay-context";
 import { Scrim } from "@/design-system/components/modal/scrim";
+import { scrimMotionClasses } from "@/design-system/components/popup-motion";
 import { Box } from "@/design-system/primitives/box";
 
 type DismissProps =
@@ -24,9 +25,10 @@ type DismissProps =
     }
   | { dismissible?: false; busy?: never };
 
-// Every modal opens and closes over 0.3s, the time the Figma prototype takes to open Add Items.
-const fadeClasses =
-  "motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0";
+// Every modal opens over 0.3s, the time the Figma prototype takes to open Add Items, and closes
+// faster. It grows slightly as it fades in; reduced motion keeps only the fade.
+const popupMotionClasses =
+  "transition-[opacity,transform] duration-slow data-[ending-style]:duration-fast data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-safe:data-[starting-style]:scale-press motion-safe:data-[ending-style]:scale-press";
 
 type ModalProps = DismissProps & {
   open: boolean;
@@ -82,14 +84,14 @@ export function Modal({
       }}
     >
       <ModalParts.Portal>
-        <ModalParts.Backdrop render={<Scrim className={`fixed inset-0 ${fadeClasses}`} />} />
+        <ModalParts.Backdrop render={<Scrim className={`fixed inset-0 ${scrimMotionClasses}`} />} />
         <ModalParts.Popup
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
           finalFocus={finalFocus}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
           // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
-          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${fadeClasses}`}
+          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${popupMotionClasses}`}
         >
           <ModalPanel
             title={title}

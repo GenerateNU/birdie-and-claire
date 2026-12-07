@@ -3,9 +3,11 @@ import type { Icon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
 import { buttonVariantClasses, type ButtonSize } from "@/design-system/components/buttons/variant";
+import { PressScale } from "@/design-system/tokens/motion";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
-const iconButtonBaseClasses = "inline-flex items-center justify-center rounded-none focus-ring";
+const iconButtonBaseClasses =
+  "inline-flex items-center justify-center rounded-none focus-ring motion-safe:transition-colors";
 
 // Square like Figma's Icon Button, the same heights as Button.
 const iconButtonSizeClasses = {
@@ -49,7 +51,7 @@ export function IconButton({
 
   return (
     <BaseButton
-      render={<motion.button whileTap={{ scale: 0.95 }} />}
+      render={<motion.button whileTap={{ scale: PressScale }} />}
       type="button"
       aria-label={label}
       className={joinClasses(buttonClasses, className)}

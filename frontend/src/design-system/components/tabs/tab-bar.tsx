@@ -1,16 +1,22 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import type { ReactNode } from "react";
 
+import { TabIndicator } from "@/design-system/components/tabs/tab-indicator";
+import { TabLabel } from "@/design-system/components/tabs/tab-label";
 import { Box } from "@/design-system/primitives/box";
 
 const tabClasses =
-  "flex items-center justify-center border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:border-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
+  "flex items-center justify-center border-b-thick border-transparent px-xxs py-sm text-label-l text-secondary hover:text-primary data-[active]:text-label-l-strong data-[active]:text-primary data-[disabled]:text-disabled focus-ring motion-safe:transition-colors";
 
 const layoutClasses = {
-  singleRow: { bar: "flex items-center gap-lg border-b", list: "flex gap-lg", tab: tabClasses },
+  singleRow: {
+    bar: "flex items-center gap-lg border-b",
+    list: "relative flex gap-lg",
+    tab: tabClasses,
+  },
   stacked: {
     bar: "flex flex-col gap-sm sm:flex-row sm:items-center sm:gap-lg sm:border-b",
-    list: "flex gap-lg overflow-x-auto border-b sm:overflow-visible sm:border-b-0",
+    list: "relative flex gap-lg overflow-x-auto border-b sm:overflow-visible sm:border-b-0",
     // The scrolling list clips whatever reaches outside it, so on phones the focus ring sits inside
     // the tab.
     tab: `${tabClasses} shrink-0 max-sm:focus-visible:-outline-offset-focus-ring`,
@@ -64,13 +70,16 @@ export function TabBar<T extends string>({
               disabled={disabled}
               className={layout.tab}
             >
-              {label}
+              <TabLabel label={label} />
             </BaseTabs.Tab>
           ))}
+          <TabIndicator />
         </BaseTabs.List>
         <Box className="flex min-w-0 flex-1 items-center">{trailing}</Box>
       </Box>
-      <BaseTabs.Panel value={value}>{children}</BaseTabs.Panel>
+      <BaseTabs.Panel key={value} value={value} className="animate-fade-in">
+        {children}
+      </BaseTabs.Panel>
     </BaseTabs.Root>
   );
 }

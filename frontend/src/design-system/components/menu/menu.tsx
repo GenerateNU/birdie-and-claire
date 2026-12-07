@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { IconButton } from "@/design-system/components/buttons/icon-button";
 import { MenuItem } from "@/design-system/components/menu/menu-item";
 import { MenuPanel } from "@/design-system/components/menu/menu-panel";
+import { popoverMotionClasses } from "@/design-system/components/popup-motion";
 import { Box } from "@/design-system/primitives/box";
 import { Divider } from "@/design-system/primitives/divider";
 
@@ -35,7 +36,7 @@ export function Menu({ label, actions }: MenuProps) {
       />
       <BaseMenu.Portal>
         <BaseMenu.Positioner side="bottom" align="end" sideOffset={MENU_OFFSET_PX} className="z-50">
-          <BaseMenu.Popup render={<MenuPanel />}>
+          <BaseMenu.Popup render={<MenuPanel className={popoverMotionClasses} />}>
             {actions.map((action, index) => (
               <Fragment key={`${index}-${action.label}`}>
                 {action.destructive && index > 0 && !actions[index - 1].destructive && (

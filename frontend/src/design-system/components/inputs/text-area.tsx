@@ -69,7 +69,15 @@ export function TextArea({
       />
       {(message || maxLength !== undefined) && (
         <Box className={`flex justify-between gap-xs ${fieldHelperClasses(state)}`}>
-          {message && <Box id={messageId}>{message}</Box>}
+          {message && (
+            <Box
+              id={messageId}
+              role={error ? "alert" : undefined}
+              className={error ? "animate-fade-in" : undefined}
+            >
+              {message}
+            </Box>
+          )}
           {maxLength !== undefined && (
             <Box className="ml-auto">
               {value.length}/{maxLength}
