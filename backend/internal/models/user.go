@@ -11,13 +11,15 @@ import (
 
 type User struct {
 	ID               uuid.UUID
-	Name             string
+	FirstName        string
+	LastName         string
 	StylePreferences *StylePreferences
 }
 
 type UserResponse struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID        uuid.UUID `json:"id"`
+	FirstName string    `json:"first_name"`
+	LastName  string    `json:"last_name" doc:"Empty when the user gave none"`
 }
 
 // CurrentUserResponse is the caller's own user, with the fields other users must not see.

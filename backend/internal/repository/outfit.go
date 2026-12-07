@@ -221,7 +221,7 @@ func (r *outfitRepository) Delete(ctx context.Context, id uuid.UUID, userID uuid
 // GetShared returns ErrNotFound for a private outfit as well as a missing one.
 func (r *outfitRepository) GetShared(ctx context.Context, id uuid.UUID) (models.Outfit, string, []models.ProductResponse, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, COALESCE(u.name, ''),
+		SELECT o.id, o.user_id, o.name, o.description, o.tags, o.shared_at, o.created_at, o.updated_at, TRIM(u.first_name || ' ' || u.last_name),
 			p.id, p.shopify_id, p.handle, p.title, p.product_type, p.slot, p.source, p.tags, NULLIF(p.secondary_type, ''), p.created_at, p.updated_at,
 			first_image.url
 		FROM outfits o
