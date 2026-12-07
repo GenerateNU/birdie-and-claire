@@ -27,4 +27,6 @@ export const TypeScale = {
   "label-m": ["14px", { lineHeight: "1.2", fontWeight: "400", letterSpacing: "0.05em" }],
   "label-s": ["13px", { lineHeight: "1", fontWeight: "500", letterSpacing: "0.05em" }],
   overline: ["12px", { lineHeight: "1.3", fontWeight: "400", letterSpacing: "0.14em" }],
+  // Figma has no named style for the loading screen's lines. Pair with `font-serif`.
+  "loading-message": ["45px", { lineHeight: "1", fontWeight: "300" }],
 } satisfies Record<string, TypeStyle>;
