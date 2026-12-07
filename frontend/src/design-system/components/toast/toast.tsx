@@ -60,7 +60,7 @@ export function Toast({ variant, message, action, onClose, className }: ToastPro
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="relative touch-target focus-ring focus-visible:outline-focus-inverse"
+          className="touch-target focus-ring focus-visible:outline-focus-inverse"
         >
           <XIcon size={16} aria-hidden="true" />
         </button>

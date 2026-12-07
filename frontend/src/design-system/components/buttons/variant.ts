@@ -12,7 +12,7 @@ export const buttonVariantClasses = {
 } as const;
 
 const buttonBaseClasses =
-  "relative inline-flex items-center justify-center gap-xs whitespace-nowrap rounded-none uppercase touch-target focus-ring motion-safe:transition-colors";
+  "inline-flex items-center justify-center gap-xs whitespace-nowrap rounded-none uppercase touch-target focus-ring motion-safe:transition-colors";
 
 // Heights are Figma's 40px and 32px, which are the xxl and xl spacing steps.
 const buttonSizeClasses = {

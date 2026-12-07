@@ -13,7 +13,7 @@ type TextAnchorProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 
 function TextAnchor({ arrow = true, className, children, ...props }: TextAnchorProps) {
   const classes = joinClasses(
-    `relative inline-flex touch-target items-center gap-xxs ${textLinkClasses}`,
+    `inline-flex touch-target items-center gap-xxs ${textLinkClasses}`,
     className,
   );
 

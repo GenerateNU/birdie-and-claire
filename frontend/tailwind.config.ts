@@ -361,7 +361,9 @@ export default {
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
         // On a touch screen a control's hit area grows to the touch-target size around its center,
-        // while it keeps the size Figma draws. The control needs `relative`.
+        // while it keeps the size Figma draws. The relative here is a component class, so a caller's
+        // absolute or fixed utility still wins.
+        ".touch-target": { position: "relative" },
         "@media (pointer: coarse)": {
           ".touch-target::after": {
             content: '""',
