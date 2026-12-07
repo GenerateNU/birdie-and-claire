@@ -7,7 +7,7 @@ import { PressScale } from "@/design-system/tokens/motion";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 const iconButtonBaseClasses =
-  "inline-flex items-center justify-center rounded-none focus-ring motion-safe:transition-colors";
+  "relative inline-flex items-center justify-center rounded-none touch-target focus-ring motion-safe:transition-colors";
 
 // Square like Figma's Icon Button, the same heights as Button.
 const iconButtonSizeClasses = {

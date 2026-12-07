@@ -273,3 +273,6 @@ export const CheckboxListGap = "1.25rem";
 
 // Where Figma puts a sidebar sub item's active tick: 21px from the row's left edge.
 export const NavTickInset = "1.3125rem";
+
+// The smallest a control's hit area gets on a touch screen, from the 44px touch-target guideline.
+export const TouchTargetSize = "2.75rem";

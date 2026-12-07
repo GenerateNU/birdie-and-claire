@@ -17,6 +17,7 @@ import { useCreateCollection } from "@/features/collections/use-create-collectio
 import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 import { useDialog } from "@/lib/use-dialog";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 type AppSidebarItem = {
   label: string;
@@ -53,6 +54,8 @@ export function AppSidebar() {
   });
 
   const sidebar = useSidebarCollapsed();
+  // Below lg the expanded sidebar would squeeze the page, so it stays a rail of icons there.
+  const narrow = useMediaQuery("(max-width: 1023px)");
   const toast = useToast();
   const createDialog = useDialog<true>();
   const createCollectionMutation = useCreateCollection();
@@ -104,7 +107,11 @@ export function AppSidebar() {
   return (
     <>
       <Sidebar
-        collapse={{ collapsed: sidebar.collapsed, onToggle: sidebar.toggle }}
+        collapse={
+          narrow
+            ? { collapsed: true, onToggle: null }
+            : { collapsed: sidebar.collapsed, onToggle: sidebar.toggle }
+        }
         logoTo="/"
         action={{
           label: "Create New Outfit",

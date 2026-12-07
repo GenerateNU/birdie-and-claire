@@ -6,7 +6,7 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 // A disabled chip sets data-disabled, which comes after hover in Tailwind's variant order. The
 // disabled and pressed pair is spelled out so it beats data-[pressed] and its hover.
 const chipClasses =
-  "inline-flex items-center gap-xxs bg-placeholder text-body-s text-primary hover:bg-pressed data-[pressed]:bg-primary data-[pressed]:text-inverse data-[pressed]:hover:bg-primary data-[disabled]:bg-disabled data-[disabled]:text-disabled data-[disabled]:data-[pressed]:bg-placeholder data-[disabled]:data-[pressed]:text-disabled focus-ring motion-safe:transition-colors";
+  "relative inline-flex touch-target items-center gap-xxs bg-placeholder text-body-s text-primary hover:bg-pressed data-[pressed]:bg-primary data-[pressed]:text-inverse data-[pressed]:hover:bg-primary data-[disabled]:bg-disabled data-[disabled]:text-disabled data-[disabled]:data-[pressed]:bg-placeholder data-[disabled]:data-[pressed]:text-disabled focus-ring motion-safe:transition-colors";
 
 const sizes = {
   md: { classes: "h-xl px-sm", iconSize: 14 },

@@ -37,8 +37,9 @@ type SidebarItem = {
 } & NavTarget;
 
 type SidebarProps = {
-  /** Adds the collapse button. Null keeps the sidebar expanded, with no button. */
-  collapse: { collapsed: boolean; onToggle: () => void } | null;
+  /** Adds the collapse button. Null keeps the sidebar expanded, with no button. A null `onToggle`
+   * holds it in the given state with no button, as on a narrow screen. */
+  collapse: { collapsed: boolean; onToggle: (() => void) | null } | null;
   logoTo: LinkProps["to"];
   /** The primary button under the logo, such as New outfit. */
   action: { label: string; onClick: () => void };
@@ -80,7 +81,7 @@ export function Sidebar({
             <Logo className="h-logo-sidebar w-logo-sidebar object-cover object-bottom" />
           )}
         </Link>
-        {collapse && (
+        {collapse?.onToggle && (
           <MotionBox layout="position" transition={collapseTransition}>
             <IconButton
               icon={SidebarSimpleIcon}

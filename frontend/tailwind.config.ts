@@ -42,6 +42,7 @@ import {
   LoadingShirtBox,
   LogoSize,
   NavTickInset,
+  TouchTargetSize,
   MenuWidth,
   ModalImageWidth,
   ModalWidth,
@@ -359,6 +360,19 @@ export default {
           textAlign: "left",
         },
         ".truncate-start-text": { direction: "ltr", unicodeBidi: "isolate" },
+        // On a touch screen a control's hit area grows to the touch-target size around its center,
+        // while it keeps the size Figma draws. The control needs `relative`.
+        "@media (pointer: coarse)": {
+          ".touch-target::after": {
+            content: '""',
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: `max(100%, ${TouchTargetSize})`,
+            height: `max(100%, ${TouchTargetSize})`,
+            transform: "translate(-50%, -50%)",
+          },
+        },
         // Fades and lifts an element in as it scrolls into view, driven by the scroll itself. Where
         // scroll-driven animations aren't supported, or motion is reduced, it simply shows.
         "@supports (animation-timeline: view())": {
