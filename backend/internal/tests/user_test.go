@@ -58,13 +58,13 @@ func TestCreateUserNames(t *testing.T) {
 		{name: "empty first name", body: map[string]any{"first_name": ""}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "whitespace only first name", body: map[string]any{"first_name": "   "}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "non-breaking spaces only first name", body: map[string]any{"first_name": "\u00a0\u00a0"}, wantStatus: http.StatusUnprocessableEntity},
-		{name: "missing first name", body: map[string]any{"last_name": "Young"}, wantStatus: http.StatusUnprocessableEntity},
+		{name: "missing first name", body: map[string]any{"last_name": "Smith"}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "first name only", body: map[string]any{"first_name": "Claire"}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
 		{name: "empty last name", body: map[string]any{"first_name": "Claire", "last_name": ""}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
 		{name: "whitespace only last name", body: map[string]any{"first_name": "Claire", "last_name": "   "}, wantStatus: http.StatusOK, wantFirstName: "Claire"},
-		{name: "multi-word first name is kept whole", body: map[string]any{"first_name": "Lok Ye", "last_name": "Young"}, wantStatus: http.StatusOK, wantFirstName: "Lok Ye", wantLastName: "Young"},
+		{name: "multi-word first name is kept whole", body: map[string]any{"first_name": "Mary Ann", "last_name": "Smith"}, wantStatus: http.StatusOK, wantFirstName: "Mary Ann", wantLastName: "Smith"},
 		{name: "multi-word last name is kept whole", body: map[string]any{"first_name": "Julie", "last_name": "van der Berg"}, wantStatus: http.StatusOK, wantFirstName: "Julie", wantLastName: "van der Berg"},
-		{name: "surrounding whitespace is trimmed", body: map[string]any{"first_name": "  Lok Ye  ", "last_name": "  Young  "}, wantStatus: http.StatusOK, wantFirstName: "Lok Ye", wantLastName: "Young"},
+		{name: "surrounding whitespace is trimmed", body: map[string]any{"first_name": "  Mary Ann  ", "last_name": "  Smith  "}, wantStatus: http.StatusOK, wantFirstName: "Mary Ann", wantLastName: "Smith"},
 		{name: "maximum 100 characters", body: map[string]any{"first_name": strings.Repeat("n", 100), "last_name": strings.Repeat("n", 100)}, wantStatus: http.StatusOK, wantFirstName: strings.Repeat("n", 100), wantLastName: strings.Repeat("n", 100)},
 		{name: "first name above maximum 101 characters", body: map[string]any{"first_name": strings.Repeat("n", 101)}, wantStatus: http.StatusUnprocessableEntity},
 		{name: "last name above maximum 101 characters", body: map[string]any{"first_name": "Claire", "last_name": strings.Repeat("n", 101)}, wantStatus: http.StatusUnprocessableEntity},
@@ -97,7 +97,7 @@ func TestCreateUserStoresNamesAsGiven(t *testing.T) {
 	ctx := context.Background()
 	users := repository.NewUserRepository(db)
 
-	for _, test := range []struct{ firstName, lastName string }{{"Lok Ye", "Young"}, {"Claire", ""}} {
+	for _, test := range []struct{ firstName, lastName string }{{"Mary Ann", "Smith"}, {"Claire", ""}} {
 		id := uuid.New()
 		t.Cleanup(func() { _, _ = db.Exec(`DELETE FROM users WHERE id = $1`, id) })
 
