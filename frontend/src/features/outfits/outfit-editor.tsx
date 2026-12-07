@@ -1,10 +1,22 @@
 import { QuestionIcon } from "@phosphor-icons/react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+import type { ErrorModel, OutfitResponse } from "@/api/generated/types.gen";
 
 import {
   Box,
   Button,
+  EmptyState,
+  ErrorState,
   Modal,
   PageHeader,
   ScreenTransition,
@@ -17,6 +29,7 @@ import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
 import { cardFor, type Product } from "@/features/outfits/outfit-items";
+import { isOutfitNotFound } from "@/features/outfits/outfit-query";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -377,8 +390,49 @@ function EditorPanel({
   );
 }
 
+// Save stays disabled until the outfit has loaded, so the frames around the other states pass this.
+function ignoreSave() {}
+
+/** The editor's frame while an outfit it opens is loading, missing, or failed to load, or null once
+ * the outfit is there. */
+export function editorLoadState(
+  query: UseQueryResult<OutfitResponse, ErrorModel>,
+): ReactElement | null {
+  if (query.isPending) {
+    return (
+      <EditorFrame onSave={ignoreSave} saveDisabled>
+        <EditorLoading />
+      </EditorFrame>
+    );
+  }
+
+  if (isOutfitNotFound(query.error)) {
+    return (
+      <EditorFrame onSave={ignoreSave} saveDisabled>
+        <EmptyState title="Outfit not found" className="px-lg" />
+      </EditorFrame>
+    );
+  }
+
+  // Checked rather than isError, so a failed background refetch keeps the outfit on screen.
+  if (query.data === undefined) {
+    return (
+      <EditorFrame onSave={ignoreSave} saveDisabled>
+        <ErrorState
+          message="Couldn't load this outfit."
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+          className="p-lg"
+        />
+      </EditorFrame>
+    );
+  }
+
+  return null;
+}
+
 /** The editor's canvas and slot panel as placeholders, in the editor's own layout. */
-export function EditorLoading() {
+function EditorLoading() {
   return (
     <Box
       role="status"
