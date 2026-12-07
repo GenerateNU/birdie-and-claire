@@ -3,11 +3,11 @@ import {
   BookmarkSimpleIcon,
   CoatHangerIcon,
   HouseIcon,
+  PlusIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useMatchRoute, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { listCollectionsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar, useToast } from "@/design-system";
@@ -16,6 +16,7 @@ import { CollectionFormDialog } from "@/features/collections/collection-form-dia
 import { useCreateCollection } from "@/features/collections/use-create-collection";
 import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
+import { useDialog } from "@/lib/use-dialog";
 
 type AppSidebarItem = {
   label: string;
@@ -53,7 +54,7 @@ export function AppSidebar() {
 
   const sidebar = useSidebarCollapsed();
   const toast = useToast();
-  const [creatingCollection, setCreatingCollection] = useState(false);
+  const createDialog = useDialog<true>();
   const createCollectionMutation = useCreateCollection();
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
@@ -92,8 +93,12 @@ export function AppSidebar() {
         }),
       ),
     })),
-    // Figma writes the plus into the label rather than drawing an icon.
-    { id: "new-collection", label: "+ New collection", onClick: () => setCreatingCollection(true) },
+    {
+      id: "new-collection",
+      label: "New collection",
+      icon: PlusIcon,
+      onClick: () => createDialog.show(true),
+    },
   ];
 
   return (
@@ -118,22 +123,23 @@ export function AppSidebar() {
             onClick: () => window.open(shoppingUrl(STORE_URL), "_blank", "noopener"),
           },
         ]}
-        // The name fills in once the account loads.
         account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}
       />
-      {creatingCollection && (
+      {createDialog.target && (
         <CollectionFormDialog
+          open={createDialog.open}
           title="New collection"
           submitLabel="Create collection"
           saving={createCollectionMutation.isPending}
-          onClose={() => setCreatingCollection(false)}
+          onClose={createDialog.hide}
+          onClosed={createDialog.clear}
           onSave={(values) =>
             createCollectionMutation.mutate(
               { body: values },
               {
                 onSuccess: () => {
-                  toast.show({ message: "Collection created" });
-                  setCreatingCollection(false);
+                  toast.show({ message: "Collection created", variant: "success" });
+                  createDialog.hide();
                 },
               },
             )

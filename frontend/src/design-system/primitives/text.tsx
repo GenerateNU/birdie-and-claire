@@ -12,18 +12,25 @@ const variants = {
   "body-l": { tag: "p", className: "text-body-l" },
   "body-m": { tag: "p", className: "text-body-m" },
   "label-l-strong": { tag: "p", className: "text-label-l-strong uppercase" },
+  "label-m": { tag: "p", className: "text-label-m uppercase" },
+  "label-s": { tag: "p", className: "text-label-s uppercase" },
   body: { tag: "p", className: "text-body-m" },
   caption: { tag: "span", className: "text-body-s" },
 } as const;
 
 type TextVariant = keyof typeof variants;
 
+type TextTag = "h1" | "h2" | "h3" | "p" | "span";
+
 type TextProps = HTMLAttributes<HTMLElement> & {
   variant: TextVariant;
+  /** Overrides the variant's tag, for a heading that sits at a different level on its page. */
+  as?: TextTag;
 };
 
-export function Text({ variant, className, ...props }: TextProps) {
-  const { tag: Tag, className: variantClassName } = variants[variant];
+export function Text({ variant, as, className, ...props }: TextProps) {
+  const { tag, className: variantClassName } = variants[variant];
+  const Tag = as ?? tag;
   const classes = joinClasses(variantClassName, className);
 
   return <Tag className={classes} {...props} />;

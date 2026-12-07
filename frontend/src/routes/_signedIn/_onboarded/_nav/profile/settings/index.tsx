@@ -1,11 +1,13 @@
-import { ArrowRightIcon, TShirtIcon } from "@phosphor-icons/react";
+import { TShirtIcon } from "@phosphor-icons/react";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Box, Divider, Modal, Text } from "@/design-system";
+import { Box, Divider, Modal, RowButton, Text } from "@/design-system";
 import { signOut } from "@/features/account/account";
 import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
 import { StylePreferencesModal } from "@/features/style-preferences/style-preferences-modal";
+import { useDialog } from "@/lib/use-dialog";
 
 export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/settings/")({
   component: SettingsPage,
@@ -14,57 +16,70 @@ export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/setting
 function SettingsPage() {
   const { email } = Route.useRouteContext();
   const navigate = useNavigate();
+  // Closing fades the modal out first, then leaves the page.
+  const [open, setOpen] = useState(true);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
-  const [showingStylePreferences, setShowingStylePreferences] = useState(false);
+  const stylePreferences = useDialog<true>();
+  // Signing out reloads the page, so the button stays loading until then.
+  const signOutMutation = useMutation({ mutationFn: signOut });
 
   return (
     <>
       <AllOutfitsPage collectionIds={[]} />
       <Modal
-        open
-        onClose={() => void navigate({ to: "/profile/outfits" })}
+        open={open}
+        onClose={() => setOpen(false)}
+        onClosed={() => void navigate({ to: "/profile/outfits" })}
         title="Your Info"
         size="md"
         actions={[
           { label: "Sign out", variant: "destructive", onClick: () => setConfirmingSignOut(true) },
-          {
-            label: "Done",
-            variant: "primary",
-            onClick: () => void navigate({ to: "/profile/outfits" }),
-          },
+          { label: "Done", variant: "primary", onClick: () => setOpen(false) },
         ]}
       >
         <Box className="flex flex-col gap-lg">
           <Box className="flex flex-col gap-xs p-xs">
-            <Text variant="subheading">Email</Text>
+            <Text variant="subheading" as="h3">
+              Email
+            </Text>
             <Text variant="body-l">{email}</Text>
           </Box>
           <Divider className="my-xs" />
-          <button
-            type="button"
-            onClick={() => setShowingStylePreferences(true)}
-            className="flex items-center justify-between border border-primary bg-card px-lg py-md hover:bg-hover focus-ring"
-          >
-            <Box className="flex items-center gap-sm text-heading-s">
-              <TShirtIcon size={20} aria-hidden="true" />
-              Style Preferences
-            </Box>
-            <ArrowRightIcon size={16} aria-hidden="true" />
-          </button>
+          <RowButton
+            icon={TShirtIcon}
+            label="Style Preferences"
+            onClick={() => stylePreferences.show(true)}
+          />
         </Box>
         {/* Inside the settings modal so they open as nested dialogs, not ones the first one blocks. */}
-        {showingStylePreferences && (
-          <StylePreferencesModal onClose={() => setShowingStylePreferences(false)} />
+        {stylePreferences.target && (
+          <StylePreferencesModal
+            open={stylePreferences.open}
+            onClose={stylePreferences.hide}
+            onClosed={stylePreferences.clear}
+          />
         )}
         <Modal
           open={confirmingSignOut}
           onClose={() => setConfirmingSignOut(false)}
           title="Are you sure you want to sign out?"
-          message="You will need to sign back in after signing out."
+          message="You'll need to log in again to see your outfits."
           dismissible
+          busy={signOutMutation.isPending}
           actions={[
-            { label: "Cancel", variant: "ghost", onClick: () => setConfirmingSignOut(false) },
-            { label: "Sign out", variant: "destructive", onClick: () => void signOut() },
+            {
+              label: "Cancel",
+              variant: "ghost",
+              onClick: () => setConfirmingSignOut(false),
+              disabled: signOutMutation.isPending,
+            },
+            {
+              label: "Sign out",
+              variant: "destructive",
+              onClick: () => signOutMutation.mutate(),
+              loading: signOutMutation.isPending,
+              loadingLabel: "Signing out…",
+            },
           ]}
         />
       </Modal>

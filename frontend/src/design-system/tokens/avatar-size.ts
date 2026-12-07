@@ -1,5 +1,5 @@
 export const AvatarSize = {
-  sm: "24px",
-  md: "48px",
-  lg: "128px",
+  sm: "1.5rem",
+  md: "3rem",
+  lg: "8rem",
 } as const;

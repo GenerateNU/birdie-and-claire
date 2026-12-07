@@ -11,6 +11,9 @@ type SavedOutfitsLoaded = {
   total: number;
   hasMore: boolean;
   loadMore: () => void;
+  loadingMore: boolean;
+  /** Set while a changed filter loads, with the last list still showing. */
+  refreshing: boolean;
   /** The message for a failed request for another page, or null. */
   loadMoreError: string | null;
   retryLoadMore: () => void;
@@ -18,22 +21,31 @@ type SavedOutfitsLoaded = {
 
 type SavedOutfitsFlow =
   | { status: "loading" }
-  | { status: "error"; message: string; retry: () => void }
+  | { status: "error"; message: string; retry: () => void; retrying: boolean }
   | SavedOutfitsLoaded;
 
 /** The saved outfits in any of `collectionIds`, or every one when it is empty, newest first, a page
  * at a time. */
 export function useSavedOutfits(collectionIds: string[]): SavedOutfitsFlow {
-  const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
-    usePagination(
-      listOutfitsInfiniteOptions({
-        // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
-        query: {
-          limit: OUTFIT_LIST_PAGE_SIZE,
-          collection_id: collectionIds.length > 0 ? collectionIds : undefined,
-        },
-      }),
-    );
+  const {
+    data,
+    isPending,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    isPlaceholderData,
+    refetch,
+  } = usePagination(
+    listOutfitsInfiniteOptions({
+      // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
+      query: {
+        limit: OUTFIT_LIST_PAGE_SIZE,
+        collection_id: collectionIds.length > 0 ? collectionIds : undefined,
+      },
+    }),
+  );
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
@@ -42,7 +54,12 @@ export function useSavedOutfits(collectionIds: string[]): SavedOutfitsFlow {
   }
 
   if (!data) {
-    return { status: "error", message: "Couldn't load your outfits.", retry: () => void refetch() };
+    return {
+      status: "error",
+      message: "Couldn't load your outfits.",
+      retry: () => void refetch(),
+      retrying: isFetching,
+    };
   }
 
   return {
@@ -51,6 +68,8 @@ export function useSavedOutfits(collectionIds: string[]): SavedOutfitsFlow {
     total: data.pages[0].total,
     hasMore: hasNextPage,
     loadMore,
+    loadingMore: isFetchingNextPage,
+    refreshing: isPlaceholderData,
     loadMoreError: isFetchNextPageError ? "Couldn't load more outfits." : null,
     retryLoadMore: () => void fetchNextPage(),
   };

@@ -12,18 +12,20 @@ import {
   removeCollectionOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import {
+  Box,
   CheckboxList,
   ErrorState,
   Form,
   LoadMoreSentinel,
   Modal,
-  Spinner,
+  Skeleton,
   Text,
   TextField,
 } from "@/design-system";
 import { collectionNameSchema } from "@/features/collections/collection-form-dialog";
 import { useCreateCollection } from "@/features/collections/use-create-collection";
 import { useLoadMore } from "@/lib/use-load-more";
+import { useDialog } from "@/lib/use-dialog";
 import { usePagination } from "@/lib/use-pagination";
 
 type CollectionChange = { collectionId: string; checked: boolean };
@@ -33,26 +35,29 @@ type CollectionCheck = { checked: boolean; saved: boolean };
 
 type SaveToCollectionsProps = {
   outfitId: string;
+  open: boolean;
   onClose: () => void;
+  onClosed: () => void;
 };
 
 /**
  * The "Save outfit to" picker. Checking and unchecking only marks the boxes; Done sends one add or
- * remove per changed box. Mount it only while it is showing, so each opening starts from what's saved.
+ * remove per changed box. Mount it fresh for each opening, through useDialog, so each opening starts
+ * from what's saved.
  */
-export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps) {
+export function SaveToCollections({ outfitId, open, onClose, onClosed }: SaveToCollectionsProps) {
   const queryClient = useQueryClient();
 
   const collectionsQuery = usePagination(
     listCollectionsInfiniteOptions({ query: { outfit_id: outfitId } }),
   );
 
-  const { fetchNextPage, isFetching, isFetchNextPageError } = collectionsQuery;
+  const { fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = collectionsQuery;
 
   // Each box the user touched, by collection ID, so the rest keep following what's saved. A box
   // ticked and unticked again is here too, matching what's saved.
   const [userChecks, setUserChecks] = useState<Record<string, CollectionCheck>>({});
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const createDialog = useDialog<true>();
 
   const addOptions = addCollectionOutfitMutation();
   const removeOptions = removeCollectionOutfitMutation();
@@ -97,21 +102,6 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
-  if (createDialogOpen) {
-    return (
-      <CreateCollectionDialog
-        onBack={() => setCreateDialogOpen(false)}
-        onCreated={(collectionId) => {
-          setUserChecks((current) => ({
-            ...current,
-            [collectionId]: { checked: true, saved: false },
-          }));
-          setCreateDialogOpen(false);
-        }}
-      />
-    );
-  }
-
   const collections = collectionsQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   // From the boxes touched rather than the list, so a change still saves when its collection isn't
@@ -138,7 +128,16 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
 
   function renderCollections() {
     if (collectionsQuery.isPending) {
-      return <Spinner />;
+      return (
+        <Box role="status" aria-label="Loading your collections" className="flex flex-col gap-sm">
+          {[0, 1, 2].map((row) => (
+            <Box key={row} className="flex items-center justify-between gap-md py-xxs">
+              <Skeleton className="h-md w-1/2" />
+              <Skeleton className="size-control" />
+            </Box>
+          ))}
+        </Box>
+      );
     }
 
     // Checked rather than isError, so a failed background refetch keeps the boxes on screen.
@@ -147,6 +146,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
         <ErrorState
           message="Couldn't load your collections."
           onRetry={() => void collectionsQuery.refetch()}
+          retrying={collectionsQuery.isFetching}
         />
       );
     }
@@ -178,12 +178,13 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
           // A box changed now would be left out of the save that's running.
           disabled={saveMutation.isPending}
         />
-        {collectionsQuery.hasNextPage && <LoadMoreSentinel as="div" onVisible={loadMore} />}
+        {collectionsQuery.hasNextPage && (
+          <LoadMoreSentinel as="div" onVisible={loadMore} loading={isFetchingNextPage} />
+        )}
         {isFetchNextPageError && (
           <ErrorState
             message="Couldn't load more collections."
             onRetry={() => void fetchNextPage()}
-            retryLabel="Retry"
           />
         )}
       </>
@@ -192,8 +193,9 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
+      onClosed={onClosed}
       title="Save outfit to"
       subtitle="Add this look to a collection, or start a new one"
       dismissible
@@ -201,7 +203,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
       leadingAction={{
         label: "Create New",
         variant: "secondary",
-        onClick: () => setCreateDialogOpen(true),
+        onClick: () => createDialog.show(true),
         disabled: saveMutation.isPending,
       }}
       actions={[
@@ -210,6 +212,7 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
           variant: "primary",
           onClick: save,
           loading: saveMutation.isPending,
+          loadingLabel: "Saving…",
           disabled: collectionsQuery.data === undefined,
         },
       ]}
@@ -218,6 +221,21 @@ export function SaveToCollections({ outfitId, onClose }: SaveToCollectionsProps)
         <ErrorState message="Couldn't save all your changes. Check the boxes and press Done again." />
       )}
       {renderCollections()}
+      {/* Opens over the picker, which keeps its boxes underneath. */}
+      {createDialog.target && (
+        <CreateCollectionDialog
+          open={createDialog.open}
+          onBack={createDialog.hide}
+          onClosed={createDialog.clear}
+          onCreated={(collectionId) => {
+            setUserChecks((current) => ({
+              ...current,
+              [collectionId]: { checked: true, saved: false },
+            }));
+            createDialog.hide();
+          }}
+        />
+      )}
     </Modal>
   );
 }
@@ -235,7 +253,9 @@ function outfitCountWithCheck(savedCount: number, containsOutfit: boolean, check
 const createCollectionSchema = z.object({ name: collectionNameSchema });
 
 type CreateCollectionDialogProps = {
+  open: boolean;
   onBack: () => void;
+  onClosed: () => void;
   onCreated: (collectionId: string) => void;
 };
 
@@ -244,7 +264,12 @@ type CreateCollectionDialogProps = {
  * Collections page creates with CollectionFormDialog, which also asks for a description; both share
  * the name rule and the request.
  */
-function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogProps) {
+function CreateCollectionDialog({
+  open,
+  onBack,
+  onClosed,
+  onCreated,
+}: CreateCollectionDialogProps) {
   const createMutation = useCreateCollection();
 
   const form = useForm({
@@ -259,18 +284,20 @@ function CreateCollectionDialog({ onBack, onCreated }: CreateCollectionDialogPro
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onBack}
+      onClosed={onClosed}
       title="Create New Collection"
       subtitle="Give your collection a name"
       dismissible
       busy={createMutation.isPending}
       actions={[
         {
-          label: "Done",
+          label: "Create collection",
           variant: "primary",
           onClick: () => void form.handleSubmit(),
           loading: createMutation.isPending,
+          loadingLabel: "Creating…",
         },
       ]}
     >

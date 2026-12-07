@@ -12,12 +12,14 @@ import {
   unshareOutfitMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { OutfitResponse } from "@/api/generated/types.gen";
-import { CopyField, IconButton, Modal, useToast } from "@/design-system";
+import { Box, CopyField, IconButton, Modal, useToast } from "@/design-system";
 import { isOutfitList } from "@/features/outfits/saved-outfits";
 
 type ShareOutfitDialogProps = {
   outfit: Pick<OutfitResponse, "id" | "shared_at">;
+  open: boolean;
   onClose: () => void;
+  onClosed: () => void;
 };
 
 const SHARE_TARGETS = [
@@ -29,9 +31,9 @@ const SHARE_TARGETS = [
 
 /**
  * The Share Outfit dialog. Outfits are private until the user makes one public here, and opening the
- * dialog changes nothing. Mount it only while it is showing.
+ * dialog changes nothing. Mount it fresh for each opening, through useDialog.
  */
-export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
+export function ShareOutfitDialog({ outfit, open, onClose, onClosed }: ShareOutfitDialogProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -125,18 +127,21 @@ export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
           variant: "primary" as const,
           onClick: () => share.mutate({ path: { id: outfit.id } }),
           loading: share.isPending,
+          loadingLabel: "Making public…",
         }
       : {
           label: "Stop sharing",
           variant: "destructive" as const,
           onClick: () => unshare.mutate({ path: { id: outfit.id } }),
           loading: unshare.isPending,
+          loadingLabel: "Stopping…",
         };
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
+      onClosed={onClosed}
       title="Share Outfit"
       message={
         shareLink === null
@@ -147,21 +152,25 @@ export function ShareOutfitDialog({ outfit, onClose }: ShareOutfitDialogProps) {
       dismissible
     >
       {shareLink !== null && (
-        <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
-      )}
-      {shareLink !== null && (
-        <ul className="flex justify-center gap-md">
-          {SHARE_TARGETS.map(({ name, Icon }) => (
-            <li key={name}>
-              <IconButton
-                icon={Icon}
-                label={`Share to ${name}`}
-                variant="ghost"
-                onClick={() => shareTo(name, shareLink)}
-              />
-            </li>
-          ))}
-        </ul>
+        <Box className="flex animate-fade-in flex-col gap-lg">
+          <CopyField label="Share link" value={shareLink} onCopy={() => void copyLink(shareLink)} />
+          <ul className="flex justify-center gap-md">
+            {SHARE_TARGETS.map(({ name, Icon }) => (
+              <li key={name}>
+                <IconButton
+                  icon={Icon}
+                  // The Instagram button opens the system share sheet, which lists Instagram among
+                  // other apps.
+                  label={
+                    name === "Instagram" ? "Share to Instagram or another app" : `Share to ${name}`
+                  }
+                  variant="ghost"
+                  onClick={() => shareTo(name, shareLink)}
+                />
+              </li>
+            ))}
+          </ul>
+        </Box>
       )}
     </Modal>
   );

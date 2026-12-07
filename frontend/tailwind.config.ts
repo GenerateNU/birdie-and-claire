@@ -20,6 +20,8 @@ import {
   CardHoverOutlineWidth,
   CardOverlayInset,
   CardSize,
+  CheckboxListGap,
+  ChooserGap,
   ChoiceRowHeight,
   CollectionCardSize,
   ContentWidth,
@@ -39,6 +41,7 @@ import {
   LoadingRackSize,
   LoadingShirtBox,
   LogoSize,
+  NavTickInset,
   MenuWidth,
   ModalImageWidth,
   ModalWidth,
@@ -186,6 +189,9 @@ export default {
         "loading-lines": LoadingRackSize.linesGap,
         "help-tour": HelpTourSize.gap,
         "help-tour-tight": HelpTourSize.tightGap,
+        "chooser-page": ChooserGap.page,
+        "chooser-cards": ChooserGap.cards,
+        "checkbox-list": CheckboxListGap,
       },
       maxWidth: {
         "landing-features": LandingFeaturesSize.width,
@@ -256,7 +262,11 @@ export default {
       },
       // An anchor jump stops this far down, so the sticky header doesn't cover the section.
       scrollMargin: { "landing-header": landingHeaderHeight },
-      inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
+      inset: {
+        "card-ring": CardOverlayInset.ring,
+        "card-hover": CardOverlayInset.hover,
+        "nav-tick": NavTickInset,
+      },
       aspectRatio: AspectRatio,
       size: {
         control: ControlSize,

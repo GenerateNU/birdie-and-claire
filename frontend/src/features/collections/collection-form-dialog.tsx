@@ -23,6 +23,7 @@ export type CollectionFormValues = z.infer<typeof collectionSchema>;
 const DESCRIPTION_MAX_LENGTH = 250;
 
 type CollectionFormDialogProps = {
+  open: boolean;
   /** Cased as each Figma frame draws it, so New and Edit differ: "New collection", "Edit Collection". */
   title: string;
   submitLabel: string;
@@ -30,6 +31,7 @@ type CollectionFormDialogProps = {
   savedDescription?: string;
   saving: boolean;
   onClose: () => void;
+  onClosed: () => void;
   /** MUST be called with the trimmed values, once they have passed validation. */
   onSave: (values: CollectionFormValues) => void;
   /** Adds a Delete collection button just before the submit button. */
@@ -39,16 +41,18 @@ type CollectionFormDialogProps = {
 };
 
 /**
- * Mount it only while it is showing, so each opening starts from the saved values. There is no
- * Cancel button, as Figma draws it: the close button, Esc, and a click outside close it.
+ * Mount it fresh for each opening, through useDialog, so each opening starts from the saved values.
+ * There is no Cancel button, as Figma draws it: the close button, Esc, and a click outside close it.
  */
 export function CollectionFormDialog({
+  open,
   title,
   submitLabel,
   savedName = "",
   savedDescription = "",
   saving,
   onClose,
+  onClosed,
   onSave,
   onDelete,
   deleting = false,
@@ -76,12 +80,14 @@ export function CollectionFormDialog({
     variant: "primary",
     onClick: () => void form.handleSubmit(),
     loading: saving,
+    loadingLabel: "Saving…",
   });
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
+      onClosed={onClosed}
       title={title}
       dismissible
       busy={saving || deleting}

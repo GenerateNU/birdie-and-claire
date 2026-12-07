@@ -63,7 +63,7 @@ const canvasVariants = {
     // Never larger than the Figma, and shrinks to fit whichever of the panel's width or
     // height runs out first.
     canvasSize: {
-      width: `min(${CANVAS_SIZE.width}px, 100cqw, 100cqh * ${CANVAS_SIZE.width} / ${CANVAS_SIZE.height})`,
+      width: `min(${CANVAS_SIZE.width / 16}rem, 100cqw, 100cqh * ${CANVAS_SIZE.width} / ${CANVAS_SIZE.height})`,
     },
   },
   card: {
@@ -222,7 +222,7 @@ export function CanvasStage({ controls, onClick, variant, children }: CanvasStag
         <img
           src={silhouette}
           alt=""
-          className="absolute object-cover opacity-[0.32]"
+          className="absolute object-cover opacity-silhouette"
           style={{
             left: percentOfWidth(SILHOUETTE_BOX.left),
             top: percentOfHeight(SILHOUETTE_BOX.top),

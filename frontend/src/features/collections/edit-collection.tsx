@@ -16,24 +16,38 @@ type EditCollectionProps = {
   collection: Pick<Collection, "id" | "name" | "description">;
   /** `delete` goes straight to the confirmation, and Cancel then closes instead of showing the form. */
   startWith: "edit" | "delete";
+  open: boolean;
   onClose: () => void;
+  onClosed: () => void;
   onDeleted: () => void;
 };
 
-/** The edit form and the delete confirmation that opens over it. Mount it only while it is showing. */
-export function EditCollection({ collection, startWith, onClose, onDeleted }: EditCollectionProps) {
+/** The edit form and the delete confirmation that opens over it. Mount it fresh for each opening,
+ * through useDialog. */
+export function EditCollection({
+  collection,
+  startWith,
+  open,
+  onClose,
+  onClosed,
+  onDeleted,
+}: EditCollectionProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [confirmingDelete, setConfirmingDelete] = useState(startWith === "delete");
 
   const updateMutation = useMutation({
     ...updateCollectionMutation(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() });
-      void queryClient.invalidateQueries({
-        queryKey: getCollectionQueryKey({ path: { id: collection.id } }),
-      });
-      toast.show({ message: "Collection updated" });
+    // Awaited, so Save keeps loading until the page shows the new name, and the toast doesn't
+    // arrive before it.
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: getCollectionQueryKey({ path: { id: collection.id } }),
+        }),
+      ]);
+      toast.show({ message: "Collection updated", variant: "success" });
       onClose();
     },
     onError: () =>
@@ -42,15 +56,18 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
 
   const deleteMutation = useMutation({
     ...deleteCollectionMutation(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() });
-      // A saved outfits list filtered to this collection now finds it missing.
-      void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
+    onSuccess: async () => {
       // Invalidating would refetch a collection that no longer exists.
       queryClient.removeQueries({
         queryKey: getCollectionQueryKey({ path: { id: collection.id } }),
       });
-      toast.show({ message: "Collection deleted" });
+      // Awaited, so the deleted card is gone from the list by the time the toast says so. A saved
+      // outfits list filtered to this collection now finds it missing.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() }),
+      ]);
+      toast.show({ message: "Collection deleted", variant: "success" });
       onDeleted();
     },
     onError: () =>
@@ -69,20 +86,23 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
     <>
       {startWith === "edit" && (
         <CollectionFormDialog
+          open={open}
           title="Edit Collection"
           submitLabel="Save"
           savedName={collection.name}
           savedDescription={collection.description}
           saving={updateMutation.isPending}
           onClose={onClose}
+          onClosed={onClosed}
           onSave={(values) => updateMutation.mutate({ path: { id: collection.id }, body: values })}
           onDelete={() => setConfirmingDelete(true)}
           deleting={deleteMutation.isPending}
         />
       )}
       <Modal
-        open={confirmingDelete}
+        open={open && confirmingDelete}
         onClose={declineDelete}
+        onClosed={startWith === "delete" ? onClosed : undefined}
         title="Delete this collection?"
         message="The outfits stay in Saved outfits. This can't be undone."
         dismissible
@@ -99,6 +119,7 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
             variant: "destructive",
             onClick: () => deleteMutation.mutate({ path: { id: collection.id } }),
             loading: deleteMutation.isPending,
+            loadingLabel: "Deleting…",
           },
         ]}
       />

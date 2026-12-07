@@ -1,6 +1,6 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog } from "@base-ui/react/dialog";
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 
 import {
   ModalPanel,
@@ -46,6 +46,8 @@ type ModalProps = DismissProps & {
   image?: string | null;
   /** Where focus goes on close, when the element that opened it may be gone by then. */
   finalFocus?: ComponentProps<typeof Dialog.Popup>["finalFocus"];
+  /** Called once the modal has finished closing, so a caller can unmount it after its fade. */
+  onClosed?: () => void;
   children?: ReactNode;
 };
 
@@ -64,6 +66,7 @@ export function Modal({
   centered,
   image,
   finalFocus,
+  onClosed,
   children,
 }: ModalProps) {
   const titleId = useId();
@@ -71,10 +74,20 @@ export function Modal({
   const [overlay, setOverlay] = useState<HTMLElement | null>(null);
   // AlertDialog ignores outside clicks and Esc, which is what a non-dismissible modal needs.
   const ModalParts = dismissible ? Dialog : AlertDialog;
+  // Base UI skips the enter transition for a dialog that mounts already open, and many callers
+  // mount a modal only when it shows. Opening it a frame after mounting plays the fade in.
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => setHasMounted(true), []);
 
   return (
     <ModalParts.Root
-      open={open}
+      open={open && hasMounted}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) {
+          onClosed?.();
+        }
+      }}
       onOpenChange={(nextOpen) => {
         // Busy is checked here rather than by swapping to AlertDialog, which would remount the
         // content and drop whatever the running request does when it finishes.

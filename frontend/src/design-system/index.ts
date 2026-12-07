@@ -8,6 +8,8 @@ export { Checkbox } from "@/design-system/components/buttons/checkbox";
 
 export { RadioGroup } from "@/design-system/components/buttons/radio";
 
+export { RowButton } from "@/design-system/components/buttons/row-button";
+
 export { TextButton } from "@/design-system/components/buttons/text-button";
 
 export { AddTile } from "@/design-system/components/cards/add-tile";
@@ -29,6 +31,8 @@ export { OutfitSlot } from "@/design-system/components/cards/outfit-slot";
 export { PieceRow } from "@/design-system/components/cards/piece-row";
 
 export { Chip } from "@/design-system/components/chips/chip";
+
+export { Tag } from "@/design-system/components/chips/tag";
 
 export { CheckboxList } from "@/design-system/components/choices/checkbox-list";
 

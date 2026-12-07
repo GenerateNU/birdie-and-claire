@@ -29,7 +29,7 @@ export function CheckboxList({
     <Box
       role="group"
       aria-label={label}
-      className={joinClasses("flex flex-col gap-[20px]", className)}
+      className={joinClasses("flex flex-col gap-checkbox-list", className)}
     >
       {items.map((item) => (
         <label

@@ -12,12 +12,13 @@ import { useLoadMore } from "@/lib/use-load-more";
 type CollectionOutfitsFlow =
   | { status: "loading" }
   | { status: "collection-not-found" }
-  | { status: "error"; retry: () => void }
+  | { status: "error"; retry: () => void; retrying: boolean }
   | {
       status: "loaded";
       outfits: OutfitResponse[];
       hasMore: boolean;
       loadMore: () => void;
+      loadingMore: boolean;
       /** The message for a failed request for another page, or null. */
       loadMoreError: string | null;
       retryLoadMore: () => void;
@@ -32,6 +33,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     fetchNextPage,
     hasNextPage,
     isFetching,
+    isFetchingNextPage,
     isFetchNextPageError,
     refetch,
   } = useInfiniteQuery({
@@ -60,7 +62,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
   }
 
   if (!data) {
-    return { status: "error", retry: () => void refetch() };
+    return { status: "error", retry: () => void refetch(), retrying: isFetching };
   }
 
   return {
@@ -68,6 +70,7 @@ export function useCollectionOutfits(collectionId: string): CollectionOutfitsFlo
     outfits: data.pages.flatMap((page) => page.items),
     hasMore: hasNextPage,
     loadMore,
+    loadingMore: isFetchingNextPage,
     loadMoreError: isFetchNextPageError ? "Couldn't load more outfits." : null,
     retryLoadMore: () => void fetchNextPage(),
   };

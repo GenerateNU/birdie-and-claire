@@ -5,4 +5,6 @@ export const Opacity = {
   // The background wash over a hovered card's photo.
   wash: "0.25",
   "hidden-piece": "0.3",
+  // The body silhouette behind an outfit's garments.
+  silhouette: "0.32",
 } as const;

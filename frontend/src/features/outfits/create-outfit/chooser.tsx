@@ -58,7 +58,7 @@ export function CreateOutfitChooser() {
       <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
       {/* Centered in the space under the header, so the cards fit a laptop screen. 64px between the
           title and the cards is from Figma, past the end of the 48px space scale. */}
-      <main className="flex flex-1 flex-col items-center justify-center gap-[64px] px-lg py-xxxl">
+      <main className="flex flex-1 flex-col items-center justify-center gap-chooser-page px-lg py-xxxl">
         <Box className="flex flex-col items-center gap-xs text-center">
           <Text variant="heading-l">How do you want to style it?</Text>
           <Text variant="body-l" className="text-secondary">
@@ -66,7 +66,7 @@ export function CreateOutfitChooser() {
           </Text>
         </Box>
         {/* 54px between cards, from Figma. */}
-        <ul className="flex flex-wrap justify-center gap-[54px]">
+        <ul className="flex flex-wrap justify-center gap-chooser-cards">
           {options.map((option) => (
             <li key={option.label}>
               <ImageOptionCard

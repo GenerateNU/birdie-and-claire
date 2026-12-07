@@ -43,7 +43,7 @@ describe("the outfit card's crop of the canvas", () => {
     // A product left without a spot would leave that spot out of the check below.
     expect(placements).toHaveLength(PIECES.length);
 
-    // The tokens are strings like "240px", and parseFloat drops the unit.
+    // The tokens are strings like "15rem", and parseFloat drops the unit. Only their ratio matters.
     const crop = cardCropRange({
       width: parseFloat(OutfitCardSize.width),
       height: parseFloat(OutfitCardSize.imageHeight),

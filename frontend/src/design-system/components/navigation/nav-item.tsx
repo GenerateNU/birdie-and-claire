@@ -6,7 +6,8 @@ import { Link } from "@/design-system/components/links/link";
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
-const navItemBaseClasses = "relative flex items-center whitespace-nowrap text-left focus-ring";
+const navItemBaseClasses =
+  "relative flex items-center whitespace-nowrap text-left focus-ring motion-safe:transition-colors";
 
 const levelClasses = {
   main: "h-xxl w-full gap-xs px-sm",
@@ -40,8 +41,8 @@ type NavItemCommon = {
 type NavItemProps = NavItemCommon &
   (
     | { level: "main" | "collapsed"; icon: Icon }
-    // A sub item is indented text under a main item.
-    | { level: "sub"; icon?: undefined }
+    // A sub item is indented text, with an icon only for an action like New collection.
+    | { level: "sub"; icon?: Icon }
   );
 
 /**
@@ -65,10 +66,9 @@ export function NavItem(props: NavItemProps) {
   const content = (
     <>
       {ItemIcon && <ItemIcon size={20} aria-hidden="true" />}
-      {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-      {/* Figma places the 2px tick 21px (1.3125rem) from the row's left edge. */}
+      {!collapsed && <span className="min-w-0 flex-1 animate-fade-in truncate">{label}</span>}
       {showTick && (
-        <Box className="absolute left-[1.3125rem] top-xs h-md border-l-thick border-primary" />
+        <Box className="absolute left-nav-tick top-xs h-md animate-fade-in border-l-thick border-primary" />
       )}
     </>
   );

@@ -8,6 +8,7 @@ import { IconButton } from "@/design-system/components/buttons/icon-button";
 import { Link } from "@/design-system/components/links/link";
 import { Logo } from "@/design-system/components/logo/logo";
 import { NavItem, type NavTarget } from "@/design-system/components/navigation/nav-item";
+import { Skeleton } from "@/design-system/components/status/skeleton";
 import { Box } from "@/design-system/primitives/box";
 import { Divider } from "@/design-system/primitives/divider";
 
@@ -21,6 +22,7 @@ type SubItem = {
   /** Unique among its siblings, unlike a label: two collections can share a name. */
   id: string;
   label: string;
+  icon?: Icon;
   active?: boolean;
 } & NavTarget;
 
@@ -59,7 +61,7 @@ export function Sidebar({
   return (
     <nav
       aria-label="Sidebar"
-      className={`flex h-full flex-col gap-lg overflow-x-hidden whitespace-nowrap border-r bg-background px-md py-lg motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out ${
+      className={`flex h-full flex-col gap-lg overflow-x-hidden whitespace-nowrap border-r bg-background px-md py-lg motion-safe:transition-[width,padding] motion-safe:duration-slow ${
         collapsed ? "w-sidebar-collapsed items-center" : "w-sidebar"
       }`}
     >
@@ -134,7 +136,7 @@ function SidebarGroup({ items, collapsed }: SidebarGroupProps) {
         <li key={item.label}>
           <NavItem {...item} level={collapsed ? "collapsed" : "main"} />
           {!collapsed && subItems && (
-            <ul className="mt-xxs flex flex-col gap-xxs">
+            <ul className="mt-xxs flex animate-fade-in flex-col gap-xxs">
               {subItems.map(({ id, ...subItem }) => (
                 <li key={id}>
                   <NavItem {...subItem} level="sub" />
@@ -163,13 +165,22 @@ function AccountLink({ account, collapsed }: AccountLinkProps) {
       title={collapsed ? name : undefined}
       className={`flex items-center gap-sm focus-ring ${collapsed ? "" : "px-sm"}`}
     >
-      <Box className="flex size-xl shrink-0 items-center justify-center bg-surface text-label-l-strong uppercase">
-        {name.charAt(0)}
-      </Box>
+      {/* The name is empty until the account loads. */}
+      {name === "" ? (
+        <Skeleton className="size-xl shrink-0" />
+      ) : (
+        <Box className="flex size-xl shrink-0 animate-fade-in items-center justify-center bg-surface text-label-l-strong uppercase">
+          {name.charAt(0)}
+        </Box>
+      )}
       {!collapsed && (
         <>
-          <Box className="flex min-w-0 flex-1 flex-col">
-            <Box className="truncate text-label-l-strong">{name}</Box>
+          <Box className="flex min-w-0 flex-1 animate-fade-in flex-col">
+            {name === "" ? (
+              <Skeleton className="my-xxxs h-sm w-3/4" />
+            ) : (
+              <Box className="truncate text-label-l-strong">{name}</Box>
+            )}
             <Box className="truncate text-body-s text-secondary">{detail}</Box>
           </Box>
           <GearIcon size={16} aria-hidden="true" />

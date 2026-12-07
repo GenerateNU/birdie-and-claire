@@ -13,7 +13,7 @@ import {
   ErrorState,
   ImageOptionCard,
   Modal,
-  Spinner,
+  Skeleton,
   useToast,
 } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
@@ -44,43 +44,66 @@ function photoFit(field: PreferenceField) {
 }
 
 type StylePreferencesModalProps = {
+  open: boolean;
   onClose: () => void;
+  onClosed: () => void;
 };
 
-/** Shows the saved preferences, with a pencil that switches to editing them. Mount it only while
- * it is showing. */
-export function StylePreferencesModal({ onClose }: StylePreferencesModalProps) {
+/** Shows the saved preferences, with a pencil that switches to editing them. Mount it fresh for
+ * each opening, through useDialog. */
+export function StylePreferencesModal({ open, onClose, onClosed }: StylePreferencesModalProps) {
   const preferencesQuery = useQuery({ ...currentUserQuery(), select: savedPreferences });
 
-  if (preferencesQuery.isPending) {
-    return (
-      <Modal open onClose={onClose} title={title} size="md" dismissible actions={[]}>
-        <Spinner />
-      </Modal>
-    );
-  }
-
-  // Checked rather than isError, so a failed background refetch keeps the preferences on screen.
+  // One modal throughout, so loading, an error, and the preferences swap inside it instead of one
+  // modal closing as another opens.
   if (preferencesQuery.data === undefined) {
     return (
-      <Modal open onClose={onClose} title={title} size="md" dismissible actions={[]}>
-        <ErrorState
-          message="Couldn't load your style preferences."
-          onRetry={() => void preferencesQuery.refetch()}
-        />
+      <Modal
+        open={open}
+        onClose={onClose}
+        onClosed={onClosed}
+        title={title}
+        size="md"
+        dismissible
+        actions={[]}
+      >
+        {preferencesQuery.isPending ? (
+          <Box role="status" aria-label="Loading your style preferences" className="flex gap-sm">
+            {[0, 1, 2].map((card) => (
+              <Skeleton key={card} className="h-card-xxs w-card-xxs" />
+            ))}
+          </Box>
+        ) : (
+          // Checked rather than isError, so a failed background refetch keeps the preferences on
+          // screen.
+          <ErrorState
+            message="Couldn't load your style preferences."
+            onRetry={() => void preferencesQuery.refetch()}
+            retrying={preferencesQuery.isFetching}
+          />
+        )}
       </Modal>
     );
   }
 
-  return <StylePreferencesDialog saved={preferencesQuery.data} onClose={onClose} />;
+  return (
+    <StylePreferencesDialog
+      saved={preferencesQuery.data}
+      open={open}
+      onClose={onClose}
+      onClosed={onClosed}
+    />
+  );
 }
 
 type StylePreferencesDialogProps = {
   saved: StylePreferences;
+  open: boolean;
   onClose: () => void;
+  onClosed: () => void;
 };
 
-function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps) {
+function StylePreferencesDialog({ saved, open, onClose, onClosed }: StylePreferencesDialogProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -107,8 +130,9 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
   if (!editing) {
     return (
       <Modal
-        open
+        open={open}
         onClose={onClose}
+        onClosed={onClosed}
         title={title}
         size="md"
         dismissible
@@ -119,7 +143,7 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
         }}
         actions={[]}
       >
-        <Box className="flex flex-col gap-md">
+        <Box key="view" className="flex animate-fade-in flex-col gap-md">
           {preferenceFields
             .filter((field) => savedPicks[field].length > 0)
             .map((field) => (
@@ -143,8 +167,9 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
+      onClosed={onClosed}
       title={title}
       size="md"
       dismissible
@@ -157,15 +182,16 @@ function StylePreferencesDialog({ saved, onClose }: StylePreferencesDialogProps)
           disabled: saving,
         },
         {
-          label: "Done",
+          label: "Save",
           variant: "primary",
           onClick: () => saveMutation.mutate({ body: preferencesFromDraft(draft) }),
           disabled: samePreferences(preferencesFromDraft(draft), saved),
           loading: saving,
+          loadingLabel: "Saving…",
         },
       ]}
     >
-      <Box className="flex flex-col gap-md">
+      <Box key="edit" className="flex animate-fade-in flex-col gap-md">
         {preferenceFields.map((field) => (
           <Box key={field} className="flex flex-wrap gap-sm">
             {questions[field].options.map((option) => (

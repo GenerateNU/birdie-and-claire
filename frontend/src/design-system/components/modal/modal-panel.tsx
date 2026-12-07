@@ -13,6 +13,8 @@ export type ModalAction = {
   variant: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+  /** What a screen reader hears while it loads, like "Saving…". */
+  loadingLabel?: string;
 };
 
 /** An icon button in the header, such as an edit pencil. */
@@ -32,10 +34,10 @@ const modalWidthClasses = {
 
 function ModalImage({ image }: { image: string | null }) {
   if (image === null) {
-    return <Box className="w-modal-image shrink-0 bg-surface" />;
+    return <Box className="w-modal-image shrink-0 bg-surface max-md:hidden" />;
   }
 
-  return <CardImage src={image} className="w-modal-image shrink-0" />;
+  return <CardImage src={image} className="w-modal-image shrink-0 max-md:hidden" />;
 }
 
 function ModalActionButton({ action }: { action: ModalAction }) {
@@ -46,6 +48,7 @@ function ModalActionButton({ action }: { action: ModalAction }) {
       onClick={action.onClick}
       disabled={action.disabled}
       loading={action.loading}
+      loadingLabel={action.loadingLabel}
     />
   );
 }
@@ -100,11 +103,11 @@ export function ModalPanel({
     >
       {image !== undefined && <ModalImage image={image} />}
       <Box className="flex min-w-0 flex-1 flex-col">
-        <Box className="flex items-center gap-md border-b px-xl py-lg">
+        <Box className="flex items-center gap-md border-b px-md py-lg sm:px-xl">
           <Box className="flex min-w-0 flex-1 flex-col gap-xxs break-words">
             <h2
               id={titleId}
-              className={`font-serif text-heading-m ${centered ? "text-center" : ""}`}
+              className={`font-serif text-heading-s sm:text-heading-m ${centered ? "text-center" : ""}`}
             >
               {title}
             </h2>
@@ -130,7 +133,7 @@ export function ModalPanel({
             />
           )}
         </Box>
-        <Box className="flex flex-col gap-lg px-xl py-lg">
+        <Box className="flex flex-col gap-lg px-md py-lg sm:px-xl">
           {message && (
             <p id={messageId} className="text-body-m text-secondary">
               {message}
@@ -139,11 +142,13 @@ export function ModalPanel({
           {children}
         </Box>
         {(actions.length > 0 || leadingAction) && (
-          <Box className="flex items-center gap-sm px-xl pb-lg">
+          <Box className="flex flex-wrap items-center gap-sm px-md pb-lg sm:px-xl">
             {leadingAction && <ModalActionButton action={leadingAction} />}
-            <Box className="ml-auto flex items-center gap-sm">
-              {actions.map((action) => (
-                <ModalActionButton key={action.label} action={action} />
+            <Box className="ml-auto flex flex-wrap items-center justify-end gap-sm">
+              {/* Keyed by position, so a button whose label changes, like Make public to Stop
+                  sharing, keeps focus. */}
+              {actions.map((action, index) => (
+                <ModalActionButton key={index} action={action} />
               ))}
             </Box>
           </Box>

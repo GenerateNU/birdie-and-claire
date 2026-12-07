@@ -1,4 +1,4 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, type QueryClient } from "@tanstack/react-query";
 import { redirect, useRouter, useRouterState } from "@tanstack/react-router";
 
 import { getCurrentUserOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -94,6 +94,7 @@ export async function signOut() {
 export function AccountError() {
   const router = useRouter();
   const retrying = useRouterState({ select: (state) => state.isLoading });
+  const signOutMutation = useMutation({ mutationFn: signOut });
 
   return (
     <Page>
@@ -104,8 +105,19 @@ export function AccountError() {
         Something went wrong. Try again, or sign out and back in.
       </Text>
       <Box className="flex gap-xs">
-        <Button label="Retry" onClick={() => router.invalidate()} disabled={retrying} />
-        <Button label="Sign out" variant="secondary" onClick={signOut} />
+        <Button
+          label="Try again"
+          onClick={() => void router.invalidate()}
+          loading={retrying}
+          loadingLabel="Retrying…"
+        />
+        <Button
+          label="Sign out"
+          variant="secondary"
+          onClick={() => signOutMutation.mutate()}
+          loading={signOutMutation.isPending}
+          loadingLabel="Signing out…"
+        />
       </Box>
     </Page>
   );

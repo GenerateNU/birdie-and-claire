@@ -1,8 +1,8 @@
 import { BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { Box, EmptyState, ErrorState, PageHeader, Skeleton, Text } from "@/design-system";
-import { OutfitList } from "@/features/outfits/outfit-list";
+import { Box, EmptyState, ErrorState, PageHeader, Text } from "@/design-system";
+import { OutfitList, OutfitListSkeleton } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
 
@@ -11,9 +11,11 @@ export function BasePicker() {
   return (
     <Box className="flex min-h-screen flex-col">
       <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
-      <main className="flex flex-col gap-lg p-xxxl">
+      <main className="flex flex-col gap-lg p-md md:p-xl lg:p-xxxl">
         <Box className="flex flex-col gap-xs">
-          <Text variant="heading-l">Pick a base</Text>
+          <Text variant="heading-l" as="h2">
+            Pick a base
+          </Text>
           <Text variant="body-l" className="text-secondary">
             Start from one of your saved outfits. It stays as it is.
           </Text>
@@ -29,21 +31,11 @@ function SavedOutfitBases() {
   const navigate = useNavigate();
 
   if (saved.status === "loading") {
-    return (
-      <Box
-        role="status"
-        aria-label="Loading your outfits"
-        className="grid grid-cols-1 gap-lg sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {[0, 1, 2].map((item) => (
-          <Skeleton key={item} className="aspect-[3/1]" />
-        ))}
-      </Box>
-    );
+    return <OutfitListSkeleton label="Loading your outfits" />;
   }
 
   if (saved.status === "error") {
-    return <ErrorState message={saved.message} onRetry={saved.retry} />;
+    return <ErrorState message={saved.message} onRetry={saved.retry} retrying={saved.retrying} />;
   }
 
   if (isEmptyList(saved.outfits.length, saved.hasMore)) {
@@ -66,17 +58,14 @@ function SavedOutfitBases() {
         outfits={saved.outfits}
         hasMore={saved.hasMore}
         onLoadMore={saved.loadMore}
+        loadingMore={saved.loadingMore}
         onOpen={(outfitId) =>
           void navigate({ to: "/create-outfit/build", search: { base: outfitId } })
         }
         addTile={false}
       />
       {saved.loadMoreError && (
-        <ErrorState
-          message={saved.loadMoreError}
-          onRetry={saved.retryLoadMore}
-          retryLabel="Retry"
-        />
+        <ErrorState message={saved.loadMoreError} onRetry={saved.retryLoadMore} />
       )}
     </>
   );
