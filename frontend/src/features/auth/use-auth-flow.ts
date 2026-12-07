@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
+import type { CreateUserInputBody } from "@/api/generated/types.gen";
 import { useToast } from "@/design-system";
 import { isNoAccount, rateLimitMessage, sendCode } from "@/features/auth/otp";
 import { takeReturnPath } from "@/features/auth/return-path";
@@ -20,7 +21,12 @@ export function useAuthFlow(initialPath: AuthPath) {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(initialPath === "login" ? "login-email" : "signup");
   const [path, setPath] = useState<AuthPath>(initialPath);
-  const [name, setName] = useState("");
+
+  const [name, setName] = useState<Required<CreateUserInputBody>>({
+    first_name: "",
+    last_name: "",
+  });
+
   const [email, setEmail] = useState("");
   // Taken once on reaching the verified step, since takeReturnPath clears what it returns.
   const verifiedDestination = useRef<string | null>(null);
@@ -125,7 +131,7 @@ export function useAuthFlow(initialPath: AuthPath) {
     loginCodeMutation.mutate(nextEmail);
   }
 
-  function sendSignupCode(nextName: string, nextEmail: string) {
+  function sendSignupCode(nextName: Required<CreateUserInputBody>, nextEmail: string) {
     setName(nextName);
     setEmail(nextEmail);
     signupCodeMutation.mutate(nextEmail);
@@ -138,7 +144,7 @@ export function useAuthFlow(initialPath: AuthPath) {
   // Runs after the code is verified, so the account request carries the new session.
   function finishVerification() {
     if (path === "signup") {
-      createAccountMutation.mutate({ body: { name } });
+      createAccountMutation.mutate({ body: name });
 
       return;
     }

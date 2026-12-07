@@ -248,28 +248,36 @@ components:
     CreateUserInputBody:
       additionalProperties: false
       properties:
-        name:
-          description: Display name; leading and trailing whitespace is removed
+        first_name:
+          description: May be several words; leading and trailing whitespace is removed
           maxLength: 100
           minLength: 1
           pattern: \S
           type: string
+        last_name:
+          description: Leading and trailing whitespace is removed
+          maxLength: 100
+          type: string
       required:
-        - name
+        - first_name
       type: object
     CurrentUserResponse:
       additionalProperties: false
       properties:
+        first_name:
+          type: string
         id:
           type: string
-        name:
+        last_name:
+          description: Empty when the user gave none
           type: string
         style_preferences:
           $ref: "#/components/schemas/StylePreferences"
           description: Missing until the user finishes the onboarding preference steps
       required:
         - id
-        - name
+        - first_name
+        - last_name
       type: object
     ErrorDetail:
       additionalProperties: false
@@ -1336,13 +1344,17 @@ components:
     UserResponse:
       additionalProperties: false
       properties:
+        first_name:
+          type: string
         id:
           type: string
-        name:
+        last_name:
+          description: Empty when the user gave none
           type: string
       required:
         - id
-        - name
+        - first_name
+        - last_name
       type: object
     WarmOutputBody:
       additionalProperties: false
