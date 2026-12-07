@@ -69,7 +69,7 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
   if (isPreferenceField(step)) {
     const index = fieldOrder.indexOf(step);
 
-    return index === 0 ? "owns-pieces" : fieldOrder[index - 1];
+    return index === 0 ? "explore-style" : fieldOrder[index - 1];
   }
 
   switch (step) {
@@ -87,6 +87,7 @@ function previousStep(step: OnboardingStep): OnboardingStep | null {
 
 function Onboarding() {
   const [step, setStep] = useState<OnboardingStep>("welcome");
+  const [exploreBack, setExploreBack] = useState<OnboardingStep>("owns-pieces");
 
   const [preferences, setPreferences] = useState<PreferenceDraft>(noPreferences);
 
@@ -112,6 +113,10 @@ function Onboarding() {
   }, [step]);
 
   function goTo(next: OnboardingStep) {
+    if (next === "explore-style" && step !== "style") {
+      setExploreBack(step === "pick-pieces" ? "add-method" : step);
+    }
+
     const crossfades = crossfadedMoves.some(([from, to]) => from === step && to === next);
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -157,7 +162,7 @@ function Onboarding() {
   }
 
   if (step === "explore-style") {
-    return <ExploreStyle onContinue={() => goTo("style")} />;
+    return <ExploreStyle onContinue={() => goTo("style")} onBack={() => goTo(exploreBack)} />;
   }
 
   if (!isPreferenceField(step)) {
@@ -287,7 +292,6 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
         <ImageOptionCard
           key={option.value}
           label={option.label}
-          subtitle={option.description}
           src={option.image}
           pressed={picked.includes(option.value)}
           onPressedChange={(pressed) => onToggle(field, option.value, pressed)}

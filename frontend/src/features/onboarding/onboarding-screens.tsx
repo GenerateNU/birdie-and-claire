@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { motion, type Variants } from "motion/react";
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import hero from "@/design-system/assets/landing/hero.jpg";
 import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
@@ -61,25 +61,21 @@ const exploreStyleReveal: Variants = {
   shown: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } },
 };
 
-// The Figma prototype's 2s. The reveal above only finishes at about 2s too, so Let's go appears as
-// the screen leaves. That trade was chosen on purpose over holding the screen longer.
-const autoContinueMs = 2000;
-
 type ExploreStyleProps = {
   onContinue: () => void;
+  onBack: () => void;
 };
 
-export function ExploreStyle({ onContinue }: ExploreStyleProps) {
-  const continueOnTimer = useEffectEvent(onContinue);
-
-  useEffect(() => {
-    const timer = setTimeout(() => continueOnTimer(), autoContinueMs);
-
-    return () => clearTimeout(timer);
-  }, []);
-
+export function ExploreStyle({ onContinue, onBack }: ExploreStyleProps) {
   return (
-    <Page className="flex items-center justify-center">
+    <Page className="relative flex items-center justify-center">
+      <Button
+        label="Back"
+        leadingIcon={ArrowLeftIcon}
+        variant="ghost"
+        className="absolute left-md top-md"
+        onClick={onBack}
+      />
       <MotionBox
         className="flex flex-col items-center gap-xxl text-center"
         initial="hidden"

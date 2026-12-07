@@ -137,7 +137,7 @@ export function ItemCard({
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="absolute left-xs top-xs bg-card"
+          className="absolute left-xs top-xs"
         />
       )}
       <CardFooter menu={menu} className="gap-xxs">

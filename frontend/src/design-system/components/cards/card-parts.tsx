@@ -37,12 +37,12 @@ export function CardWash() {
   );
 }
 
-/** The ring around a selected photo, with a 4px gap. Goes inside the photo. */
+/** The ring around a selected photo. Goes inside the photo. */
 export function CardSelectedRing() {
   return (
     <Box
       aria-hidden="true"
-      className="pointer-events-none absolute inset-card-ring border-thick border-primary"
+      className="pointer-events-none absolute inset-0 border-thick border-primary"
     />
   );
 }
