@@ -19,7 +19,7 @@ function SettingsPage() {
 
   return (
     <>
-      <AllOutfitsPage collectionId={undefined} />
+      <AllOutfitsPage collectionIds={[]} />
       <Modal
         open
         onClose={() => void navigate({ to: "/profile/outfits" })}

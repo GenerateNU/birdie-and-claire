@@ -21,6 +21,10 @@ export const SidePanelWidth = "296px";
 // A menu's fixed width (`w-menu`), from Figma.
 export const MenuWidth = "200px";
 
+// The Filter dropdown's fixed width (`w-filter-menu`), from Figma: 238px, which is 14.875rem at the
+// default font size.
+export const FilterMenuWidth = "14.875rem";
+
 // The widest an empty state grows (`max-w-empty-state`), from Figma.
 export const EmptyStateWidth = "400px";
 
