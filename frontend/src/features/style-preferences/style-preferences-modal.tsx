@@ -114,7 +114,7 @@ function StylePreferencesDialog({ saved, open, onClose, onClosed }: StylePrefere
     ...replaceCurrentUserStylePreferencesMutation(),
     onSuccess: (user) => {
       queryClient.setQueryData(getCurrentUserQueryKey(), user);
-      setEditing(false);
+      stopEditing();
     },
     onError: () =>
       toast.show({ message: "Couldn't save your preferences. Try again.", variant: "error" }),
@@ -122,9 +122,21 @@ function StylePreferencesDialog({ saved, open, onClose, onClosed }: StylePrefere
 
   const saving = saveMutation.isPending;
 
+  // The pencil, Cancel, and Save each leave with the view they're in, so focus moves to the view
+  // that replaces it: the first card when editing starts, the pencil when it ends.
+  function focusAfterSwitch(selector: string) {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+  }
+
   function startEditing() {
     setDraft(savedPicks);
     setEditing(true);
+    focusAfterSwitch("[data-preferences-edit] button");
+  }
+
+  function stopEditing() {
+    setEditing(false);
+    focusAfterSwitch('[aria-label="Edit style preferences"]');
   }
 
   if (!editing) {
@@ -178,7 +190,7 @@ function StylePreferencesDialog({ saved, open, onClose, onClosed }: StylePrefere
         {
           label: "Cancel",
           variant: "ghost",
-          onClick: () => setEditing(false),
+          onClick: stopEditing,
           disabled: saving,
         },
         {
@@ -191,7 +203,7 @@ function StylePreferencesDialog({ saved, open, onClose, onClosed }: StylePrefere
         },
       ]}
     >
-      <Box key="edit" className="flex animate-fade-in flex-col gap-md">
+      <Box key="edit" data-preferences-edit className="flex animate-fade-in flex-col gap-md">
         {preferenceFields.map((field) => (
           <Box key={field} className="flex flex-wrap gap-sm">
             {questions[field].options.map((option) => (

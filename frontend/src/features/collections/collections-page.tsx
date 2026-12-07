@@ -2,6 +2,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
+import { useRef } from "react";
 
 import { listCollectionsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import type { CollectionSummaryResponse } from "@/api/generated/types.gen";
@@ -34,6 +35,8 @@ export function CollectionsPage() {
   const editDialog = useDialog<Editing>();
 
   const createMutation = useCreateCollection();
+  // The deleted card's menu had focus, so the list takes it once the card is gone.
+  const listRef = useRef<HTMLUListElement>(null);
   // Unknown until the list loads, so the header button waits rather than appearing and leaving.
   const hasCollections = (collectionsQuery.data?.items.length ?? 0) > 0;
 
@@ -82,7 +85,12 @@ export function CollectionsPage() {
     // A new card fades in, a deleted one fades out, and the rest slide into place.
     return (
       // As many card widths as fit, spread across the row as Figma does.
-      <ul className="grid grid-cols-[repeat(auto-fill,theme(width.collection))] justify-between gap-lg">
+      <ul
+        ref={listRef}
+        tabIndex={-1}
+        aria-label="Collections"
+        className="grid grid-cols-[repeat(auto-fill,theme(width.collection))] justify-between gap-lg focus-ring"
+      >
         <AnimatePresence initial={false}>
           {collections.map((collection) => (
             <motion.li
@@ -172,7 +180,10 @@ export function CollectionsPage() {
           open={editDialog.open}
           onClose={editDialog.hide}
           onClosed={editDialog.clear}
-          onDeleted={editDialog.hide}
+          onDeleted={() => {
+            editDialog.hide();
+            listRef.current?.focus();
+          }}
         />
       )}
     </SavedOutfitsLayout>
