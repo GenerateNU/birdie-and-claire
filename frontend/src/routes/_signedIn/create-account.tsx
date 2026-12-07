@@ -38,6 +38,9 @@ function alreadyCreated(error: ErrorModel | null) {
 // a string.
 const createAccountSchema = zCreateUserInputBody.required({ last_name: true });
 
+// The endpoint's cap on each name, so the field stops there rather than failing on submit.
+const NAME_MAX_LENGTH = zCreateUserInputBody.shape.first_name.maxLength ?? undefined;
+
 function CreateAccount() {
   const createMutation = useMutation({
     ...createCurrentUserMutation(),
@@ -69,8 +72,7 @@ function CreateAccount() {
               placeholder="Enter your first name"
               autoComplete="given-name"
               className="w-full"
-              // The endpoint caps each name at 100 characters.
-              maxLength={100}
+              maxLength={NAME_MAX_LENGTH}
               aria-required
               value={field.state.value}
               onValueChange={field.handleChange}
@@ -87,7 +89,7 @@ function CreateAccount() {
               placeholder="Enter your last name"
               autoComplete="family-name"
               className="w-full"
-              maxLength={100}
+              maxLength={NAME_MAX_LENGTH}
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}

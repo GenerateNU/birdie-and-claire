@@ -59,7 +59,7 @@ type Question = {
 export const questions: Readonly<Record<PreferenceField, Question>> = {
   style: {
     name: "Style",
-    prompt: "What describes your style best?",
+    prompt: "What resonates with your style best?",
     subtitle: "You may select multiple",
     options: [
       { value: "colorful_electric", image: colorfulElectricImage, label: "Colorful & Electric" },

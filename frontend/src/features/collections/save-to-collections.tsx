@@ -22,6 +22,7 @@ import {
   Text,
   TextField,
 } from "@/design-system";
+import { zCreateCollectionInputBody } from "@/api/generated/zod.gen";
 import { collectionNameSchema } from "@/features/collections/collection-form-dialog";
 import { useCreateCollection } from "@/features/collections/use-create-collection";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -197,7 +198,7 @@ export function SaveToCollections({ outfitId, open, onClose, onClosed }: SaveToC
       onClose={onClose}
       onClosed={onClosed}
       title="Save outfit to"
-      subtitle="Add this look to a collection, or start a new one"
+      subtitle="Add this outfit to a collection, or start a new one"
       dismissible
       busy={saveMutation.isPending}
       leadingAction={{
@@ -307,6 +308,7 @@ function CreateCollectionDialog({
             <TextField
               label="Name"
               placeholder="Casual weekend"
+              maxLength={zCreateCollectionInputBody.shape.name.maxLength ?? undefined}
               // Also stops Enter from submitting a second create.
               disabled={createMutation.isPending}
               value={field.state.value}

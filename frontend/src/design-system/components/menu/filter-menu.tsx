@@ -7,6 +7,7 @@ import { textLinkClasses } from "@/design-system/components/links/text-link-clas
 import { menuSurfaceClasses } from "@/design-system/components/menu/menu-panel";
 import { popoverMotionClasses } from "@/design-system/components/popup-motion";
 import { LoadMoreSentinel } from "@/design-system/components/status/load-more-sentinel";
+import { Spinner } from "@/design-system/components/status/spinner";
 import { Box } from "@/design-system/primitives/box";
 
 type FilterMenuOption<Value extends string> = {
@@ -22,11 +23,15 @@ type FilterMenuProps<Value extends string> = {
   onSelectedChange: (selected: Value[]) => void;
   /** Checks every option, including any not loaded yet, so a paged list can load the rest first. */
   onSelectAll: () => void;
+  /** Set while Select all loads the options it hasn't shown yet. */
+  selectingAll?: boolean;
   disabled?: boolean;
   /** Called when the last option scrolls into view. Leave it out once every option is loaded. */
   onLoadMore?: () => void;
   /** Set when loading more options failed. The list then ends with a row that calls it. */
   onRetryLoadMore?: () => void;
+  /** Set while the next page of options loads. */
+  loadingMore?: boolean;
 };
 
 // Figma: the dropdown opens 4px below the button.
@@ -45,9 +50,11 @@ export function FilterMenu<Value extends string>({
   selected,
   onSelectedChange,
   onSelectAll,
+  selectingAll = false,
   disabled = false,
   onLoadMore,
   onRetryLoadMore,
+  loadingMore = false,
 }: FilterMenuProps<Value>) {
   function toggleOption(optionValue: Value, checked: boolean) {
     onSelectedChange(
@@ -82,9 +89,11 @@ export function FilterMenu<Value extends string>({
             <BaseMenu.Item
               onClick={() => (selected.length > 0 ? onSelectedChange([]) : onSelectAll())}
               closeOnClick={false}
-              className={`${textLinkClasses} cursor-pointer self-end px-sm py-xs focus:outline-none data-[highlighted]:underline`}
+              disabled={selectingAll}
+              className={`${textLinkClasses} flex cursor-pointer items-center gap-xs self-end px-sm py-xs focus:outline-none data-[disabled]:cursor-progress data-[highlighted]:underline`}
             >
-              {selected.length > 0 ? "Clear all" : "Select all"}
+              {selectingAll && <Spinner size="sm" label="Selecting all" />}
+              {selectingAll ? "Selecting all…" : selected.length > 0 ? "Clear all" : "Select all"}
             </BaseMenu.Item>
             {options.map((option) => {
               const checked = selected.includes(option.value);
@@ -102,14 +111,16 @@ export function FilterMenu<Value extends string>({
                 </BaseMenu.CheckboxItem>
               );
             })}
-            {onLoadMore && <LoadMoreSentinel as="div" onVisible={onLoadMore} />}
+            {onLoadMore && (
+              <LoadMoreSentinel as="div" onVisible={onLoadMore} loading={loadingMore} />
+            )}
             {onRetryLoadMore && (
               <BaseMenu.Item
                 onClick={onRetryLoadMore}
                 closeOnClick={false}
                 className={`${rowClasses} text-body-s text-primary underline`}
               >
-                Couldn't load more. Try again
+                Couldn't load more. Try again.
               </BaseMenu.Item>
             )}
           </BaseMenu.Popup>

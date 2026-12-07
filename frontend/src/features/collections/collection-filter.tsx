@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { listCollectionsInfiniteOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { ErrorState, FilterMenu } from "@/design-system";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -11,8 +13,18 @@ type CollectionFilterProps = {
 
 /** The Saved outfits Filter. It loads more collections as its list scrolls to the end. */
 export function CollectionFilter({ collectionIds, onCollectionIdsChange }: CollectionFilterProps) {
-  const { data, isError, refetch, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } =
-    usePagination(listCollectionsInfiniteOptions());
+  const {
+    data,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = usePagination(listCollectionsInfiniteOptions());
+
+  const [selectingAll, setSelectingAll] = useState(false);
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 
@@ -23,18 +35,24 @@ export function CollectionFilter({ collectionIds, onCollectionIdsChange }: Colle
     let pages = data?.pages ?? [];
     let morePages = hasNextPage;
 
-    while (morePages) {
-      const result = await fetchNextPage({ cancelRefetch: false });
+    setSelectingAll(true);
 
-      if (result.isError) {
-        return;
+    try {
+      while (morePages) {
+        const result = await fetchNextPage({ cancelRefetch: false });
+
+        if (result.isError) {
+          return;
+        }
+
+        pages = result.data?.pages ?? pages;
+        morePages = result.hasNextPage;
       }
 
-      pages = result.data?.pages ?? pages;
-      morePages = result.hasNextPage;
+      onCollectionIdsChange(pages.flatMap((page) => page.items).map((collection) => collection.id));
+    } finally {
+      setSelectingAll(false);
     }
-
-    onCollectionIdsChange(pages.flatMap((page) => page.items).map((collection) => collection.id));
   }
 
   // Checked with data, so a failed background refetch keeps the filter usable.
@@ -43,7 +61,7 @@ export function CollectionFilter({ collectionIds, onCollectionIdsChange }: Colle
       <ErrorState
         message="Couldn't load your collections."
         onRetry={() => void refetch()}
-        retryLabel="Retry"
+        retrying={isFetching}
       />
     );
   }
@@ -60,6 +78,8 @@ export function CollectionFilter({ collectionIds, onCollectionIdsChange }: Colle
       selected={collectionIds}
       onSelectedChange={onCollectionIdsChange}
       onSelectAll={() => void selectAllCollections()}
+      selectingAll={selectingAll}
+      loadingMore={isFetchingNextPage}
       // Enabled while anything is checked, so a filter left on deleted collections can be cleared.
       disabled={collections.length === 0 && collectionIds.length === 0}
       onLoadMore={hasNextPage ? loadMore : undefined}

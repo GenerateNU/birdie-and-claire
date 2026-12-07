@@ -14,6 +14,9 @@ const signupSchema = zCreateUserInputBody
   .required({ last_name: true })
   .extend({ email: emailSchema });
 
+// The endpoint's cap on each name, so the field stops there rather than failing on submit.
+const NAME_MAX_LENGTH = zCreateUserInputBody.shape.first_name.maxLength ?? undefined;
+
 type SignupScreenProps = {
   defaultName: Required<CreateUserInputBody>;
   defaultEmail: string;
@@ -58,8 +61,7 @@ export function SignupScreen({
               placeholder="Enter your first name"
               autoComplete="given-name"
               className="w-full"
-              // The endpoint caps each name at 100 characters.
-              maxLength={100}
+              maxLength={NAME_MAX_LENGTH}
               aria-required
               value={field.state.value}
               onValueChange={field.handleChange}
@@ -86,7 +88,7 @@ export function SignupScreen({
               placeholder="Enter your last name"
               autoComplete="family-name"
               className="w-full"
-              maxLength={100}
+              maxLength={NAME_MAX_LENGTH}
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}

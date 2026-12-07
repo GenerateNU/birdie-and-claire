@@ -20,7 +20,11 @@ const collectionSchema = z.object({
 
 export type CollectionFormValues = z.infer<typeof collectionSchema>;
 
-const DESCRIPTION_MAX_LENGTH = 250;
+// Typed limits, so the field stops at what the API accepts rather than failing on submit.
+const NAME_MAX_LENGTH = zCreateCollectionInputBody.shape.name.maxLength ?? undefined;
+
+const DESCRIPTION_MAX_LENGTH =
+  zCreateCollectionInputBody.shape.description.unwrap().maxLength ?? undefined;
 
 type CollectionFormDialogProps = {
   open: boolean;
@@ -98,6 +102,7 @@ export function CollectionFormDialog({
           {(field) => (
             <TextField
               label="Name"
+              maxLength={NAME_MAX_LENGTH}
               // Also stops Enter from submitting a second save.
               disabled={saving}
               value={field.state.value}

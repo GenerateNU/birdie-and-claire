@@ -50,7 +50,7 @@ export function AnswerList({
     {
       step: "custom",
       icon: KeyboardIcon,
-      title: "Additional descriptions",
+      title: "Additional information",
       value: custom === "" ? "None" : `“${custom}”`,
       italic: custom !== "",
     },

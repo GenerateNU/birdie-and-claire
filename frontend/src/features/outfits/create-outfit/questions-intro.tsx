@@ -14,9 +14,8 @@ export function QuestionsIntro({ onStart, onSkip, onBack }: QuestionsIntroProps)
       <Box className="flex max-w-content-md flex-col gap-lg">
         <Text variant="display">Sounds like a plan!</Text>
         <Text variant="body-l">
-          To better style you to your personal and event preferences, answer a few additional
-          questions about the occasion. This step is optional, but more information will help us
-          style you better!
+          Answer a few more questions about the occasion so we can style you to your tastes and the
+          event. They're optional, but the more we know, the better we can style you!
         </Text>
       </Box>
       <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
