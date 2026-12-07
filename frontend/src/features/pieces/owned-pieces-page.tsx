@@ -92,13 +92,15 @@ type OwnedPiecesProps = {
 };
 
 function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
-  const filtered = categories.length > 0;
+  // Every category together covers every piece, so Select all lists the same pieces as no filter.
+  const filtered =
+    categories.length > 0 && !catalogTabs.every((tab) => categories.includes(tab.value));
 
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
     usePagination(
       listCurrentUserPiecesInfiniteOptions({
-        // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
-        query: { limit: 20, category: categories.length > 0 ? categories : undefined },
+        // Left out rather than listed when unfiltered, so the unfiltered list has one cache entry.
+        query: { limit: 20, category: filtered ? categories : undefined },
       }),
     );
 
