@@ -21,6 +21,8 @@ export type CanvasSpot = {
   centerX: number;
   anchor: { edge: "top" | "bottom"; y: number };
   garmentWidth: number;
+  /** garmentWidth is the width of the garment's top edge, not of its widest point. */
+  widthAtTopEdge?: boolean;
   /** A garment taller than this at garmentWidth is drawn narrower, so it stops at this height. */
   maxGarmentHeight?: number;
   /** Stacking order, following the Figma's. Higher draws on top. */
@@ -202,8 +204,9 @@ export function cardFilter(card: OutfitCard): CardFilter {
   return { slot, exclude_secondary_type: [...secondaryTypes.exclude] };
 }
 
-// Measured from silhouette.png as drawn on the canvas: centered on x 466, head y 46-150 and about
-// 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743. Robiya may tune these.
+// Measured from the body silhouette the canvas used to draw behind the garments: centered on x 466,
+// head y 46-150 and about 95px wide, shoulders at y 171, hips at y 408-436, feet at y 743. Robiya
+// may tune these.
 const TOP: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
@@ -246,11 +249,16 @@ const TOP_BESIDE: CanvasSpot = {
   layer: 9,
 };
 
-// The waistband starts above the top's hem, so the top covers it.
+// The waistband starts above the top's hem, so the top covers it. A bottom is sized by its waistband,
+// since flared legs make shorts wider without making them bigger. The height cap was set by eye on
+// the basics, not measured.
 const BOTTOM: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 345 },
   garmentWidth: 118,
+  widthAtTopEdge: true,
+  // Ends a full-length bottom at y 645, above the top of most shoes.
+  maxGarmentHeight: 300,
   layer: 2,
 };
 
@@ -260,18 +268,19 @@ const ONE_PIECE: CanvasSpot = {
   centerX: 466,
   anchor: { edge: "top", y: 146 },
   garmentWidth: 196,
-  // From the neckline to about the ankle (y 720), so a long, narrow one-piece like a jumpsuit
-  // doesn't run past the feet at y 743.
-  maxGarmentHeight: 574,
+  // From the neckline to y 692, so a long, narrow one-piece like a jumpsuit stops above the shoes'
+  // soles at y 720.
+  maxGarmentHeight: 546,
   layer: 3,
 };
 
 // Where ONE_PIECE is, above a plain top and below a top with a type.
 const OVERLAY_ONE_PIECE: CanvasSpot = { ...ONE_PIECE, layer: 5 };
 
+// Above the canvas's bottom edge, so the gap under a full-length bottom stays small.
 const SHOE: CanvasSpot = {
   centerX: 464,
-  anchor: { edge: "bottom", y: 748 },
+  anchor: { edge: "bottom", y: 720 },
   garmentWidth: 80,
   layer: 3,
 };
