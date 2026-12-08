@@ -375,7 +375,14 @@ export function CreateOutfitFlow() {
 
   if (step === "occasion") {
     return (
-      <Page className="flex flex-col items-center justify-center gap-xl">
+      <Page className="relative flex flex-col items-center justify-center gap-xl">
+        <Button
+          label="Back"
+          variant="ghost"
+          leadingIcon={ArrowLeftIcon}
+          className="absolute left-md top-md max-sm:static max-sm:self-start"
+          onClick={() => goBackTo("intro")}
+        />
         <Text variant="display">What’s the occasion?</Text>
         <Box className={styles.choices}>
           {occasions.map(({ name, src }) => (
@@ -392,16 +399,7 @@ export function CreateOutfitFlow() {
           ))}
           <AddTile title="Something else?" label="Add your own" onClick={openCustomOccasion} />
         </Box>
-        <Box className="flex flex-col items-center gap-xs">
-          <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
-          <Button
-            label="Back"
-            variant="ghost"
-            size="sm"
-            leadingIcon={ArrowLeftIcon}
-            onClick={() => goBackTo("intro")}
-          />
-        </Box>
+        <Button label="Next" disabled={!canContinue} onClick={continueFromOccasion} />
         <Modal
           open={customOccasionOpen}
           onClose={() => setCustomOccasionOpen(false)}

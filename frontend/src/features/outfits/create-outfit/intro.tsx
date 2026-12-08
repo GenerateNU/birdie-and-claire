@@ -13,7 +13,13 @@ export function Intro({ onStart, onBack }: IntroProps) {
   const firstNameQuery = useQuery({ ...currentUserQuery(), select: (user) => user.first_name });
 
   const backButton = (
-    <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
+    <Button
+      label="Back"
+      variant="ghost"
+      leadingIcon={ArrowLeftIcon}
+      className="absolute left-md top-md max-sm:static max-sm:self-start"
+      onClick={onBack}
+    />
   );
 
   if (firstNameQuery.isPending) {
@@ -23,18 +29,19 @@ export function Intro({ onStart, onBack }: IntroProps) {
   if (firstNameQuery.data === undefined) {
     // Back stays here, so a failed account load doesn't trap the user on this step.
     return (
-      <Box className="flex flex-col items-center gap-md">
+      <Page className="relative flex flex-col items-center gap-md">
+        {backButton}
         <ErrorState
           message="Couldn't load your account."
           onRetry={() => void firstNameQuery.refetch()}
         />
-        {backButton}
-      </Box>
+      </Page>
     );
   }
 
   return (
-    <Page className="flex flex-col">
+    <Page className="relative flex flex-col">
+      {backButton}
       <Box className="flex flex-1 flex-col items-center justify-center gap-xl text-center">
         <Box className="flex flex-col gap-xs">
           <Text variant="display">
@@ -42,10 +49,7 @@ export function Intro({ onStart, onBack }: IntroProps) {
           </Text>
           <Text variant="body-l">Let’s figure out what occasion you need styling for</Text>
         </Box>
-        <Box className="flex flex-col items-center gap-xs">
-          <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
-          {backButton}
-        </Box>
+        <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
       </Box>
     </Page>
   );

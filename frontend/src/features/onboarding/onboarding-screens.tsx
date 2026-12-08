@@ -89,12 +89,12 @@ type ExploreStyleProps = {
 
 export function ExploreStyle({ onContinue, onBack }: ExploreStyleProps) {
   return (
-    <Page className="relative flex items-center justify-center">
+    <Page className="relative flex flex-col items-center justify-center max-sm:gap-xl">
       <Button
         label="Back"
         leadingIcon={ArrowLeftIcon}
         variant="ghost"
-        className="absolute left-md top-md"
+        className="absolute left-md top-md max-sm:static max-sm:self-start"
         onClick={onBack}
       />
       {/* Slower than the other screens on purpose: design wants shoppers to pause and read this one. */}

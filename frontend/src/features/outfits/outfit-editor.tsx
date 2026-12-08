@@ -1,8 +1,8 @@
-import { QuestionIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { QuestionIcon, XIcon } from "@phosphor-icons/react";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
-import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
+import { Box, Button, IconButton, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
@@ -47,6 +47,7 @@ type OutfitEditorProps = {
 type EditorFrameProps = {
   onSave: () => void;
   saveDisabled: boolean;
+  closeDisabled?: boolean;
   children: ReactNode;
 };
 
@@ -180,6 +181,7 @@ export function OutfitEditor({
 
   return (
     <EditorFrame
+      closeDisabled={saving}
       onSave={() => setSaveDialogOpen(true)}
       // The API needs at least one product in an outfit.
       saveDisabled={draft.items.length === 0}
@@ -351,11 +353,33 @@ function EditorPanel({
 }
 
 /** Fills the window, so the panels under the header take the height that's left. */
-export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
+export function EditorFrame({ onSave, saveDisabled, closeDisabled, children }: EditorFrameProps) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+
+  function close() {
+    if (canGoBack) {
+      router.history.back();
+
+      return;
+    }
+
+    void router.navigate({ to: "/profile/outfits", replace: true });
+  }
+
   return (
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
+        leadingAction={
+          <IconButton
+            icon={XIcon}
+            label="Close outfit editor"
+            variant="ghost"
+            disabled={closeDisabled}
+            onClick={close}
+          />
+        }
         logoTo="/"
         actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />
