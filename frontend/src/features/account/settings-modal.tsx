@@ -1,8 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowLeftIcon, TShirtIcon, UserIcon, XIcon } from "@phosphor-icons/react";
+import { TShirtIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 
 import {
@@ -21,6 +21,7 @@ import {
   NavItem,
   Scrim,
   Spinner,
+  TextButton,
   useToast,
 } from "@/design-system";
 import { currentUserQuery, signOut } from "@/features/account/account";
@@ -176,13 +177,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   function renderPage(): ReactNode {
     if (page === "your-info") {
       return (
-        <SettingsFrame
-          {...frame}
-          page="your-info"
-          breadcrumb="Settings"
-          title="Your info"
-          actions={done}
-        >
+        <SettingsFrame {...frame} page="your-info" title="Your info" actions={done}>
           <Box className="flex min-w-0 flex-col gap-xxs break-words">
             <Box className="text-heading-s">Email</Box>
             <Box className="text-body-l text-secondary">{email}</Box>
@@ -203,13 +198,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
     if (editingField === null) {
       return (
-        <SettingsFrame
-          {...frame}
-          page="style-preferences"
-          breadcrumb="Settings"
-          title="Style preferences"
-          actions={done}
-        >
+        <SettingsFrame {...frame} page="style-preferences" title="Style preferences" actions={done}>
           {renderCategories()}
         </SettingsFrame>
       );
@@ -222,7 +211,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
       <SettingsFrame
         {...frame}
         page="style-preferences"
-        breadcrumb="Settings  /  Style preferences"
         title={category.title}
         onBack={() => requestLeave("style-preferences")}
         status={
@@ -327,9 +315,8 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
 type SettingsFrameProps = {
   page: SettingsPage;
-  breadcrumb: string;
   title: string;
-  /** Shows a back arrow before the title, for a style preference's options. */
+  /** Links back to Style preferences from the breadcrumb, for a style preference's options. */
   onBack?: () => void;
   onNavigate: (page: SettingsPage) => void;
   onClose: () => void;
@@ -343,7 +330,6 @@ type SettingsFrameProps = {
 /** The header, the nav, a scrolling content area, and the footer of one settings page. */
 function SettingsFrame({
   page,
-  breadcrumb,
   title,
   onBack,
   onNavigate,
@@ -356,28 +342,42 @@ function SettingsFrame({
   return (
     <>
       <Box className="flex items-center gap-md border-b px-xl py-lg">
-        {onBack && (
-          <IconButton
-            icon={ArrowLeftIcon}
-            label="Back to Style preferences"
-            variant="ghost"
-            onClick={onBack}
-            disabled={busy}
-          />
-        )}
-        {/* Keyed by title, which names the page, so each page's title rises in. */}
-        <MotionBox
-          key={title}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={titleEnter}
-          className="flex min-w-0 flex-1 flex-col gap-xs break-words"
-        >
-          <Box className="whitespace-pre-wrap text-label-m uppercase text-secondary">
-            {breadcrumb}
+        {/* Only what changes moves: "Settings" stays put, and nothing sits before the title. */}
+        <Box className="flex min-w-0 flex-1 flex-col gap-xs break-words">
+          <Box className="flex flex-wrap items-baseline gap-x-sm text-label-m uppercase text-secondary">
+            Settings
+            <AnimatePresence initial={false}>
+              {onBack && (
+                <MotionBox
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={titleEnter}
+                  className="flex items-baseline gap-x-sm"
+                >
+                  <Box aria-hidden="true">/</Box>
+                  <TextButton
+                    label="Style preferences"
+                    accessibleLabel="Back to Style preferences"
+                    typography="label-m"
+                    className="uppercase"
+                    onClick={onBack}
+                    disabled={busy}
+                  />
+                </MotionBox>
+              )}
+            </AnimatePresence>
           </Box>
-          <Dialog.Title className="font-serif text-heading-m">{title}</Dialog.Title>
-        </MotionBox>
+          {/* Keyed by title, which names the page, so each page's title rises in. */}
+          <MotionBox
+            key={title}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={titleEnter}
+          >
+            <Dialog.Title className="font-serif text-heading-m">{title}</Dialog.Title>
+          </MotionBox>
+        </Box>
         <IconButton
           icon={XIcon}
           label="Close settings"

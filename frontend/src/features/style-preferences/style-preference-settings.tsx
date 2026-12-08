@@ -46,12 +46,15 @@ export function PreferenceCategories({ picks, onEdit }: PreferenceCategoriesProp
         Tell us what you like to wear. We use this to suggest outfits and pieces for you. You can
         change it any time.
       </Box>
-      {preferenceFields.map((field, index) => (
-        <Fragment key={field}>
-          {index > 0 && <Divider />}
-          <CategoryRow field={field} picks={picks[field]} onEdit={() => onEdit(field)} />
-        </Fragment>
-      ))}
+      {/* One grid for every row, so each row's button is as wide as the widest. */}
+      <Box className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-md gap-y-lg">
+        {preferenceFields.map((field, index) => (
+          <Fragment key={field}>
+            {index > 0 && <Divider className="col-span-full" />}
+            <CategoryRow field={field} picks={picks[field]} onEdit={() => onEdit(field)} />
+          </Fragment>
+        ))}
+      </Box>
     </>
   );
 }
@@ -67,24 +70,22 @@ function CategoryRow({ field, picks, onEdit }: CategoryRowProps) {
   const picked = questions[field].options.filter((option) => picks.includes(option.value));
 
   return (
-    <Box className="flex flex-col gap-md">
-      <Box className="flex items-center justify-between gap-md">
-        <Box className="flex flex-col gap-xxs">
-          <Box className="text-heading-s">{title}</Box>
-          <Box className="text-body-s text-secondary">
-            {picked.length === 0 ? "Nothing selected yet" : `${picked.length} selected`}
-          </Box>
+    <Box className="col-span-full grid grid-cols-subgrid items-center gap-y-md">
+      <Box className="flex flex-col gap-xxs">
+        <Box className="text-heading-s">{title}</Box>
+        <Box className="text-body-s text-secondary">
+          {picked.length === 0 ? "Nothing selected yet" : `${picked.length} selected`}
         </Box>
-        <Button
-          label={`${picked.length === 0 ? "Add" : "Edit"} ${title.toLowerCase()}`}
-          variant="secondary"
-          size="sm"
-          trailingIcon={ArrowRightIcon}
-          onClick={onEdit}
-        />
       </Box>
+      <Button
+        label={`${picked.length === 0 ? "Add" : "Edit"} ${title.toLowerCase()}`}
+        variant="secondary"
+        size="sm"
+        trailingIcon={ArrowRightIcon}
+        onClick={onEdit}
+      />
       {picked.length > 0 && (
-        <ul className="flex flex-wrap gap-xs">
+        <ul className="col-span-full flex flex-wrap gap-xs">
           {picked.map((option) => (
             <li
               key={option.value}
