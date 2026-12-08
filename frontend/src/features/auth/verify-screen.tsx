@@ -33,7 +33,7 @@ function resendErrorMessage(error: Error) {
 
 type VerifyScreenProps = {
   email: string;
-  onVerified: () => void;
+  onVerified: (userId: string) => void | Promise<void>;
   onChangeEmail: () => void;
 };
 

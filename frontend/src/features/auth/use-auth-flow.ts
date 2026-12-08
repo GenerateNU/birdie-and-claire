@@ -1,24 +1,25 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { CreateUserInputBody } from "@/api/generated/types.gen";
 import { useToast } from "@/design-system";
+import { getAccountStatus } from "@/features/account/account";
 import { isNoAccount, rateLimitMessage, sendCode } from "@/features/auth/otp";
 import { takeReturnPath } from "@/features/auth/return-path";
+import { VERIFIED_REDIRECT_MS } from "@/features/auth/verified-screen";
 
 type Step = "login-email" | "signup" | "verify" | "verified";
 
 type AuthPath = "login" | "signup";
-
-const VERIFIED_REDIRECT_MS = 2000;
 
 /** The login and sign-up flow: which step is showing, the name and email it was given, and what
  * happens after each step. */
 export function useAuthFlow(initialPath: AuthPath) {
   const toast = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>(initialPath === "login" ? "login-email" : "signup");
   const [path, setPath] = useState<AuthPath>(initialPath);
 
@@ -141,10 +142,21 @@ export function useAuthFlow(initialPath: AuthPath) {
     setStep(path === "login" ? "login-email" : "signup");
   }
 
-  // Runs after the code is verified, so the account request carries the new session.
-  function finishVerification() {
+  // Runs after the code is verified, so the account requests carry the new session.
+  async function finishVerification(userId: string) {
     if (path === "signup") {
       createAccountMutation.mutate({ body: name });
+
+      return;
+    }
+
+    // A login can reach an auth user with no account, left by a sign-up that stopped before making
+    // one. They add their name before the welcome, as sign-up orders it. A failed check goes on to
+    // Verified, whose redirect runs the check again and shows its error.
+    const status = await getAccountStatus({ queryClient, userId }).catch(() => null);
+
+    if (status === "none") {
+      await navigate({ to: "/create-account" });
 
       return;
     }
