@@ -1,7 +1,7 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { Icon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import { buttonVariantClasses, type ButtonSize } from "@/design-system/components/buttons/variant";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
@@ -35,6 +35,7 @@ type IconButtonProps = Omit<
   variant?: keyof typeof iconButtonVariantClasses;
   size?: ButtonSize;
   className?: string;
+  iconStyle?: CSSProperties;
 };
 
 export function IconButton({
@@ -43,6 +44,7 @@ export function IconButton({
   variant = "primary",
   size = "md",
   className,
+  iconStyle,
   ...buttonProps
 }: IconButtonProps) {
   const buttonClasses = `${iconButtonBaseClasses} ${iconButtonVariantClasses[variant]} ${iconButtonSizeClasses[size]}`;
@@ -55,7 +57,7 @@ export function IconButton({
       className={joinClasses(buttonClasses, className)}
       {...buttonProps}
     >
-      <ButtonIcon size={iconButtonIconSize[size]} aria-hidden="true" />
+      <ButtonIcon size={iconButtonIconSize[size]} aria-hidden="true" style={iconStyle} />
     </BaseButton>
   );
 }

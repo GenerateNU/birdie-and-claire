@@ -1,7 +1,7 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { Icon } from "@phosphor-icons/react";
 
-import { textLinkClasses } from "@/design-system/components/links/text-link-classes";
+import { textLinkBaseClasses } from "@/design-system/components/links/text-link-classes";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
 type TextButtonProps = {
@@ -11,6 +11,7 @@ type TextButtonProps = {
   onClick: () => void;
   disabled?: boolean;
   className?: string;
+  typography?: "label-l" | "body-s";
 };
 
 export function TextButton({
@@ -20,6 +21,7 @@ export function TextButton({
   onClick,
   disabled,
   className,
+  typography = "label-l",
 }: TextButtonProps) {
   return (
     <BaseButton
@@ -28,7 +30,7 @@ export function TextButton({
       disabled={disabled}
       aria-label={accessibleLabel}
       className={joinClasses(
-        `inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkClasses}`,
+        `inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkBaseClasses} ${typography === "body-s" ? "text-body-s" : "text-label-l"}`,
         className,
       )}
     >

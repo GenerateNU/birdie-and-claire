@@ -21,7 +21,8 @@ export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
           Welcome to the styler!
         </Text>
         <Text variant="caption" className="text-center uppercase">
-          Click <TextButton label="HERE" onClick={onContinue} className="text-body-s underline" />{" "}
+          Click{" "}
+          <TextButton label="HERE" onClick={onContinue} typography="body-s" className="underline" />{" "}
           if you aren't redirected automatically
         </Text>
       </Box>
