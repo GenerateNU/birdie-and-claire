@@ -40,11 +40,18 @@ function alphaAt({ data }: ImageData, x: number, y: number): number {
   return data[(y * SIDE + x) * 4 + 3];
 }
 
+function paintRow({ data }: ImageData, color: Rgba, y: number, fromX: number, toX: number) {
+  for (let x = fromX; x < toX; x++) {
+    data.set(color, (y * SIDE + x) * 4);
+  }
+}
+
 const GARMENT_BOX = {
   left: GARMENT_START / SIDE,
   top: GARMENT_START / SIDE,
   right: GARMENT_END / SIDE,
   bottom: GARMENT_END / SIDE,
+  topEdgeWidth: (GARMENT_END - GARMENT_START) / SIDE,
 };
 
 describe("cutting a garment out of its photo", () => {
@@ -84,5 +91,17 @@ describe("cutting a garment out of its photo", () => {
     expect(cutOutPixels(pixels)).toEqual(GARMENT_BOX);
     expect(alphaAt(pixels, SIDE - 1, SIDE - 1)).toBe(0);
     expect(alphaAt(pixels, GARMENT_START, GARMENT_START)).toBe(255);
+  });
+
+  test("measures a flared garment's top edge apart from its widest point", () => {
+    const shorts = photo(TRANSPARENT, TRANSPARENT);
+
+    paintRow(shorts, NAVY, 2, 3, 7);
+
+    for (let y = 3; y < 8; y++) {
+      paintRow(shorts, NAVY, y, 1, 9);
+    }
+
+    expect(cutOutPixels(shorts)).toMatchObject({ left: 0.1, right: 0.9, topEdgeWidth: 0.4 });
   });
 });
