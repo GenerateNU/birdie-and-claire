@@ -4,6 +4,8 @@ export type GarmentBox = {
   top: number;
   right: number;
   bottom: number;
+  /** The garment's width across its top edge. On a bottom, that's the waistband. */
+  topEdgeWidth: number;
 };
 
 export type GarmentCutout = {
@@ -36,6 +38,10 @@ const FAINT_ALPHA = 16;
 
 // A row or column needs this many garment pixels to count, so specks of shadow don't stretch the box.
 const MIN_GARMENT_PIXELS = 3;
+
+// The top edge's width is the median over this share of the garment's height, so a belt loop or a
+// button sticking up from a waistband doesn't decide it.
+const TOP_EDGE_SHARE = 0.05;
 
 /**
  * Cuts a garment out of its photo and measures where it sits. Rejects when the photo can't be
@@ -166,20 +172,43 @@ function clearBackground({ data, width, height }: ImageData) {
 function measureGarment({ data, width, height }: ImageData): GarmentBox {
   const columnCounts = new Uint32Array(width);
   const rowCounts = new Uint32Array(height);
+  const rowWidths = new Uint32Array(height);
 
   for (let y = 0; y < height; y++) {
+    let firstX = -1;
+
     for (let x = 0; x < width; x++) {
       if (data[(y * width + x) * BYTES_PER_PIXEL + ALPHA_OFFSET] > FAINT_ALPHA) {
         columnCounts[x]++;
         rowCounts[y]++;
+
+        if (firstX === -1) {
+          firstX = x;
+        }
+
+        rowWidths[y] = x - firstX + 1;
       }
     }
   }
 
   const [left, right] = garmentSpan(columnCounts);
   const [top, bottom] = garmentSpan(rowCounts);
+  const topEdgeRowCount = Math.max(1, Math.floor((bottom - top) * TOP_EDGE_SHARE));
 
-  return { left: left / width, top: top / height, right: right / width, bottom: bottom / height };
+  return {
+    left: left / width,
+    top: top / height,
+    right: right / width,
+    bottom: bottom / height,
+    topEdgeWidth: median(rowWidths.subarray(top, top + topEdgeRowCount)) / width,
+  };
+}
+
+function median(values: Uint32Array): number {
+  // A typed array sorts by number, not as strings.
+  const sorted = values.slice().sort();
+
+  return sorted[Math.floor(sorted.length / 2)];
 }
 
 /** The first index with enough garment pixels, and one past the last. */
