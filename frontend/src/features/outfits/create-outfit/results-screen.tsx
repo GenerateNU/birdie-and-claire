@@ -34,9 +34,7 @@ import styles from "@/features/outfits/create-outfit/occasion-flow.module.css";
 
 const MotionBox = motion.create(Box);
 
-// Slower than the app's default transition, so the outfits arrive one by one. Reduced motion keeps
-// the fade and drops the rise.
-const outfitReveal: Variants = {
+const resultsReveal: Variants = {
   hidden: { opacity: 0, y: Spacing.xl },
   shown: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } },
 };
@@ -208,30 +206,34 @@ export function ResultsScreen({
             </Box>
           </Box>
         ) : (
-          <Box className={styles.results}>
+          <MotionBox
+            className={styles.results}
+            variants={resultsReveal}
+            initial="hidden"
+            animate="shown"
+          >
             <Box className="flex flex-col items-center gap-xs text-center">
               <Text variant="headline">Select your favorite outfit</Text>
               <Text variant="caption" className="text-secondary">
                 You can finetune it after.
               </Text>
             </Box>
-            <MotionBox className={styles.outfits} initial="hidden" animate="shown">
+            <Box className={styles.outfits}>
               {outfits.map((outfit, index) => (
                 // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
-                <MotionBox key={index} variants={outfitReveal}>
-                  <OutfitCard
-                    mode="browse"
-                    size="lg"
-                    showFooter={false}
-                    title={defaultOutfitName(occasion, index + 1)}
-                    src={null}
-                    image={<OutfitCollage products={outfitPieces(outfit)} />}
-                    onOpen={() => setSelectedIndex(index)}
-                  />
-                </MotionBox>
+                <OutfitCard
+                  key={index}
+                  mode="browse"
+                  size="lg"
+                  showFooter={false}
+                  title={defaultOutfitName(occasion, index + 1)}
+                  src={null}
+                  image={<OutfitCollage products={outfitPieces(outfit)} />}
+                  onOpen={() => setSelectedIndex(index)}
+                />
               ))}
-            </MotionBox>
-          </Box>
+            </Box>
+          </MotionBox>
         )}
       </Box>
     </Box>

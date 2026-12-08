@@ -62,6 +62,7 @@ export function Review({
 }: ReviewProps) {
   const toast = useToast();
   const abortController = useRef(new AbortController());
+  const restoreFocus = useRef(false);
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 
@@ -148,6 +149,7 @@ export function Review({
         onBack={() => {
           abortController.current.abort();
           abortController.current = new AbortController();
+          restoreFocus.current = true;
           recommendMutation.reset();
         }}
       />
@@ -178,7 +180,7 @@ export function Review({
         className="mt-md"
         label="Create outfits"
         // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
-        autoFocus={!recommendMutation.isIdle}
+        autoFocus={restoreFocus.current || !recommendMutation.isIdle}
         onClick={() => recommendMutation.mutate(abortController.current.signal)}
       />
     </Page>

@@ -89,7 +89,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   const unsaved =
     editingField !== null &&
     saved !== undefined &&
-    !samePreferences(preferencesFromDraft(draft), saved);
+    !samePreferences(preferencesFromDraft(draft, false), saved);
 
   function startEditing(field: PreferenceField, preferences: StylePreferences) {
     setDraft(draftFromPreferences(preferences));
@@ -127,7 +127,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
   function saveAndLeaveTo(destination: Destination) {
     saveMutation.mutate(
-      { body: preferencesFromDraft(draft) },
+      { body: preferencesFromDraft(draft, false) },
       { onSuccess: () => leaveTo(destination) },
     );
   }
@@ -215,7 +215,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         onBack={() => requestLeave("style-preferences")}
         status={
           <>
-            <Box className="text-label-l-strong">
+            <Box role="status" className="text-label-l-strong">
               {pickedCount} of {questions[editingField].options.length} selected
             </Box>
             <Button
@@ -386,7 +386,7 @@ function SettingsFrame({
           disabled={busy}
         />
       </Box>
-      <Box className="flex min-h-0 flex-1 flex-col sm:flex-row">
+      <Box className="flex min-h-0 flex-1 flex-col max-sm:overflow-y-auto sm:flex-row">
         <nav
           aria-label="Settings"
           className="flex shrink-0 flex-col gap-xxs border-b px-md py-lg sm:w-settings-nav sm:border-b-0 sm:border-r"
@@ -413,7 +413,7 @@ function SettingsFrame({
           initial={onBack === undefined ? { opacity: 0, y: 10 } : { opacity: 0, x: 18 }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           transition={pageEnter}
-          className="flex min-w-0 flex-1 flex-col gap-lg overflow-y-auto p-xl"
+          className="flex min-w-0 flex-1 flex-col gap-lg p-xl max-sm:shrink-0 sm:overflow-y-auto"
         >
           {children}
         </MotionBox>

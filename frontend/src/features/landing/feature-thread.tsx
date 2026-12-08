@@ -132,6 +132,8 @@ const END_DROP = 100;
 
 const END_SLANT = 60;
 
+const HEART_ENTRY_REACH = END_SLANT - HEART_TAIL.x + reach(HEART).right;
+
 // Figma's two hangers in the closing band, each measured from the top of its thread, which hangs
 // from the band's top edge. The left one holds a dress and trails off in a curl. The right one is
 // empty, and the thread ends in it.
@@ -667,7 +669,14 @@ function threadPieces(container: HTMLElement): Thread | undefined {
   // Without the hangers, the thread drops into the band inside the column instead.
   const entry = hangersFit
     ? rightHanger
-    : { x: Math.min(rightHanger.x, right(column) - GUTTER), y: bandTop };
+    : {
+        x: Math.min(
+          rightHanger.x,
+          right(column) - GUTTER,
+          width - EDGE - HEART_ENTRY_REACH * scale,
+        ),
+        y: bandTop,
+      };
 
   const endHeart = {
     x: entry.x + (END_SLANT - HEART_TAIL.x) * scale,

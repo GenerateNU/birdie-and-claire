@@ -55,6 +55,7 @@ describe("preferencesFromDraft", () => {
 
   test("keeps one-pieces in when no bottoms are picked", () => {
     expect(preferencesFromDraft(noPreferences).include_one_pieces).toBe(true);
+    expect(preferencesFromDraft(noPreferences, false).include_one_pieces).toBe(false);
   });
 });
 

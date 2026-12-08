@@ -149,14 +149,18 @@ export function draftFromPreferences({
 }
 
 /** The picks as the API stores them. Dress or Jumpsuit turns include_one_pieces on. */
-export function preferencesFromDraft(draft: PreferenceDraft): StylePreferences {
+export function preferencesFromDraft(
+  draft: PreferenceDraft,
+  includeOnePiecesByDefault = true,
+): StylePreferences {
   const bottoms = draft.bottoms.filter((value): value is BottomsValue => !isOnePiece(value));
 
   return {
     ...draft,
     bottoms,
     // No bottoms picked means no preference, which keeps one-pieces in like a missing profile does.
-    include_one_pieces: draft.bottoms.length === 0 || draft.bottoms.some(isOnePiece),
+    include_one_pieces:
+      (includeOnePiecesByDefault && draft.bottoms.length === 0) || draft.bottoms.some(isOnePiece),
   };
 }
 

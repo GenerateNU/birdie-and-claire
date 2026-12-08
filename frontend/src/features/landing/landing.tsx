@@ -18,7 +18,11 @@ export function Landing({ signedIn }: LandingProps) {
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
-        <Box ref={threadRef} className="relative overflow-x-clip">
+        <Box
+          id="features"
+          ref={threadRef}
+          className="relative overflow-x-clip lg:scroll-mt-[calc(theme(spacing.xxxl)*2)]"
+        >
           <FeatureThread containerRef={threadRef} />
           <Box className="px-md pb-landing-features-end pt-landing-features lg:px-xxxl">
             <Box data-thread="column" className="mx-auto w-full max-w-landing-features">

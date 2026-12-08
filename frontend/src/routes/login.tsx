@@ -33,12 +33,14 @@ function Login() {
   }, [redirect]);
 
   return (
-    <AuthScreen step={flow.step} cardWidth={flow.step === "verified" ? "verified" : "form"}>
+    <>
       {flow.step === "login-email" && (
         <CloseView label="Close login" home className="fixed left-md top-md" />
       )}
-      <LoginStep flow={flow} />
-    </AuthScreen>
+      <AuthScreen step={flow.step} cardWidth={flow.step === "verified" ? "verified" : "form"}>
+        <LoginStep flow={flow} />
+      </AuthScreen>
+    </>
   );
 }
 

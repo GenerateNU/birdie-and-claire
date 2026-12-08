@@ -59,7 +59,7 @@ export function CreateOutfitChooser() {
         title="Create new outfit"
         logoTo="/"
         actions={null}
-        leadingAction={<CloseView label="Close outfit chooser" />}
+        leadingAction={<CloseView label="Close outfit chooser" home />}
       />
       {/* Centered in the space under the header, so the cards fit a laptop screen. 64px between the
           title and the cards is from Figma, past the end of the 48px space scale. */}
