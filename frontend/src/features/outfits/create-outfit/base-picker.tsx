@@ -10,7 +10,7 @@ import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
 export function BasePicker() {
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
+      <PageHeader title="Create new outfit" logoTo="/" actions={null} />
       <main className="flex flex-col gap-lg p-xxxl">
         <Box className="flex flex-col gap-xs">
           <Text variant="heading-l">Pick a base</Text>
