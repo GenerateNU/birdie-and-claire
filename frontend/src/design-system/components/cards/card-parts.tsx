@@ -69,6 +69,9 @@ const hoverCheckDraw: Variants = {
   },
 };
 
+// The Playground prototype pops a check in whenever one appears: past full size, then settling back.
+const checkPop = { duration: 0.26, ease: [0.2, 0.7, 0.2, 1] } as const;
+
 type CardCheckBoxProps = {
   checked: boolean;
   iconSize: number;
@@ -98,7 +101,11 @@ export function CardCheckBox({
       aria-hidden="true"
       className={`pointer-events-none absolute flex items-center justify-center ${stateClasses} ${hoverClasses} ${className}`}
     >
-      {checked && <CheckIcon size={iconSize} />}
+      {checked && (
+        <motion.span animate={{ scale: [0.4, 1.15, 1] }} transition={checkPop} className="flex">
+          <CheckIcon size={iconSize} />
+        </motion.span>
+      )}
       {showOnHover && (
         <motion.span variants={hoverCheckDraw} className="flex">
           <CheckIcon size={iconSize} />
