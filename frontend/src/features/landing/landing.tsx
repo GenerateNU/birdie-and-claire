@@ -14,7 +14,7 @@ export function Landing({ signedIn }: LandingProps) {
 
   return (
     // The spacer sizes the header and hero together, independent of the features below.
-    <Box className="grid grid-rows-[auto_1fr_auto] before:pointer-events-none before:col-start-1 before:row-span-2 before:row-start-1 before:h-[100dvh]">
+    <Box className="grid grid-rows-[auto_1fr_auto] before:pointer-events-none before:col-start-1 before:row-span-2 before:row-start-1 before:h-[100dvh] [html:has(&)]:overscroll-y-none">
       <LandingHeader signedIn={signedIn} />
       <main className="col-start-1 row-span-2 row-start-2 grid min-w-0 grid-rows-subgrid">
         <Hero signedIn={signedIn} />
