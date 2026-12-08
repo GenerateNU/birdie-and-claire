@@ -8,7 +8,8 @@ import oliveTank from "@/design-system/assets/loading/olive-tank.png";
 import rack from "@/design-system/assets/loading/rack.png";
 import sageLongSleeve from "@/design-system/assets/loading/sage-long-sleeve.png";
 import whiteTop from "@/design-system/assets/loading/white-top.png";
-import { Box, PageHeader } from "@/design-system";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { Box, Button, PageHeader } from "@/design-system";
 import {
   firstShirtArrives,
   firstShirtLeaves,
@@ -87,15 +88,23 @@ export function preloadLoadingScreenImages() {
 }
 
 type LoadingScreenProps = {
+  onBack: () => void;
   occasion: string;
 };
 
-export function LoadingScreen({ occasion }: LoadingScreenProps) {
+export function LoadingScreen({ occasion, onBack }: LoadingScreenProps) {
   const railPhase = useReducedMotion() ? "still" : "loop";
 
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader title={occasion} logoTo="/" actions={null} />
+      <PageHeader
+        title={occasion}
+        logoTo="/"
+        actions={null}
+        leadingAction={
+          <Button label="Back" variant="ghost" leadingIcon={ArrowLeftIcon} onClick={onBack} />
+        }
+      />
       <Box
         role="status"
         className="flex flex-1 flex-col items-center justify-center gap-loading-lines"

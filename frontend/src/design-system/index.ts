@@ -1,3 +1,5 @@
+export { CloseView } from "@/design-system/components/header/close-view";
+
 export { Avatar } from "@/design-system/components/avatars/avatar";
 
 export { Button } from "@/design-system/components/buttons/button";
@@ -85,6 +87,8 @@ export { MenuItem } from "@/design-system/components/menu/menu-item";
 export { MenuPanel } from "@/design-system/components/menu/menu-panel";
 
 export { Modal } from "@/design-system/components/modal/modal";
+
+export { modalFadeClasses } from "@/design-system/components/modal/modal-fade";
 
 export { ModalPanel } from "@/design-system/components/modal/modal-panel";
 

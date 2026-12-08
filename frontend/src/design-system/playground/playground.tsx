@@ -829,7 +829,7 @@ function SectionHeaderExamples() {
   );
 }
 
-const navItemLevels = ["main", "sub", "collapsed"] as const;
+const navItemLevels = ["main", "sub", "collapsed", "settings"] as const;
 
 // Literal class names so Tailwind generates them. The important modifier shows the hover look,
 // which the pointer can't hold still for a screenshot.
@@ -837,6 +837,7 @@ const forcedNavItemHover = {
   main: "!bg-hover !text-primary",
   sub: "!bg-hover",
   collapsed: "!bg-hover !text-primary",
+  settings: "!bg-hover !text-primary",
 } as const;
 
 type NavItemRowProps = {

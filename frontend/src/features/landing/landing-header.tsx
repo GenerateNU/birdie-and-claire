@@ -1,5 +1,4 @@
 import { Box, ExternalLink, Link, Logo } from "@/design-system";
-import { featuresScroll } from "@/features/landing/features-scroll";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 const navItemClasses = "text-label-m uppercase focus-ring";
@@ -11,7 +10,7 @@ type LandingHeaderProps = {
 export function LandingHeader({ signedIn }: LandingHeaderProps) {
   return (
     // Below lg the nav drops to its own row under the logo and buttons. At lg it sits between them.
-    <header className="z-10 flex flex-wrap items-center gap-x-xl gap-y-md border-b bg-card p-md lg:sticky lg:top-0 lg:flex-nowrap lg:gap-xxxl lg:px-xxxl lg:py-xxl">
+    <header className="z-10 flex flex-wrap items-center gap-x-xl gap-y-md border-b bg-card p-md lg:sticky lg:top-0 lg:flex-nowrap lg:gap-xxxl lg:px-xxxl">
       <Link to="/" className="focus-ring">
         <Logo className="h-logo-header w-logo-header object-cover object-bottom" />
       </Link>
@@ -22,16 +21,8 @@ export function LandingHeader({ signedIn }: LandingHeaderProps) {
         <Link to="/" aria-current="page" className="text-label-l-strong uppercase focus-ring">
           Home
         </Link>
-        <Link
-          to="/"
-          hash="features"
-          hashScrollIntoView={featuresScroll()}
-          className={navItemClasses}
-        >
-          Features
-        </Link>
         <ExternalLink href={shoppingUrl(STORE_URL)} className={navItemClasses}>
-          Birdie & Claire website
+          Shop Birdie & Claire
         </ExternalLink>
       </nav>
       <Box className="ml-auto flex items-center gap-lg">

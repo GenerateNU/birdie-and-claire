@@ -3,15 +3,13 @@ import { XIcon } from "@phosphor-icons/react";
 import { useContext, type ReactNode } from "react";
 
 import { IconButton } from "@/design-system/components/buttons/icon-button";
+import { modalFadeClasses } from "@/design-system/components/modal/modal-fade";
 import { ModalOverlayContext } from "@/design-system/components/modal/modal-overlay-context";
 import { Scrim } from "@/design-system/components/modal/scrim";
 import { Box } from "@/design-system/primitives/box";
 
 // The Playground prototype slides the panel in from the right while its scrim fades in. 0.3s
 // matches every modal's fade.
-const scrimFadeClasses =
-  "motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0";
-
 const slideClasses =
   "motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:translate-x-full motion-safe:data-[ending-style]:translate-x-full";
 
@@ -47,7 +45,7 @@ export function SidePanel({ open, onClose, title, children, footer }: SidePanelP
           {/* Base UI leaves out a nested dialog's backdrop, and this one dims the modal. */}
           <Dialog.Backdrop
             forceRender
-            render={<Scrim className={`absolute inset-0 ${scrimFadeClasses}`} />}
+            render={<Scrim className={`absolute inset-0 ${modalFadeClasses}`} />}
           />
           <Dialog.Popup
             className={`absolute inset-y-0 right-0 flex w-side-panel max-w-full flex-col gap-lg border bg-card p-md text-primary ${slideClasses}`}

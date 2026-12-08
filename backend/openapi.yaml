@@ -2419,6 +2419,23 @@ paths:
       summary: Add catalog products to the ones the authenticated user owns
       tags:
         - pieces
+  /api/v1/users/me/pieces/birdie-and-claire:
+    delete:
+      operationId: clear-current-user-birdie-and-claire-pieces
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      security:
+        - bearer: []
+      summary: Remove all Birdie & Claire pieces from the authenticated user's owned items
+      tags:
+        - pieces
   /api/v1/users/me/pieces/{product_id}:
     delete:
       description: Returns 404 if the user doesn't own the product.

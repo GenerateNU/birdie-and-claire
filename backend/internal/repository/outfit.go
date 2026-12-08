@@ -68,7 +68,7 @@ func (r *outfitRepository) Create(ctx context.Context, params models.CreateOutfi
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		-- Head to toe, the order the outfit pages list pieces in.
@@ -125,7 +125,7 @@ func getOutfitByID(ctx context.Context, dbOrTx querier, id uuid.UUID, userID uui
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		WHERE o.id = $1 AND o.user_id = $2
@@ -235,7 +235,7 @@ func (r *outfitRepository) GetShared(ctx context.Context, id uuid.UUID) (models.
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		WHERE o.id = $1 AND o.shared_at IS NOT NULL
@@ -332,7 +332,7 @@ func (r *outfitRepository) List(ctx context.Context, userID uuid.UUID, collectio
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		-- Outfits stay newest first and together, and each one's products run head to toe, the order its page lists them in.
@@ -365,7 +365,7 @@ func (r *outfitRepository) ListByIDs(ctx context.Context, ids []uuid.UUID) ([]mo
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		WHERE o.id = ANY($1::uuid[])

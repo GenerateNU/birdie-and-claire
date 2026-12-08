@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Box, Logo, Page, Text } from "@/design-system";
 import { AuthCardWidth } from "@/design-system/tokens/layout";
-import { authCardResize, authRise, authStagger, authStepLeave } from "@/features/auth/auth-motion";
+import { authCardResize, authStepLeave } from "@/features/auth/auth-motion";
 
 const MotionBox = motion.create(Box);
 
@@ -42,10 +42,10 @@ export function AuthScreen({ step, cardWidth, children }: AuthScreenProps) {
 
   return (
     <Page className="flex flex-col items-center justify-center gap-xxl">
-      <AuthRise index={0}>
+      <Box>
         <Logo className="h-logo-auth w-logo-auth object-cover object-bottom" />
-      </AuthRise>
-      <AuthRise index={1} className="max-w-full">
+      </Box>
+      <Box className="max-w-full">
         <MotionBox
           ref={cardRef}
           className="max-w-full overflow-hidden border bg-card"
@@ -65,7 +65,7 @@ export function AuthScreen({ step, cardWidth, children }: AuthScreenProps) {
             </AnimatePresence>
           </Box>
         </MotionBox>
-      </AuthRise>
+      </Box>
     </Page>
   );
 }
@@ -78,7 +78,7 @@ type AuthHeadingProps = {
 /** A step's title, and the line under it, as the first part of the card to rise in. */
 export function AuthHeading({ title, subtitle }: AuthHeadingProps) {
   return (
-    <AuthRise index={0} className="flex flex-col gap-xs">
+    <Box className="flex flex-col gap-xs">
       <Text variant="heading" className="text-center">
         {title}
       </Text>
@@ -87,29 +87,6 @@ export function AuthHeading({ title, subtitle }: AuthHeadingProps) {
           {subtitle}
         </Text>
       )}
-    </AuthRise>
-  );
-}
-
-type AuthRiseProps = {
-  /** Its place in the order parts rise in, starting at 0. */
-  index: number;
-  className?: string;
-  children: ReactNode;
-};
-
-export function AuthRise({ index, className, children }: AuthRiseProps) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <MotionBox
-      className={className}
-      variants={authRise}
-      custom={index * authStagger}
-      initial={reducedMotion ? false : "hidden"}
-      animate="shown"
-    >
-      {children}
-    </MotionBox>
+    </Box>
   );
 }

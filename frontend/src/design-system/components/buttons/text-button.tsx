@@ -6,6 +6,7 @@ import { joinClasses } from "@/design-system/utils/join-classes";
 
 const typographyClasses = {
   "label-l": "text-label-l",
+  "label-m": "text-label-m",
   "body-s": "text-body-s",
   overline: "text-overline",
 } as const;

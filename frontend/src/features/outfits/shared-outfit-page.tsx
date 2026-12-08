@@ -12,6 +12,7 @@ import {
   Box,
   Button,
   EmptyState,
+  CloseView,
   ErrorState,
   Link,
   PageHeader,
@@ -129,7 +130,12 @@ export function SharedOutfitPage({ outfitId, viewer }: SharedOutfitPageProps) {
 function SharedOutfitFrame({ children, title = "Shared outfit" }: SharedOutfitFrameProps) {
   return (
     <Box className="flex h-screen flex-col">
-      <PageHeader title={title} logoTo="/" actions={null} />
+      <PageHeader
+        title={title}
+        logoTo="/"
+        actions={null}
+        leadingAction={<CloseView label="Close shared outfit" />}
+      />
       {children}
     </Box>
   );

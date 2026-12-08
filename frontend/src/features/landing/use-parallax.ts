@@ -5,15 +5,15 @@ type ParallaxOptions = {
   strength: number;
   // The furthest it drifts either way, in px.
   maxShift: number;
-  // Scales the element up so the drift never shows its edges, as on the hero photo.
-  scale?: number;
+  // The hero shifts the crop inside a fixed frame instead of moving the element.
+  mode?: "translate" | "crop";
 };
 
 /** Drifts an element vertically as the page scrolls. Off for anyone who prefers reduced motion. */
 export function useParallax<T extends HTMLElement>({
   strength,
   maxShift,
-  scale = 1,
+  mode = "translate",
 }: ParallaxOptions) {
   const ref = useRef<T>(null);
 
@@ -33,10 +33,15 @@ export function useParallax<T extends HTMLElement>({
       if (!element) return;
       const rect = element.getBoundingClientRect();
       // The rect includes the current transform, so undo it to measure from where the element sits.
-      const center = rect.top - currentShift + rect.height / 2;
+      const center = rect.top + rect.height / 2 - (mode === "translate" ? currentShift : 0);
       const shift = (window.innerHeight / 2 - center) * strength;
       currentShift = Math.max(-maxShift, Math.min(maxShift, shift));
-      element.style.transform = `translate3d(0, ${currentShift}px, 0) scale(${scale})`;
+
+      if (mode === "crop") {
+        element.style.setProperty("--parallax-y", `${currentShift}px`);
+      } else {
+        element.style.transform = `translate3d(0, ${currentShift}px, 0)`;
+      }
     }
 
     function schedule() {
@@ -59,6 +64,7 @@ export function useParallax<T extends HTMLElement>({
       window.removeEventListener("resize", schedule);
       currentShift = 0;
       element.style.transform = "";
+      element.style.removeProperty("--parallax-y");
     }
 
     // The setting can change while the page is open, so follow it rather than reading it once.
@@ -74,7 +80,7 @@ export function useParallax<T extends HTMLElement>({
       reduceMotion.removeEventListener("change", followPreference);
       stop();
     };
-  }, [strength, maxShift, scale]);
+  }, [strength, maxShift, mode]);
 
   return ref;
 }

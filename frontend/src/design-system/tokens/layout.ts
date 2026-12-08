@@ -14,6 +14,15 @@ export const OnboardingWidth = {
   next: "200px",
 } as const;
 
+// The Settings modal's fixed height (`h-settings-modal`), the nav down its left (`w-settings-nav`),
+// and the footer's padding (`py-settings-footer`), from Figma's Settings v2 frames. Its width is the
+// large modal's. No spacing token has the footer's 20px.
+export const SettingsModalSize = {
+  height: "680px",
+  navWidth: "232px",
+  footerPaddingY: "1.25rem",
+} as const;
+
 // A side panel's fixed width (`w-side-panel`), from Figma: two small item cards, the gap between
 // them, and the padding.
 export const SidePanelWidth = "296px";
@@ -60,11 +69,9 @@ export const ScrollAreaHeight = "384px";
 export const ScrollbarWidth = "4px";
 
 // Fixed width and photo height of an image option card (`w-card-*`, `h-card-*`), from Figma: sm is
-// for neckline, bottoms and shoes, lg for occasion and style vibe, xxs and xs for the Style
-// Preferences modal's view and edit states. A fixed width makes long labels wrap instead of
-// widening one card.
+// for neckline, bottoms and shoes, lg for occasion and style vibe, xs for the options in Settings'
+// style preferences. A fixed width makes long labels wrap instead of widening one card.
 export const CardSize = {
-  xxs: { width: "100px", photoHeight: "100px" },
   xs: { width: "120px", photoHeight: "120px" },
   sm: { width: "140px", photoHeight: "140px" },
   lg: { width: "236px", photoHeight: "290px" },
@@ -117,17 +124,18 @@ export const OutfitCardSize = {
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;
 
 // The landing page's feature sections, from Figma's long Features tab frame: the widest the column
-// gets (`max-w-landing-features`), the room above the first section for the thread's heart
-// (`pt-landing-features`), the space between sections (`gap-landing-features`), the space above
-// the closing call to action (`mt-landing-cta`), and the space below its text at the end of the
-// page (`pb-landing-cta`). The gaps are Figma's at its 1512px frame and shrink with the viewport so
-// the thread still has room to curl.
+// gets (`max-w-landing-features`), the room between the hero and the first section for the
+// thread's lead-in (`pt-landing-features`), the space between sections (`gap-landing-features`),
+// and the room below the last one for the thread's heart (`pb-landing-features-end`). The gaps are
+// Figma's at its 1512px frame and shrink with the viewport so the thread still has room to curl.
+// The closing band's padding (`pt-landing-band-top`, `pb-landing-band-bottom`) is Figma's too.
 export const LandingFeaturesSize = {
   width: "65rem",
-  top: "clamp(4rem, 8vw, 7rem)",
+  top: "clamp(4rem, 13.3vw, 12.5625rem)",
   sectionGap: "clamp(3rem, 15vw, 14rem)",
-  ctaGap: "clamp(3rem, 22vw, 20.875rem)",
-  ctaBottom: "clamp(3rem, 18vw, 16.5625rem)",
+  end: "clamp(10rem, 30vw, 28.6875rem)",
+  bandTop: "3.6875rem",
+  bandBottom: "6rem",
 } as const;
 
 // A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width

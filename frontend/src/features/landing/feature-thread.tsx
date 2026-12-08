@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 
 // The thread is drawn from the page's own layout, so it can't be an SVG file like the other
 // assets: it has to follow the sections at every width, stacked or side by side.
@@ -6,6 +6,10 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 type Point = { x: number; y: number };
 
 type Rect = { left: number; top: number; width: number; height: number };
+
+// A path from Figma as cubic curves, each a pair of control points and an end, measured from where
+// the path starts.
+type Stroke = [Point, Point, Point][];
 
 // Where the thread runs down beside copy, and the height it must reach that line by: the top of the
 // copy it is getting past.
@@ -17,6 +21,9 @@ const DESIGN_WIDTH = 1040;
 // How far past the copy the thread runs when it passes beside it.
 const GUTTER = 24;
 
+// How close the lead-in's curl and the hangers may come to the edge of the page.
+const EDGE = 8;
+
 const MAX_LOOP_SIZE = 24;
 
 // How far above the copy the thread finishes swinging out to the gutter.
@@ -25,10 +32,51 @@ const CLEARANCE = 6;
 // How far the run down the gutter sways either side.
 const WAVE_SWAY = 28;
 
+// Figma's lead-in, which drops from the hero's bottom edge, curls, and sweeps back left into the
+// first section. Figma starts it 18px right of the feature column.
+const LEAD_IN: Stroke = [
+  [
+    { x: 113, y: 175.5 },
+    { x: 117, y: 233.5 },
+    { x: 110, y: 251.5 },
+  ],
+  [
+    { x: 103, y: 269.5 },
+    { x: 60, y: 265 },
+    { x: 73.5, y: 240.5 },
+  ],
+  [
+    { x: 84.3, y: 220.9 },
+    { x: 117.5, y: 216 },
+    { x: 128.5, y: 240.5 },
+  ],
+  [
+    { x: 139.5, y: 265 },
+    { x: 85.6, y: 379.7 },
+    { x: -22, y: 388.5 },
+  ],
+];
+
+const LEAD_IN_OFFSET = 18;
+
+// Where the lead-in ends, which is also its leftmost point.
+const LEAD_IN_END = LEAD_IN[LEAD_IN.length - 1][2];
+
+// The left edge of the lead-in's curl, by its leftmost control point.
+const LEAD_IN_CURL_LEFT = Math.min(
+  ...LEAD_IN.slice(1, 3).flatMap((curve) => curve.map(({ x }) => x)),
+);
+
+// Smaller than this, the lead-in's curl would be smaller than the loops in the gaps.
+const LEAD_IN_MIN_SCALE = 0.45;
+
+// The way the lead-in is heading as it ends, sweeping left, which the thread carries on from.
+const LEAD_IN_HEADING = headingOut(LEAD_IN);
+
 // Figma's heart, from the thread in the Features tab frame, measured from where the thread arrives.
 // It climbs into the right lobe, dips to the notch, rounds the left lobe, crosses itself at the
 // tip, and leaves as a tail curling down. At scale 1 it is about 66px wide.
-const HEART: [Point, Point, Point][] = [
+const HEART: Stroke = [
   [
     { x: 30, y: -22.8 },
     { x: 29.6, y: -33.9 },
@@ -73,32 +121,287 @@ const HEART: [Point, Point, Point][] = [
 
 const HEART_TAIL = HEART[HEART.length - 1][2];
 
-// How far the left lobe reaches left of the arrival point, and how far below it the thread crosses.
-const HEART_LEFT = -36.4;
-
-const HEART_CROSSING_DEPTH = 27;
+const HEART_TAIL_HEADING = headingOut(HEART);
 
 // The direction the thread comes into the heart from: down and to the left of where it arrives.
 const HEART_APPROACH = { x: -84, y: 64 };
 
-// One stretch of thread, in the container's coordinates, and the section it draws in with.
-type Piece = { owner: HTMLElement; path: string };
+// Where the heart's tail ends, from where the thread drops into the closing band: above it, and
+// right of it so the drop carries on the way the tail curls.
+const END_DROP = 100;
+
+const END_SLANT = 60;
+
+const HEART_ENTRY_REACH = END_SLANT - HEART_TAIL.x + reach(HEART).right;
+
+// Figma's two hangers in the closing band, each measured from the top of its thread, which hangs
+// from the band's top edge. The left one holds a dress and trails off in a curl. The right one is
+// empty, and the thread ends in it.
+const LEFT_HANGER: Stroke = [
+  [
+    { x: 0, y: 0 },
+    { x: 9.5, y: 13.5 },
+    { x: 9.5, y: 13.5 },
+  ],
+  [
+    { x: 24.5, y: 36.5 },
+    { x: -33.5, y: 77.5 },
+    { x: -33.5, y: 77.5 },
+  ],
+  [
+    { x: -33.5, y: 77.5 },
+    { x: -43, y: 97 },
+    { x: -43.5, y: 105.5 },
+  ],
+  [
+    { x: -44, y: 114 },
+    { x: -36.5, y: 120 },
+    { x: -34.5, y: 121 },
+  ],
+  [
+    { x: -32.5, y: 122 },
+    { x: -26.8, y: 121.8 },
+    { x: -23.5, y: 121 },
+  ],
+  [
+    { x: -23.5, y: 121 },
+    { x: -23.5, y: 110 },
+    { x: -23.5, y: 110 },
+  ],
+  [
+    { x: -22.3, y: 110 },
+    { x: -19, y: 113.1 },
+    { x: -15, y: 125.5 },
+  ],
+  [
+    { x: -11, y: 137.9 },
+    { x: -13.3, y: 169.7 },
+    { x: -15, y: 184 },
+  ],
+  [
+    { x: -7.2, y: 184 },
+    { x: 12.7, y: 182.7 },
+    { x: 29.5, y: 177.5 },
+  ],
+  [
+    { x: 46.3, y: 172.3 },
+    { x: 63.2, y: 146.7 },
+    { x: 69.5, y: 134.5 },
+  ],
+  [
+    { x: 52.7, y: 142.5 },
+    { x: 29.8, y: 121.5 },
+    { x: 20.5, y: 110 },
+  ],
+  [
+    { x: 11.2, y: 98.5 },
+    { x: 13.5, y: 92.5 },
+    { x: 13.5, y: 92.5 },
+  ],
+  [
+    { x: 15.3, y: 94.7 },
+    { x: 19.3, y: 98.8 },
+    { x: 20.5, y: 98 },
+  ],
+  [
+    { x: 21.7, y: 97.2 },
+    { x: 24, y: 91.7 },
+    { x: 25, y: 89 },
+  ],
+  [
+    { x: 22.2, y: 86.3 },
+    { x: 15.7, y: 80.3 },
+    { x: 12.5, y: 77.5 },
+  ],
+  [
+    { x: 9.3, y: 74.7 },
+    { x: -0.8, y: 79.7 },
+    { x: -5.5, y: 82.5 },
+  ],
+  [
+    { x: -0.5, y: 94 },
+    { x: -13, y: 96.5 },
+    { x: -17.5, y: 95.5 },
+  ],
+  [
+    { x: -21.1, y: 94.7 },
+    { x: -23, y: 90.8 },
+    { x: -23.5, y: 89 },
+  ],
+  [
+    { x: -25.5, y: 89.7 },
+    { x: -30.1, y: 91.5 },
+    { x: -32.5, y: 93.5 },
+  ],
+  [
+    { x: -34.9, y: 95.5 },
+    { x: -36.2, y: 99.7 },
+    { x: -36.5, y: 101.5 },
+  ],
+  [
+    { x: -37.3, y: 106.7 },
+    { x: -40.3, y: 117.4 },
+    { x: -45.5, y: 119 },
+  ],
+  [
+    { x: -52, y: 121 },
+    { x: -58, y: 113.5 },
+    { x: -51.5, y: 110 },
+  ],
+  [
+    { x: -46.3, y: 107.2 },
+    { x: -46, y: 111 },
+    { x: -47.5, y: 113.5 },
+  ],
+  [
+    { x: -49, y: 116 },
+    { x: -67.3, y: 137.2 },
+    { x: -88.5, y: 156 },
+  ],
+  [
+    { x: -115, y: 179.5 },
+    { x: -160, y: 188.5 },
+    { x: -171, y: 166.5 },
+  ],
+  [
+    { x: -173.5, y: 162 },
+    { x: -177.2, y: 152.4 },
+    { x: -172, y: 150 },
+  ],
+  [
+    { x: -165.5, y: 147 },
+    { x: -162.5, y: 154 },
+    { x: -164, y: 158 },
+  ],
+  [
+    { x: -165.5, y: 162 },
+    { x: -181, y: 170.5 },
+    { x: -185.5, y: 168.5 },
+  ],
+  [
+    { x: -190, y: 166.5 },
+    { x: -194.5, y: 164 },
+    { x: -197, y: 160 },
+  ],
+];
+
+const RIGHT_HANGER: Stroke = [
+  [
+    { x: 0, y: 0 },
+    { x: -28.5, y: 31 },
+    { x: -28.5, y: 31 },
+  ],
+  [
+    { x: -30.2, y: 32.6 },
+    { x: -32.7, y: 34.6 },
+    { x: -35.5, y: 36.2 },
+  ],
+  [
+    { x: -40.2, y: 39 },
+    { x: -45.7, y: 40.8 },
+    { x: -49, y: 37.5 },
+  ],
+  [
+    { x: -55.5, y: 31 },
+    { x: -40, y: 17.5 },
+    { x: -36, y: 33.5 },
+  ],
+  [
+    { x: -35.8, y: 34.5 },
+    { x: -35.6, y: 35.4 },
+    { x: -35.5, y: 36.2 },
+  ],
+  [
+    { x: -33.9, y: 49.3 },
+    { x: -48.4, y: 48.7 },
+    { x: -47, y: 68 },
+  ],
+  [
+    { x: -47, y: 69.4 },
+    { x: -46.3, y: 71.8 },
+    { x: -44, y: 73.1 },
+  ],
+  [
+    { x: -43, y: 73.6 },
+    { x: -41.7, y: 74 },
+    { x: -40, y: 74 },
+  ],
+  [
+    { x: -34.4, y: 74 },
+    { x: -33.5, y: 84.5 },
+    { x: -28.5, y: 86 },
+  ],
+  [
+    { x: -23.5, y: 87.5 },
+    { x: 9.6, y: 98.8 },
+    { x: 28, y: 98 },
+  ],
+  [
+    { x: 51, y: 97 },
+    { x: 68, y: 126 },
+    { x: 53, y: 125.5 },
+  ],
+  [
+    { x: 38, y: 125 },
+    { x: -134, y: 133 },
+    { x: -134.5, y: 123.5 },
+  ],
+  [
+    { x: -135, y: 114 },
+    { x: -126.6, y: 98 },
+    { x: -114, y: 98 },
+  ],
+  [
+    { x: -83.5, y: 98 },
+    { x: -62, y: 88.5 },
+    { x: -57.5, y: 85.5 },
+  ],
+  [
+    { x: -53, y: 82.5 },
+    { x: -52.5, y: 75 },
+    { x: -50, y: 74.5 },
+  ],
+  [
+    { x: -47.1, y: 73.9 },
+    { x: -45, y: 73.4 },
+    { x: -44, y: 73.1 },
+  ],
+];
+
+// Where each hanger's thread meets the band in Figma's 1512px frame, from the middle of the page.
+const LEFT_HANGER_X = -382;
+
+const RIGHT_HANGER_X = 481.5;
+
+// The thread comes into the right hanger along the hanger's first stroke.
+const RIGHT_HANGER_APPROACH = { x: -RIGHT_HANGER[0][2].x, y: -RIGHT_HANGER[0][2].y };
+
+const LEAD_IN_REACH = reach(LEAD_IN);
+
+const LEFT_HANGER_REACH = reach(LEFT_HANGER);
+
+const RIGHT_HANGER_REACH = reach(RIGHT_HANGER);
+
+// The thread's stretches as SVG paths in the container's coordinates, top to bottom, and where its
+// ink turns light so it shows on the closing band's dark ground.
+type Thread = { paths: string[]; bandTop: number };
 
 type FeatureThreadProps = {
-  // The positioned box the thread is measured against, holding the sections and the closing row.
+  // The positioned box the thread is measured against, from the hero's bottom edge through the
+  // closing band.
   containerRef: RefObject<HTMLElement | null>;
 };
 
 /**
- * A hand-drawn style thread through the landing feature sections. It starts at a heart above the
- * first section, runs behind each screenshot, curls in the gaps, and ends in a heart beside the
- * closing call to action. The container marks what it passes through with data-thread attributes.
- * Each section's stretch draws along its length as that section scrolls in, so the thread runs
- * down the page with them.
+ * A hand-drawn style thread down the landing page. It drops from the hero, curls, runs behind each
+ * feature screenshot, curls in the gaps, makes a heart, and drops into the closing band, where it
+ * ends in a hanger beside a second one. The container marks what it passes through with
+ * data-thread attributes. The thread draws near the middle of the screen as the page scrolls.
  */
 export function FeatureThread({ containerRef }: FeatureThreadProps) {
-  const [drawing, setDrawing] = useState<{ width: number; height: number; pieces: Piece[] }>();
+  const [drawing, setDrawing] = useState<Thread & { width: number; height: number }>();
   const pathRefs = useRef<(SVGPathElement | null)[]>([]);
+  const inkId = useId();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -107,10 +410,10 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
 
     function draw() {
       if (!container) return;
-      const pieces = threadPieces(container);
+      const thread = threadPieces(container);
       setDrawing(
-        pieces
-          ? { width: container.offsetWidth, height: container.offsetHeight, pieces }
+        thread
+          ? { width: container.offsetWidth, height: container.offsetHeight, ...thread }
           : undefined,
       );
     }
@@ -122,19 +425,35 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
   }, [containerRef]);
 
   useEffect(() => {
-    if (!drawing) return;
+    const container = containerRef.current;
 
-    const pieces = drawing.pieces;
+    if (!drawing || !container) return;
+
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+    let stretches: Stretch[] = [];
 
     function update() {
       frame = 0;
-      pieces.forEach((piece, index) => {
-        const path = pathRefs.current[index];
 
-        if (path) path.style.strokeDashoffset = String(1 - drawnShare(piece.owner));
-      });
+      if (!container) return;
+      const bounds = container.getBoundingClientRect();
+      const viewport = window.innerHeight;
+      const entered = viewport - bounds.top;
+
+      // Start drawing as the hero scrolls away, then follow the middle of the viewport. In the
+      // last screenful, let the tip run lower so both hangers finish before scrolling stops.
+      const inset = Math.min(
+        viewport / 2,
+        Math.max(0, entered) / 2,
+        Math.max(0, bounds.bottom - viewport),
+      );
+
+      const drawTo = entered - inset;
+
+      for (const stretch of stretches) {
+        stretch.path.style.strokeDashoffset = String(1 - drawnShare(stretch, drawTo));
+      }
     }
 
     function schedule() {
@@ -144,8 +463,10 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
 
     // With pathLength 1, a dash and a gap of 1 each let the offset run from hidden (1) to drawn (0).
     function start() {
-      for (const path of pathRefs.current) {
-        if (path) path.style.strokeDasharray = "1 1";
+      stretches = pathRefs.current.flatMap((path) => (path ? [stretchOf(path)] : []));
+
+      for (const { path } of stretches) {
+        path.style.strokeDasharray = "1 1";
       }
 
       update();
@@ -179,7 +500,7 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
       reduceMotion.removeEventListener("change", followPreference);
       stop();
     };
-  }, [drawing]);
+  }, [containerRef, drawing]);
 
   if (!drawing) return null;
 
@@ -190,19 +511,32 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
       aria-hidden="true"
       width={drawing.width}
       height={drawing.height}
-      className="pointer-events-none absolute left-0 top-0 overflow-visible text-primary"
+      className="pointer-events-none absolute left-0 top-0 overflow-visible"
     >
-      {drawing.pieces.map((piece, index) => (
+      <defs>
+        <linearGradient
+          id={inkId}
+          gradientUnits="userSpaceOnUse"
+          x1={0}
+          y1={drawing.bandTop - 1}
+          x2={0}
+          y2={drawing.bandTop}
+        >
+          <stop offset={0} stopColor="currentColor" className="text-primary" />
+          <stop offset={1} stopColor="currentColor" className="text-inverse" />
+        </linearGradient>
+      </defs>
+      {drawing.paths.map((path, index) => (
         <path
-          // The pieces are rebuilt together in a fixed order, one per section.
+          // The paths are rebuilt together in a fixed order, top to bottom.
           key={index}
-          ref={(path) => {
-            pathRefs.current[index] = path;
+          ref={(element) => {
+            pathRefs.current[index] = element;
           }}
-          d={piece.path}
+          d={path}
           pathLength={1}
           fill="none"
-          stroke="currentColor"
+          stroke={`url(#${inkId})`}
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -212,74 +546,89 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
   );
 }
 
-// How much of a section's stretch is drawn: none as its top enters at the bottom of the screen,
-// all of it once its middle reaches the middle of the screen. The closing row never gets that far,
-// since the page ends first, so a stretch is also done once the page is scrolled to the bottom.
-function drawnShare(owner: HTMLElement) {
-  const viewport = window.innerHeight;
-  const rect = owner.getBoundingClientRect();
-  const top = rect.top + window.scrollY;
-  const start = top - viewport;
-  const centered = top + rect.height / 2 - viewport / 2;
-  const bottom = document.documentElement.scrollHeight - viewport;
-  const end = Math.min(centered, bottom);
+// A stretch's path, where it starts, and how far down it reaches, in the container's coordinates.
+type Stretch = { path: SVGPathElement; top: number; bottom: number };
 
-  if (end <= start) return 1;
+function stretchOf(path: SVGPathElement): Stretch {
+  const box = path.getBBox();
 
-  return Math.max(0, Math.min(1, (window.scrollY - start) / (end - start)));
+  return { path, top: path.getPointAtLength(0).y, bottom: box.y + box.height };
 }
 
-function threadPieces(container: HTMLElement): Piece[] | undefined {
+function drawnShare({ top, bottom }: Stretch, drawTo: number) {
+  if (bottom <= top) return drawTo >= top ? 1 : 0;
+
+  return Math.max(0, Math.min(1, (drawTo - top) / (bottom - top)));
+}
+
+function threadPieces(container: HTMLElement): Thread | undefined {
   const sections = [...container.querySelectorAll<HTMLElement>("[data-thread='section']")].map(
     (section) => ({
-      element: section,
       copy: rectWithin(required(section, "copy"), container),
       image: rectWithin(required(section, "image"), container),
     }),
   );
 
-  const ctaRow = container.querySelector<HTMLElement>("[data-thread='cta-row']");
-  const ctaCopy = container.querySelector<HTMLElement>("[data-thread='cta-copy']");
+  const columnElement = container.querySelector<HTMLElement>("[data-thread='column']");
+  const band = container.querySelector<HTMLElement>("[data-thread='band']");
+  const bandCopyElement = container.querySelector<HTMLElement>("[data-thread='band-copy']");
 
-  if (sections.length === 0 || !ctaRow || !ctaCopy) return undefined;
+  if (sections.length === 0 || !columnElement || !band || !bandCopyElement) return undefined;
 
   const width = container.offsetWidth;
-  const scale = Math.min(1, Math.max(0.55, width / DESIGN_WIDTH));
-  const ctaButton = container.querySelector<HTMLElement>("[data-thread='cta']");
-  const endCopy = rectWithin(ctaCopy, container);
-  const endTarget = ctaButton ? rectWithin(ctaButton, container) : endCopy;
+  const column = rectWithin(columnElement, container);
+  const scale = Math.min(1, Math.max(0.55, column.width / DESIGN_WIDTH));
+  const bandTop = rectWithin(band, container).top;
+  const bandCopy = rectWithin(bandCopyElement, container);
 
   function gutterBeside(copy: Rect): Gutter {
-    return { x: Math.min(width + GUTTER / 3, right(copy) + GUTTER), clearY: copy.top - CLEARANCE };
+    return {
+      x: Math.min(right(column) + GUTTER / 3, right(copy) + GUTTER),
+      clearY: copy.top - CLEARANCE,
+    };
   }
 
-  // The first heart sits in the room above the first section's top right corner, its tail
-  // dropping into it.
-  const startHeart = {
-    x: width - HEART_TAIL.x * scale,
-    y: -HEART_CROSSING_DEPTH * scale - CLEARANCE,
+  const paths: string[] = [];
+  let commands: string[];
+  let current: Point;
+
+  // Set when the thread carries on from the lead-in's sweep rather than heading straight down.
+  let leave: Point | undefined;
+
+  // The lead-in starts at the hero's bottom edge, moved left if its curl would run off the page.
+  // It shrinks to stay clear of the first section: its curl clear of the screenshot beside the copy,
+  // or all of it clear of copy stacked above the screenshot. Where that would leave it too small,
+  // as on a phone, the thread drops straight into the gutter instead.
+  const first = sections[0];
+  const stacked = isAbove(first.copy, first.image);
+  const clearOf = stacked ? right(first.copy) + GUTTER : right(column);
+  const leftmost = stacked ? LEAD_IN_END.x : LEAD_IN_CURL_LEFT;
+  const leadInScale = Math.min(scale, (width - EDGE - clearOf) / (LEAD_IN_REACH.right - leftmost));
+
+  const leadInStart = {
+    x: Math.min(
+      right(column) + LEAD_IN_OFFSET * leadInScale,
+      width - EDGE - LEAD_IN_REACH.right * leadInScale,
+    ),
+    y: 0,
   };
 
-  const leadIn = {
-    x: startHeart.x + HEART_APPROACH.x * scale,
-    y: startHeart.y + HEART_APPROACH.y * scale * 0.5,
-  };
-
-  const pieces: Piece[] = [];
-  let commands = [`M ${point(leadIn)}`, arriveAt(leadIn, startHeart, scale)];
-  let current = heart(commands, startHeart, scale);
+  if (leadInScale >= LEAD_IN_MIN_SCALE && leadInStart.x + leftmost * leadInScale >= clearOf) {
+    commands = [`M ${point(leadInStart)}`];
+    current = trace(commands, LEAD_IN, leadInStart, leadInScale);
+    leave = scaled(LEAD_IN_HEADING, leadInScale);
+  } else {
+    current = { x: gutterBeside(first.copy).x, y: 0 };
+    commands = [`M ${point(current)}`];
+  }
 
   // Each section's stretch runs from the curl above it, through its screenshot, to the curl below.
   sections.forEach((section, index) => {
     if (index > 0) commands = [`M ${point(current)}`];
 
     const imageCenter = center(section.image);
-    const gutter = isAbove(section.copy, section.image) ? gutterBeside(section.copy) : undefined;
-    commands.push(curveTo(current, imageCenter, gutter));
-    current = imageCenter;
-
     const next = sections[index + 1];
-    const nextTop = next ? Math.min(next.copy.top, next.image.top) : endCopy.top;
+    const nextTop = next ? Math.min(next.copy.top, next.image.top) : bandTop;
     const gapTop = bottom(section.image);
     const gap = nextTop - gapTop;
 
@@ -289,35 +638,77 @@ function threadPieces(container: HTMLElement): Piece[] | undefined {
       y: gapTop + gap / 4,
     };
 
-    commands.push(curveTo(current, loopAt), loop(gap / 6));
+    const sectionStacked = isAbove(section.copy, section.image);
+
+    if (index === 0 && leave && !sectionStacked) {
+      // The lead-in already ends behind the screenshot, so the thread sweeps on from there to
+      // the curl below it.
+      commands.push(curveTo(current, loopAt, { leave }));
+    } else {
+      const gutter = sectionStacked ? gutterBeside(section.copy) : undefined;
+      commands.push(curveTo(current, imageCenter, { gutter, leave }), curveTo(imageCenter, loopAt));
+    }
+
+    leave = undefined;
+    commands.push(loop(gap / 6));
     current = loopAt;
-    pieces.push(pieceOf(section.element, commands));
+    paths.push(commands.join(" "));
   });
 
-  commands = [`M ${point(current)}`];
+  // The hangers hang either side of the band's copy, and only show when both fit beside it.
+  const middle = width / 2;
+  const leftHanger = { x: middle + LEFT_HANGER_X * scale, y: bandTop };
+  const rightHanger = { x: middle + RIGHT_HANGER_X * scale, y: bandTop };
 
-  // The last heart sits above and right of the button, its tail curling down to the button's side.
-  // When the copy is stacked above the button, the heart moves right of the copy so it doesn't
-  // cover it.
-  const passesCopy = ctaButton !== null && isAbove(endCopy, endTarget);
-  const besideButton = right(endTarget) + GUTTER / 2 - HEART_TAIL.x * scale;
-  const besideCopy = right(endCopy) + GUTTER - HEART_LEFT * scale;
+  const hangersFit =
+    leftHanger.x + LEFT_HANGER_REACH.left * scale >= EDGE &&
+    leftHanger.x + LEFT_HANGER_REACH.right * scale <= bandCopy.left - GUTTER &&
+    rightHanger.x + RIGHT_HANGER_REACH.left * scale >= right(bandCopy) + GUTTER &&
+    rightHanger.x + RIGHT_HANGER_REACH.right * scale <= width - EDGE;
+
+  // Without the hangers, the thread drops into the band inside the column instead.
+  const entry = hangersFit
+    ? rightHanger
+    : {
+        x: Math.min(
+          rightHanger.x,
+          right(column) - GUTTER,
+          width - EDGE - HEART_ENTRY_REACH * scale,
+        ),
+        y: bandTop,
+      };
 
   const endHeart = {
-    x: passesCopy ? Math.max(besideButton, besideCopy) : besideButton,
-    y: center(endTarget).y - HEART_TAIL.y * scale,
+    x: entry.x + (END_SLANT - HEART_TAIL.x) * scale,
+    y: bandTop - (HEART_TAIL.y + END_DROP) * scale,
   };
 
-  const endGutter = passesCopy ? gutterBeside(endCopy) : undefined;
-  commands.push(curveTo(current, endHeart, endGutter, scale));
-  heart(commands, endHeart, scale);
-  pieces.push(pieceOf(ctaRow, commands));
+  // Leave along the heart's tail so the drop to the band doesn't kink.
+  commands = [`M ${point(current)}`];
+  commands.push(curveTo(current, endHeart, { approach: scaled(HEART_APPROACH, scale) }));
+  const tail = trace(commands, HEART, endHeart, scale);
 
-  return pieces;
-}
+  commands.push(
+    curveTo(tail, entry, {
+      leave: scaled(HEART_TAIL_HEADING, scale),
+      approach: hangersFit ? scaled(RIGHT_HANGER_APPROACH, scale) : undefined,
+    }),
+  );
 
-function pieceOf(owner: HTMLElement, commands: string[]): Piece {
-  return { owner, path: commands.join(" ") };
+  paths.push(commands.join(" "));
+
+  if (hangersFit) {
+    for (const [hanger, top] of [
+      [RIGHT_HANGER, rightHanger],
+      [LEFT_HANGER, leftHanger],
+    ] as const) {
+      const hangerCommands = [`M ${point(top)}`];
+      trace(hangerCommands, hanger, top, scale);
+      paths.push(hangerCommands.join(" "));
+    }
+  }
+
+  return { paths, bandTop };
 }
 
 function required(section: HTMLElement, part: string) {
@@ -364,14 +755,23 @@ function right(rect: Rect) {
   return rect.left + rect.width;
 }
 
-// Leaves heading straight down. It arrives heading straight down too, or, given a heart scale,
-// climbing up and right into the heart the way Figma's thread does. With a gutter, it swoops out
-// to the side, runs down beside the copy, and swoops back in, so it never crosses text.
-function curveTo(from: Point, to: Point, gutter?: Gutter, heartScale?: number) {
+type CurveOptions = {
+  // Runs down beside copy: swoops out to the side, down beside it, and back in, so it never crosses
+  // text.
+  gutter?: Gutter;
+  // Arrives coming from this side of `to`, the way Figma's thread climbs up and right into its
+  // heart, instead of heading straight down.
+  approach?: Point;
+  // Leaves heading this way from `from`, to carry on the curve before it, instead of straight down.
+  leave?: Point;
+};
+
+function curveTo(from: Point, to: Point, { gutter, approach, leave }: CurveOptions = {}) {
   if (gutter === undefined) {
     const bend = Math.abs(to.y - from.y) / 2;
+    const departure = leave ? offset(from, leave) : { x: from.x, y: from.y + bend };
 
-    return `C ${point({ x: from.x, y: from.y + bend })} ${arrivalControl(to, bend, heartScale)} ${point(to)}`;
+    return `C ${point(departure)} ${arrivalControl(to, bend, approach)} ${point(to)}`;
   }
 
   // Starting right of the copy, as from the first heart's tail, it can drop as it swings in. From
@@ -388,10 +788,15 @@ function curveTo(from: Point, to: Point, gutter?: Gutter, heartScale?: number) {
   const swoop = Math.min(120, Math.max(0, to.y - out.y) / 3);
   const back = { x: gutter.x, y: Math.max(out.y, to.y - swoop) };
 
+  // Carrying on sideways, it eases off before it would pass the gutter it's heading for.
+  const departure = leave
+    ? offset(from, scaled(leave, Math.min(1, Math.abs((from.x - gutter.x) / leave.x))))
+    : { x: from.x, y: from.y + drop };
+
   return [
-    `C ${point({ x: from.x, y: from.y + drop })} ${point({ x: gutter.x, y: out.y - drop })} ${point(out)}`,
+    `C ${point(departure)} ${point({ x: gutter.x, y: out.y - drop })} ${point(out)}`,
     wave(out, back),
-    `C ${point({ x: gutter.x, y: back.y + swoop })} ${arrivalControl(to, swoop, heartScale)} ${point(to)}`,
+    `C ${point({ x: gutter.x, y: back.y + swoop })} ${arrivalControl(to, swoop, approach)} ${point(to)}`,
   ].join(" ");
 }
 
@@ -403,17 +808,10 @@ function wave(from: Point, to: Point) {
   return `C ${point({ x: from.x + sway, y: from.y + third })} ${point({ x: to.x - sway, y: to.y - third })} ${point(to)}`;
 }
 
-function arrivalControl(to: Point, bend: number, heartScale?: number) {
-  if (heartScale === undefined) return point({ x: to.x, y: to.y - bend });
+function arrivalControl(to: Point, bend: number, approach?: Point) {
+  if (approach === undefined) return point({ x: to.x, y: to.y - bend });
 
-  return point({
-    x: to.x + HEART_APPROACH.x * heartScale,
-    y: to.y + HEART_APPROACH.y * heartScale,
-  });
-}
-
-function arriveAt(from: Point, to: Point, scale: number) {
-  return `C ${point(from)} ${arrivalControl(to, 0, scale)} ${point(to)}`;
+  return point({ x: to.x + approach.x, y: to.y + approach.y });
 }
 
 // A teardrop curl to the right, like a cursive l, that ends where it started, still heading down.
@@ -430,13 +828,36 @@ function loop(space: number) {
   ].join(" ");
 }
 
-// Draws Figma's heart from where the thread arrives and returns where its tail ends.
-function heart(commands: string[], arrival: Point, scale: number) {
-  const at = ({ x, y }: Point) => point({ x: arrival.x + x * scale, y: arrival.y + y * scale });
+// Draws a Figma stroke from where it starts and returns where it ends.
+function trace(commands: string[], stroke: Stroke, from: Point, scale: number) {
+  const at = ({ x, y }: Point) => ({ x: from.x + x * scale, y: from.y + y * scale });
 
-  for (const [first, second, end] of HEART) {
-    commands.push(`C ${at(first)} ${at(second)} ${at(end)}`);
+  for (const [first, second, end] of stroke) {
+    commands.push(`C ${point(at(first))} ${point(at(second))} ${point(at(end))}`);
   }
 
-  return { x: arrival.x + HEART_TAIL.x * scale, y: arrival.y + HEART_TAIL.y * scale };
+  return at(stroke[stroke.length - 1][2]);
+}
+
+// How far a stroke reaches left and right of where it starts. Measured by its control points, which
+// reach a little past the curve itself.
+function reach(stroke: Stroke) {
+  const xs = stroke.flatMap((curve) => curve.map(({ x }) => x));
+
+  return { left: Math.min(0, ...xs), right: Math.max(0, ...xs) };
+}
+
+function scaled({ x, y }: Point, scale: number): Point {
+  return { x: x * scale, y: y * scale };
+}
+
+function offset(from: Point, by: Point): Point {
+  return { x: from.x + by.x, y: from.y + by.y };
+}
+
+// The way a stroke is heading as it ends, from its last control point.
+function headingOut(stroke: Stroke): Point {
+  const [, control, end] = stroke[stroke.length - 1];
+
+  return { x: end.x - control.x, y: end.y - control.y };
 }

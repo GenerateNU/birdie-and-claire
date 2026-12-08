@@ -50,6 +50,7 @@ import {
   RowThumbnailSize,
   ScrollAreaHeight,
   ScrollbarWidth,
+  SettingsModalSize,
   SidebarWidth,
   SidePanelWidth,
   StampSize,
@@ -96,7 +97,7 @@ export default {
         menu: MenuWidth,
         "filter-menu": FilterMenuWidth,
         "side-panel": SidePanelWidth,
-        "card-xxs": CardSize.xxs.width,
+        "settings-nav": SettingsModalSize.navWidth,
         "card-xs": CardSize.xs.width,
         "card-sm": CardSize.sm.width,
         "card-lg": CardSize.lg.width,
@@ -142,7 +143,6 @@ export default {
       margin: {
         "onboarding-photo": OnboardingWidth.photo,
         "card-hover": CardHoverOutlineWidth,
-        "landing-cta": LandingFeaturesSize.ctaGap,
         "loading-rail": LoadingRackSize.railOffset,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).flatMap(([key, box]) => [
@@ -167,7 +167,6 @@ export default {
         ),
       },
       height: {
-        "card-xxs": CardSize.xxs.photoHeight,
         "card-xs": CardSize.xs.photoHeight,
         "card-sm": CardSize.sm.photoHeight,
         "card-lg": CardSize.lg.photoHeight,
@@ -196,6 +195,7 @@ export default {
         textarea: TextAreaHeight,
         tile: TileSize.height,
         "page-header": PageHeaderHeight,
+        "settings-modal": SettingsModalSize.height,
         "help-tour-demo": HelpTourSize.demoHeight,
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
@@ -221,14 +221,15 @@ export default {
         "help-tour-x": HelpTourSize.paddingX,
         "help-tour-top": HelpTourSize.paddingTop,
         "help-tour-bottom": HelpTourSize.paddingBottom,
+        "settings-footer": SettingsModalSize.footerPaddingY,
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
-        "landing-cta": LandingFeaturesSize.ctaBottom,
         "landing-features": LandingFeaturesSize.top,
+        "landing-features-end": LandingFeaturesSize.end,
+        "landing-band-top": LandingFeaturesSize.bandTop,
+        "landing-band-bottom": LandingFeaturesSize.bandBottom,
       },
-      // An anchor jump stops this far down, so the sticky header doesn't cover the section.
-      scrollMargin: { "landing-header": landingHeaderHeight },
       inset: { "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {

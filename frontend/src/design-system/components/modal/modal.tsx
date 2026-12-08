@@ -8,6 +8,7 @@ import {
   type ModalHeaderAction,
   type ModalSize,
 } from "@/design-system/components/modal/modal-panel";
+import { modalFadeClasses } from "@/design-system/components/modal/modal-fade";
 import { ModalOverlayContext } from "@/design-system/components/modal/modal-overlay-context";
 import { Scrim } from "@/design-system/components/modal/scrim";
 import { Box } from "@/design-system/primitives/box";
@@ -23,10 +24,6 @@ type DismissProps =
       busy?: boolean;
     }
   | { dismissible?: false; busy?: never };
-
-// Every modal opens and closes over 0.3s, the time the Figma prototype takes to open Add Items.
-const fadeClasses =
-  "motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[ending-style]:opacity-0";
 
 type ModalProps = DismissProps & {
   open: boolean;
@@ -82,14 +79,19 @@ export function Modal({
       }}
     >
       <ModalParts.Portal>
-        <ModalParts.Backdrop render={<Scrim className={`fixed inset-0 ${fadeClasses}`} />} />
+        {/* Base UI leaves out a nested dialog's backdrop. Rendering it anyway dims the modal under
+            this one, like SidePanel does. */}
+        <ModalParts.Backdrop
+          forceRender
+          render={<Scrim className={`fixed inset-0 ${modalFadeClasses}`} />}
+        />
         <ModalParts.Popup
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
           finalFocus={finalFocus}
           // Keeps a modal larger than the screen inside it, scrolling instead of cutting off the actions.
           // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
-          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${fadeClasses}`}
+          className={`fixed left-1/2 top-1/2 outline-none max-h-[calc(100vh-theme(spacing.md)*2)] max-w-[calc(100vw-theme(spacing.md)*2)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto ${modalFadeClasses}`}
         >
           <ModalPanel
             title={title}

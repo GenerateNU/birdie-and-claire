@@ -93,8 +93,7 @@ function OutfitDetailsPage() {
       <Box className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-sm">
         <Button
           label="Back"
-          variant="secondary"
-          size="sm"
+          variant="ghost"
           leadingIcon={ArrowLeftIcon}
           onClick={goBack}
           className="self-start"

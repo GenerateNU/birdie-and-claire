@@ -1,7 +1,7 @@
-import { BookmarkSimpleIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, BookmarkSimpleIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 
-import { Box, EmptyState, ErrorState, PageHeader, Skeleton, Text } from "@/design-system";
+import { Box, EmptyState, ErrorState, Link, PageHeader, Skeleton, Text } from "@/design-system";
 import { OutfitList } from "@/features/outfits/outfit-list";
 import { isEmptyList } from "@/features/outfits/saved-outfits";
 import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
@@ -10,7 +10,16 @@ import { useSavedOutfits } from "@/features/outfits/use-saved-outfits";
 export function BasePicker() {
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader title="Create new outfit" logoTo="/profile/outfits" actions={null} />
+      <PageHeader
+        title="Create new outfit"
+        logoTo="/"
+        actions={null}
+        leadingAction={
+          <Link to="/create-outfit" variant="ghost" leadingIcon={ArrowLeftIcon}>
+            Back
+          </Link>
+        }
+      />
       <main className="flex flex-col gap-lg p-xxxl">
         <Box className="flex flex-col gap-xs">
           <Text variant="heading-l">Pick a base</Text>

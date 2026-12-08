@@ -1,12 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import {
-  listCurrentUserPiecesInfiniteQueryKey,
-  removeCurrentUserPieceMutation,
-} from "@/api/generated/@tanstack/react-query.gen";
+import { removeCurrentUserPieceMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { OwnedProductResponse } from "@/api/generated/types.gen";
 import { ItemCard, Text } from "@/design-system";
-import { invalidateBirdieAndClaireCatalog } from "@/features/pieces/birdie-and-claire-catalog";
+import { invalidateOwnedPieces } from "@/features/pieces/birdie-and-claire-catalog";
 import { shoppingUrl, STORE_PRODUCT_URL } from "@/lib/shopping-url";
 
 type OwnedPieceCardProps = {
@@ -23,11 +20,7 @@ export function OwnedPieceCard({ piece, onRemoved }: OwnedPieceCardProps) {
     onSuccess: onRemoved,
     // The catalog marks owned pieces, so a removed piece shows unselected in the picker. Refreshed
     // on failure too: a 404 means the piece is already gone, and the list should stop showing it.
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: listCurrentUserPiecesInfiniteQueryKey() }),
-        invalidateBirdieAndClaireCatalog(queryClient),
-      ]),
+    onSettled: () => invalidateOwnedPieces(queryClient),
   });
 
   // There's no piece page in the app, so a piece opens on the store, like the outfit page's View

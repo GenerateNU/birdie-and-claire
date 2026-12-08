@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import {
   listBirdieAndClaireProductsInfiniteOptions,
-  listCurrentUserPiecesInfiniteQueryKey,
   updateCurrentUserPiecesMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { BirdieAndClaireProductResponse } from "@/api/generated/types.gen";
@@ -22,7 +21,7 @@ import {
   Text,
 } from "@/design-system";
 import {
-  invalidateBirdieAndClaireCatalog,
+  invalidateOwnedPieces,
   ownedCatalogFilter,
   useCatalogTabs,
   wholeCatalogFilter,
@@ -55,6 +54,8 @@ export const saveOwnedPiecesMutationKey = ["save-owned-pieces"];
 // Three rows of the four-column grid, and twelve of the panel's two.
 const pageSize = 24;
 
+const allTab = { label: "All", value: "all", filter: wholeCatalogFilter } as const;
+
 type PiecePickerProps = {
   onSaved: () => void;
   /** Lays the picker out for phones and tablets: the tab bar stacked, the catalog's phone and
@@ -69,9 +70,10 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
   const [showingSelectedItems, setShowingSelectedItems] = useState(false);
-  const tabs = useCatalogTabs();
-  const [tabValue, setTabValue] = useState(tabs[0].value);
-  const tab = tabs.find((catalogTab) => catalogTab.value === tabValue) ?? tabs[0];
+  const categories = useCatalogTabs();
+  const tabs = [allTab, ...categories];
+  const [tabValue, setTabValue] = useState<(typeof tabs)[number]["value"]>("all");
+  const tab = tabs.find((catalogTab) => catalogTab.value === tabValue) ?? allTab;
   const [typedSearch, setTypedSearch] = useState("");
   const search = useProductSearch(typedSearch);
   useWarmEmbedder();
@@ -100,12 +102,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   const saveMutation = useMutation({
     ...updateCurrentUserPiecesMutation(),
     mutationKey: saveOwnedPiecesMutationKey,
-    // The owned list and the catalog's owned marks both change.
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: listCurrentUserPiecesInfiniteQueryKey() }),
-        invalidateBirdieAndClaireCatalog(queryClient),
-      ]),
+    onSuccess: () => invalidateOwnedPieces(queryClient),
   });
 
   // A failed save's error is about the change that was sent, so it clears once that changes.
@@ -178,7 +175,8 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
-            filter={search === undefined ? tab.filter : wholeCatalogFilter}
+            filter={tab.filter}
+            showProductCount
             search={search}
             isSelected={(product) => isPicked(selection, product)}
             onToggle={(product, pressed) =>
@@ -281,6 +279,7 @@ type CatalogProps = {
   atLimit: boolean;
   // Labels the shopper's own pieces "Owned". Add Items leaves it off, since owned pieces start selected there.
   markOwned: boolean;
+  showProductCount?: boolean;
   fitsPhones?: boolean;
 };
 
@@ -303,6 +302,7 @@ export function Catalog({
   disabled,
   atLimit,
   markOwned,
+  showProductCount = false,
   fitsPhones = false,
 }: CatalogProps) {
   const layout = catalogLayouts[fitsPhones ? "fitsPhones" : "fixed"];
@@ -330,18 +330,31 @@ export function Catalog({
 
   const products = data.pages.flatMap((page) => page.items);
 
-  // An empty placeholder is the last search's answer, not this one's.
-  if (isPlaceholderData && products.length === 0) {
+  // The previous search can't supply a count or an empty state for the new one.
+  if (isPlaceholderData && (showProductCount || products.length === 0)) {
     return <CatalogLoading layout={layout} />;
   }
 
+  const total = data.pages[0].total;
+
+  const count = showProductCount && (
+    <Text variant="body-m" className="mb-md">
+      {total} {total === 1 ? "Product" : "Products"}
+    </Text>
+  );
+
   if (products.length === 0) {
     return (
-      <EmptyState
-        title={
-          search === undefined ? "No pieces in this category yet." : `No pieces match “${search}”.`
-        }
-      />
+      <>
+        {count}
+        <EmptyState
+          title={
+            search === undefined
+              ? "No pieces in this category yet."
+              : `No pieces match “${search}”.`
+          }
+        />
+      </>
     );
   }
 
@@ -370,6 +383,7 @@ export function Catalog({
 
   return (
     <>
+      {count}
       <ul className={layout.grid}>
         {exactMatches.map((product) => card(product))}
         {similarProducts.length > 0 && (

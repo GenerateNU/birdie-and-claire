@@ -97,3 +97,10 @@ func (c *OwnedProductController) RemoveOwnedProduct(ctx context.Context, input *
 	}
 	return nil, nil
 }
+
+func (c *OwnedProductController) ClearOwnedBirdieAndClaireProducts(ctx context.Context, _ *struct{}) (*struct{}, error) {
+	if err := c.service.ClearOwnedBirdieAndClaireProducts(ctx); err != nil {
+		return nil, errs.ToHuma(ctx, err)
+	}
+	return nil, nil
+}

@@ -286,10 +286,9 @@ export function EditorTourDemo({ demo, click, clicking }: EditorTourDemoProps) {
             <SlotPicker
               key={demo.picker.card}
               card={demo.picker.card}
-              spot={
-                spotItem === undefined
-                  ? null
-                  : { original: spotItem.original, currentProductId: spotItem.product.id }
+              original={spotItem?.original ?? null}
+              pickedSpots={
+                new Map(spotItem === undefined ? [] : [[spotItem.product.id, spotItem.original.id]])
               }
               suggestionsOutfitId={null}
               takenProductIds={

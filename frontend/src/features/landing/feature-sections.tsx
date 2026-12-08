@@ -22,7 +22,7 @@ const SECTIONS = [
       "Ever thought of an outfit idea, but wasn’t sure how it’d look right in front of you? Use our outfit editor to create, visualize, and edit any ideas you have.",
     explore: "Explore outfit editor",
     image: slideCreate,
-    imageAlt: "The outfit editor, with a top being swapped from the catalogue",
+    imageAlt: "The outfit editor, with a top being swapped from the catalog",
     imageSize: { width: 668, height: 450 },
   },
   {
@@ -38,7 +38,7 @@ const SECTIONS = [
     title: "Add Birdie & Claire items you own",
     description:
       "Add Birdie & Claire items that you already own to your wardrobe and find new ways to style them.",
-    explore: "Explore catalogue",
+    explore: "Explore catalog",
     image: slideOwned,
     imageAlt: "Picking Birdie & Claire clothes you own",
     imageSize: { width: 693, height: 450 },

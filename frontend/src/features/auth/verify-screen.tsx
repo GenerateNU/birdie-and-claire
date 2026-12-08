@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { Box, Button, Form, Text, TextButton, TextField, useToast } from "@/design-system";
-import { AuthHeading, AuthRise } from "@/features/auth/auth-screen";
+import { AuthHeading } from "@/features/auth/auth-screen";
 import { rateLimitMessage, sendCode, verifyCode } from "@/features/auth/otp";
 
 const AUTH_OTP_LENGTH = 8;
@@ -113,7 +113,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="code">
           {(field) => (
-            <AuthRise index={1} className="w-full">
+            <Box className="w-full">
               <TextField
                 ref={codeInputRef}
                 label="Verification code"
@@ -131,10 +131,10 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
                 error={wrongCode ? WRONG_CODE_MESSAGE : field.state.meta.errors.at(0)?.message}
                 disabled={busy}
               />
-            </AuthRise>
+            </Box>
           )}
         </form.Field>
-        <AuthRise index={2} className="flex w-full flex-col">
+        <Box className="flex w-full flex-col">
           <Button
             label="Verify Code"
             type="submit"
@@ -143,8 +143,8 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
             loadingLabel="Verifying…"
             disabled={busy || codeEmpty}
           />
-        </AuthRise>
-        <AuthRise index={3}>
+        </Box>
+        <Box>
           {/* Keyed by whether the wait is over, so the resend link fades in when it replaces the count. */}
           <MotionBox
             key={resendSecondsLeft > 0 ? "waiting" : "ready"}
@@ -163,13 +163,13 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
               />
             )}
           </MotionBox>
-        </AuthRise>
+        </Box>
         {resendMutation.isError && (
           <Text variant="caption" className="text-error">
             {resendErrorMessage(resendMutation.error)}
           </Text>
         )}
-        <AuthRise index={4}>
+        <Box>
           <TextButton
             label="Back"
             accessibleLabel="Back to change the email address"
@@ -177,7 +177,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
             onClick={onChangeEmail}
             disabled={busy}
           />
-        </AuthRise>
+        </Box>
       </Form>
     </>
   );

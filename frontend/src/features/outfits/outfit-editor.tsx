@@ -1,13 +1,19 @@
-import { QuestionIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { QuestionIcon, XIcon } from "@phosphor-icons/react";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 
-import { Box, Button, Modal, PageHeader, Text, useToast } from "@/design-system";
+import { Box, Button, IconButton, Modal, PageHeader, Text, useToast } from "@/design-system";
 import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
-import { cardFor, type Product } from "@/features/outfits/outfit-items";
+import {
+  CARDS_TAKING_SEVERAL,
+  cardFor,
+  MAX_PIECES_ON_CARD,
+  outfitCard,
+  type Product,
+} from "@/features/outfits/outfit-items";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -41,6 +47,7 @@ type OutfitEditorProps = {
 type EditorFrameProps = {
   onSave: () => void;
   saveDisabled: boolean;
+  closeDisabled?: boolean;
   children: ReactNode;
 };
 
@@ -116,17 +123,34 @@ export function OutfitEditor({
       return;
     }
 
-    if ("card" in panel) {
-      draft.add(product);
-      // The added product is its spot's original, so selecting it moves the panel onto that spot
-      // and the next pick swaps it instead of adding another.
-      selection.select(product.id);
+    if (!("card" in panel)) {
+      draft.swap(panel.originId, product);
+      selection.select(panel.originId);
 
       return;
     }
 
-    draft.swap(panel.originId, product);
-    selection.select(panel.originId);
+    // A card that takes several stays open, so the next pick adds another, up to the cap.
+    if (CARDS_TAKING_SEVERAL.includes(panel.card)) {
+      const onCard = draft.items.filter((item) => cardFor(item.product) === panel.card);
+
+      if (onCard.length >= MAX_PIECES_ON_CARD) {
+        toast.show({
+          message: `You can add at most ${MAX_PIECES_ON_CARD} ${outfitCard(panel.card).plural}.`,
+        });
+
+        return;
+      }
+
+      draft.add(product);
+
+      return;
+    }
+
+    draft.add(product);
+    // The added product is its spot's original, so selecting it moves the panel onto that spot and
+    // the next pick swaps it.
+    selection.select(product.id);
   }
 
   // The picker stays open on the emptied card, so the user can pick something else for it.
@@ -157,6 +181,7 @@ export function OutfitEditor({
 
   return (
     <EditorFrame
+      closeDisabled={saving}
       onSave={() => setSaveDialogOpen(true)}
       // The API needs at least one product in an outfit.
       saveDisabled={draft.items.length === 0}
@@ -229,6 +254,8 @@ export function OutfitEditor({
       />
       <Modal
         open={leave.blocked}
+        dismissible
+        busy={saving}
         onClose={leave.stay}
         title="You have unsaved outfit edits"
         message="Save your edits before leaving."
@@ -282,14 +309,24 @@ function EditorPanel({
   };
 
   if ("card" in panel) {
+    // A card that takes several shows the pieces it already holds checked, beside the ones to add.
+    const picked = CARDS_TAKING_SEVERAL.includes(panel.card)
+      ? draft.items.filter((item) => cardFor(item.product) === panel.card)
+      : [];
+
     return (
       <SlotPicker
         // Keyed by card, so a new card starts on its default tab, and filling an empty card moves
         // the picker onto the new spot without jumping tabs.
         key={panel.card}
         card={panel.card}
-        spot={null}
-        takenProductIds={new Set(draft.items.map((item) => item.product.id))}
+        original={null}
+        pickedSpots={new Map(picked.map((item) => [item.product.id, item.original.id]))}
+        takenProductIds={
+          new Set(
+            draft.items.filter((item) => !picked.includes(item)).map((item) => item.product.id),
+          )
+        }
         {...pickerProps}
       />
     );
@@ -307,7 +344,8 @@ function EditorPanel({
       // The original's card, so the picker holds still if a swap lands on another card's type.
       key={cardFor(current.original)}
       card={cardFor(current.original)}
-      spot={{ original: current.original, currentProductId: current.product.id }}
+      original={current.original}
+      pickedSpots={new Map([[current.product.id, current.original.id]])}
       takenProductIds={
         new Set(draft.items.filter((item) => item !== current).map((item) => item.product.id))
       }
@@ -317,11 +355,33 @@ function EditorPanel({
 }
 
 /** Fills the window, so the panels under the header take the height that's left. */
-export function EditorFrame({ onSave, saveDisabled, children }: EditorFrameProps) {
+export function EditorFrame({ onSave, saveDisabled, closeDisabled, children }: EditorFrameProps) {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+
+  function close() {
+    if (canGoBack) {
+      router.history.back();
+
+      return;
+    }
+
+    void router.navigate({ to: "/profile/outfits", replace: true });
+  }
+
   return (
     <Box className="flex h-screen flex-col">
       <PageHeader
         title="Edit Outfit"
+        leadingAction={
+          <IconButton
+            icon={XIcon}
+            label="Close outfit editor"
+            variant="ghost"
+            disabled={closeDisabled}
+            onClick={close}
+          />
+        }
         logoTo="/"
         actions={<Button label="Save outfit" onClick={onSave} disabled={saveDisabled} />}
       />

@@ -144,6 +144,10 @@ export type OutfitCard = (typeof OUTFIT_CARDS)[number]["id"];
 
 export const CARDS_TAKING_SEVERAL: readonly OutfitCard[] = ["accessory"];
 
+/** The most pieces a card in CARDS_TAKING_SEVERAL holds. Three accessories with no spot of their own
+ * fill the canvas's side column, so at three every accessory still gets drawn. */
+export const MAX_PIECES_ON_CARD = 3;
+
 export function outfitCard(card: OutfitCard) {
   const definition = OUTFIT_CARDS.find((candidate) => candidate.id === card);
 

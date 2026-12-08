@@ -19,6 +19,7 @@ type OwnedProductService interface {
 	// UpdateOwnedProducts fails with errs.ErrConflict when an added product is not in the catalog.
 	UpdateOwnedProducts(ctx context.Context, addIDs, removeIDs []uuid.UUID) error
 	RemoveOwnedProduct(ctx context.Context, productID uuid.UUID) error
+	ClearOwnedBirdieAndClaireProducts(ctx context.Context) error
 }
 
 type ownedProductService struct {
@@ -43,4 +44,8 @@ func (s *ownedProductService) UpdateOwnedProducts(ctx context.Context, addIDs, r
 
 func (s *ownedProductService) RemoveOwnedProduct(ctx context.Context, productID uuid.UUID) error {
 	return s.repo.OwnedProduct.RemoveOwnedProduct(ctx, auth.UserID(ctx), productID)
+}
+
+func (s *ownedProductService) ClearOwnedBirdieAndClaireProducts(ctx context.Context) error {
+	return s.repo.OwnedProduct.ClearOwnedBirdieAndClaireProducts(ctx, auth.UserID(ctx))
 }

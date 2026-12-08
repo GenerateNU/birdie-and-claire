@@ -44,6 +44,15 @@ func OwnedProductRoutes(api huma.API, params types.RouteParams) {
 	}, controller.UpdateOwnedProducts)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "clear-current-user-birdie-and-claire-pieces",
+		Method:        http.MethodDelete,
+		Path:          "/api/v1/users/me/pieces/birdie-and-claire",
+		DefaultStatus: http.StatusNoContent,
+		Summary:       "Remove all Birdie & Claire pieces from the authenticated user's owned items",
+		Tags:          []string{"pieces"},
+	}, controller.ClearOwnedBirdieAndClaireProducts)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "remove-current-user-piece",
 		Method:        http.MethodDelete,
 		Path:          "/api/v1/users/me/pieces/{product_id}",

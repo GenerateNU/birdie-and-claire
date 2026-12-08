@@ -62,6 +62,7 @@ export function Review({
 }: ReviewProps) {
   const toast = useToast();
   const abortController = useRef(new AbortController());
+  const restoreFocus = useRef(false);
   // A cold embedder takes tens of seconds, so start it while the user reviews.
   useWarmEmbedder();
 
@@ -70,8 +71,7 @@ export function Review({
   }, []);
 
   const recommendMutation = useMutation({
-    mutationFn: async () => {
-      const signal = abortController.current.signal;
+    mutationFn: async (signal: AbortSignal) => {
       const minimumWait = delay(loadingScreenMs(), signal);
       // A failed or empty request returns before anything awaits the wait, and leaving aborts it.
       minimumWait.catch(() => undefined);
@@ -94,7 +94,11 @@ export function Review({
 
       return outfits;
     },
-    onSuccess: (outfits) => {
+    onSuccess: (outfits, signal) => {
+      if (signal.aborted) {
+        return;
+      }
+
       if (outfits.length === 0) {
         toast.show({
           message:
@@ -107,8 +111,8 @@ export function Review({
 
       onResults(outfits);
     },
-    onError: (error) => {
-      if (abortController.current.signal.aborted) {
+    onError: (error, signal) => {
+      if (signal.aborted) {
         return;
       }
 
@@ -139,7 +143,17 @@ export function Review({
   }, []);
 
   if (recommendMutation.isPending) {
-    return <LoadingScreen occasion={occasion} />;
+    return (
+      <LoadingScreen
+        occasion={occasion}
+        onBack={() => {
+          abortController.current.abort();
+          abortController.current = new AbortController();
+          restoreFocus.current = true;
+          recommendMutation.reset();
+        }}
+      />
+    );
   }
 
   return (
@@ -166,8 +180,8 @@ export function Review({
         className="mt-md"
         label="Create outfits"
         // After a failed request the loading screen unmounts, so focus would otherwise fall to the body.
-        autoFocus={!recommendMutation.isIdle}
-        onClick={() => recommendMutation.mutate()}
+        autoFocus={restoreFocus.current || !recommendMutation.isIdle}
+        onClick={() => recommendMutation.mutate(abortController.current.signal)}
       />
     </Page>
   );

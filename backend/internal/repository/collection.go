@@ -87,7 +87,7 @@ func (r *collectionRepository) ListByUser(ctx context.Context, userID uuid.UUID,
 					SELECT pi.url
 					FROM product_images pi
 					WHERE pi.product_id = p.id
-					ORDER BY pi.position, pi.id
+					ORDER BY `+showcaseImageOrder+`
 					LIMIT 1
 				) first_image ON true
 				WHERE op.outfit_id = recent.outfit_id
