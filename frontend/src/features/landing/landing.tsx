@@ -37,15 +37,17 @@ type HeroProps = {
 };
 
 function Hero({ signedIn }: HeroProps) {
-  const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, scale: 1.12 });
+  const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, mode: "crop" });
 
   return (
     <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:px-xxxl">
+      {/* Figma crops 72px from the top at 1512px wide. Keep the model at 70% across on narrow
+          screens and clamp the drift to the part of the photo outside the frame. */}
       <img
         ref={photoRef}
         src={heroPhoto}
         alt=""
-        className="absolute inset-0 size-full object-cover"
+        className="absolute inset-0 size-full object-cover object-[70%_clamp(100%,calc(-4.76vw_+_var(--parallax-y,0px)),0%)]"
       />
       <Box className="absolute inset-0 bg-photo-overlay" />
       {/* Figma's hero text is 1054px wide, about the feature column, so the title fits on one line. */}
