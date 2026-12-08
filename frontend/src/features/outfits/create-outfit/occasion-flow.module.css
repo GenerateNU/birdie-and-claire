@@ -59,10 +59,10 @@
   aspect-ratio: 4 / 5;
 }
 
+/* A piece whose cut-out lands after its card has faded in fades in too, instead of popping in. */
 @media (prefers-reduced-motion: no-preference) {
-  .results,
   .outfits img {
-    animation: appear 350ms ease-out both;
+    animation: appear 400ms ease-out both;
   }
 }
 
