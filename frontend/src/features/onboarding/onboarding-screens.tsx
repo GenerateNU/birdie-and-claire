@@ -7,7 +7,7 @@ import ownsPiecesPhoto from "@/design-system/assets/onboarding/owns-pieces.jpg";
 import welcomeCenter from "@/design-system/assets/onboarding/welcome-center.jpg";
 import welcomeLeft from "@/design-system/assets/onboarding/welcome-left.jpg";
 import welcomeRight from "@/design-system/assets/onboarding/welcome-right.jpg";
-import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text } from "@/design-system";
+import { Box, Button, CardImage, ChoiceGroup, CloseView, Logo, Page, Text } from "@/design-system";
 import {
   questionLeave,
   stripPhotoMotion,
@@ -33,6 +33,7 @@ export function Welcome({ onStart, enteredBack }: WelcomeProps) {
 
   return (
     <Page className="relative flex items-center justify-center overflow-hidden">
+      <CloseView label="Close onboarding" home className="absolute left-md top-md z-10 bg-card" />
       <MotionBox
         className="absolute inset-0 grid grid-cols-3"
         variants={welcomePhotosMotion}

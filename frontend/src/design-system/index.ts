@@ -1,3 +1,5 @@
+export { CloseView } from "@/design-system/components/header/close-view";
+
 export { Avatar } from "@/design-system/components/avatars/avatar";
 
 export { Button } from "@/design-system/components/buttons/button";

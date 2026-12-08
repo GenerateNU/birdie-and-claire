@@ -5,7 +5,7 @@ import { listOutfitsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import fromABase from "@/design-system/assets/create-outfit/from-a-base.png";
 import fromAnOccasion from "@/design-system/assets/create-outfit/from-an-occasion.png";
 import fromScratch from "@/design-system/assets/create-outfit/from-scratch.png";
-import { Box, ImageOptionCard, PageHeader, Text } from "@/design-system";
+import { Box, CloseView, ImageOptionCard, PageHeader, Text } from "@/design-system";
 
 type StartOption = {
   label: string;
@@ -55,7 +55,12 @@ export function CreateOutfitChooser() {
 
   return (
     <Box className="flex min-h-screen flex-col">
-      <PageHeader title="Create new outfit" logoTo="/" actions={null} />
+      <PageHeader
+        title="Create new outfit"
+        logoTo="/"
+        actions={null}
+        leadingAction={<CloseView label="Close outfit chooser" />}
+      />
       {/* Centered in the space under the header, so the cards fit a laptop screen. 64px between the
           title and the cards is from Figma, past the end of the 48px space scale. */}
       <main className="flex flex-1 flex-col items-center justify-center gap-[64px] px-lg py-xxxl">

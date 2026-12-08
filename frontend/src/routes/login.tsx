@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { z } from "zod";
 
 import { AuthScreen } from "@/features/auth/auth-screen";
+import { CloseView } from "@/design-system";
 import { LoginEmailScreen } from "@/features/auth/login-email-screen";
 import { forgetReturnPath, rememberReturnPath } from "@/features/auth/return-path";
 import { SignupScreen } from "@/features/auth/signup-screen";
@@ -33,6 +34,9 @@ function Login() {
 
   return (
     <AuthScreen step={flow.step} cardWidth={flow.step === "verified" ? "verified" : "form"}>
+      {flow.step === "login-email" && (
+        <CloseView label="Close login" home className="fixed left-md top-md" />
+      )}
       <LoginStep flow={flow} />
     </AuthScreen>
   );

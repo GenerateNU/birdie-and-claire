@@ -254,6 +254,8 @@ export function OutfitEditor({
       />
       <Modal
         open={leave.blocked}
+        dismissible
+        busy={saving}
         onClose={leave.stay}
         title="You have unsaved outfit edits"
         message="Save your edits before leaving."
