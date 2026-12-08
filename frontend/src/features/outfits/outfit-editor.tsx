@@ -7,7 +7,13 @@ import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
-import { CARDS_TAKING_SEVERAL, cardFor, type Product } from "@/features/outfits/outfit-items";
+import {
+  CARDS_TAKING_SEVERAL,
+  cardFor,
+  MAX_PIECES_ON_CARD,
+  outfitCard,
+  type Product,
+} from "@/features/outfits/outfit-items";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -116,21 +122,34 @@ export function OutfitEditor({
       return;
     }
 
-    if ("card" in panel) {
-      draft.add(product);
-
-      // A card that takes several stays open, so the next pick adds another. On any other card, the
-      // added product is its spot's original, so selecting it moves the panel onto that spot and
-      // the next pick swaps it.
-      if (!CARDS_TAKING_SEVERAL.includes(panel.card)) {
-        selection.select(product.id);
-      }
+    if (!("card" in panel)) {
+      draft.swap(panel.originId, product);
+      selection.select(panel.originId);
 
       return;
     }
 
-    draft.swap(panel.originId, product);
-    selection.select(panel.originId);
+    // A card that takes several stays open, so the next pick adds another, up to the cap.
+    if (CARDS_TAKING_SEVERAL.includes(panel.card)) {
+      const onCard = draft.items.filter((item) => cardFor(item.product) === panel.card);
+
+      if (onCard.length >= MAX_PIECES_ON_CARD) {
+        toast.show({
+          message: `You can add at most ${MAX_PIECES_ON_CARD} ${outfitCard(panel.card).plural}.`,
+        });
+
+        return;
+      }
+
+      draft.add(product);
+
+      return;
+    }
+
+    draft.add(product);
+    // The added product is its spot's original, so selecting it moves the panel onto that spot and
+    // the next pick swaps it.
+    selection.select(product.id);
   }
 
   // The picker stays open on the emptied card, so the user can pick something else for it.
