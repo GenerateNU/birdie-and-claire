@@ -1,4 +1,5 @@
-import { Box, ProgressStepper } from "@/design-system";
+import { ProgressStepper } from "@/design-system";
+import { OnboardingRise } from "@/features/onboarding/onboarding-motion";
 
 export type OnboardingStage = "owned-items" | "style" | "fit";
 
@@ -10,18 +11,25 @@ const stages: { stage: OnboardingStage; label: string }[] = [
 
 const stepLabels = stages.map((entry) => entry.label);
 
+function stageIndex(stage: OnboardingStage) {
+  return stages.findIndex((entry) => entry.stage === stage);
+}
+
 type OnboardingStepperProps = {
   stage: OnboardingStage;
+  /** The stage the last stepper showed, which this one fills on from. */
+  previousStage: OnboardingStage;
 };
 
-export function OnboardingStepper({ stage }: OnboardingStepperProps) {
+export function OnboardingStepper({ stage, previousStage }: OnboardingStepperProps) {
   return (
-    <Box className="mx-auto w-onboarding-stepper max-w-full">
+    <OnboardingRise delay={0} duration={1} className="mx-auto w-onboarding-stepper max-w-full">
       <ProgressStepper
         steps={stepLabels}
-        currentStep={stages.findIndex((entry) => entry.stage === stage)}
+        currentStep={stageIndex(stage)}
+        previousStep={stageIndex(previousStage)}
         shrinkToFit
       />
-    </Box>
+    </OnboardingRise>
   );
 }

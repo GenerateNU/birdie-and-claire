@@ -1,7 +1,6 @@
-import { CheckCircleIcon } from "@phosphor-icons/react";
-
+import verifiedCheck from "@/design-system/assets/auth/verified-check.svg";
 import { Box, Text, TextButton } from "@/design-system";
-import { AuthScreen } from "@/features/auth/auth-screen";
+import { AuthRise } from "@/features/auth/auth-screen";
 
 type VerifiedScreenProps = {
   onContinue: () => void;
@@ -9,21 +8,21 @@ type VerifiedScreenProps = {
 
 export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
   return (
-    <AuthScreen cardWidth="content">
-      <Box role="status" className="flex flex-col items-center gap-lg">
-        <Box className="flex flex-col items-center gap-md">
-          {/* Figma draws Phosphor's circle edge to edge, so the view box crops the icon's empty margin. */}
-          <CheckCircleIcon
-            aria-hidden="true"
-            viewBox="24 24 208 208"
-            className="size-verified-icon p-xxxs text-success"
-          />
+    <Box role="status" className="flex flex-col items-center gap-lg">
+      <Box className="flex flex-col items-center gap-md">
+        <img src={verifiedCheck} alt="" className="size-verified-icon" />
+        {/* Held back until the check is drawing, as in the prototype. */}
+        <AuthRise index={6}>
           <Text variant="heading-m" className="text-success">
             Verified
           </Text>
-        </Box>
+        </AuthRise>
+      </Box>
+      <AuthRise index={9}>
         <Text variant="heading-m-italic">Welcome to the styler!</Text>
-        <Text variant="overline" className="text-center">
+      </AuthRise>
+      <AuthRise index={12}>
+        <Text variant="overline" className="text-center sm:whitespace-nowrap">
           Click{" "}
           <TextButton
             label="HERE"
@@ -33,7 +32,7 @@ export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
           />{" "}
           if you aren’t redirected automatically
         </Text>
-      </Box>
-    </AuthScreen>
+      </AuthRise>
+    </Box>
   );
 }

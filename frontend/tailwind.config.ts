@@ -15,7 +15,6 @@ import { FocusRing } from "./src/design-system/tokens/focus-ring";
 import {
   AddTileSize,
   AspectRatio,
-  AuthCardWidth,
   CanvasPanelPadding,
   CardHoverOutlineWidth,
   CardOverlayInset,
@@ -160,7 +159,6 @@ export default {
       },
       maxWidth: {
         "landing-features": LandingFeaturesSize.width,
-        "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
@@ -247,7 +245,7 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase, addComponents, theme }) => {
+    plugin(({ addBase, addComponents }) => {
       // An array, because an object can hold only one "@font-face" key.
       addBase([
         {
@@ -287,14 +285,6 @@ export default {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
             color: TextColor.primary,
-          },
-        },
-        // Onboarding's crossfade between steps, timed like the Figma prototype's. It's the app's
-        // only view transition.
-        {
-          "::view-transition-old(root), ::view-transition-new(root)": {
-            animationDuration: theme("transitionDuration.300"),
-            animationTimingFunction: theme("transitionTimingFunction.out"),
           },
         },
       ]);

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 84 84" fill="none" stroke="#2E6B4F" stroke-width="6.15" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Phosphor's CheckCircle as Figma draws it, as strokes so it can draw itself in, timed like the Playground prototype. -->
+  <style>
+    .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+    .ring { animation-duration: 0.8s; }
+    .check { animation-duration: 0.5s; animation-delay: 0.65s; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { .draw { animation: none; stroke-dashoffset: 0; } }
+  </style>
+  <circle class="draw ring" cx="42" cy="42" r="36.92" pathLength="1" />
+  <path class="draw check" d="M26.62 45.08 35.85 54.31 57.38 32.77" pathLength="1" />
+</svg>

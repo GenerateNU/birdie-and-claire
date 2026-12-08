@@ -5,7 +5,7 @@ import type { CreateUserInputBody } from "@/api/generated/types.gen";
 import { zCreateUserInputBody } from "@/api/generated/zod.gen";
 import { Button, Form, TextButton, TextField } from "@/design-system";
 import { FIRST_NAME_ERROR } from "@/features/account/account";
-import { AuthScreen } from "@/features/auth/auth-screen";
+import { AuthHeading, AuthRise } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
 
 // TanStack Form wants the schema's input to match its values, and the last name field always holds
@@ -46,74 +46,90 @@ export function SignupScreen({
   );
 
   return (
-    <AuthScreen title="Create an Account">
+    <>
+      <AuthHeading title="Create an Account" />
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="first_name">
           {(field) => (
-            <TextField
-              label="First name"
-              placeholder="Enter your first name"
-              autoComplete="given-name"
-              className="w-full"
-              // The endpoint caps each name at 100 characters.
-              maxLength={100}
-              aria-required
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              error={
-                field.state.meta.errors.at(0)?.message ??
-                (field.state.meta.isBlurred && field.state.value.trim() === ""
-                  ? FIRST_NAME_ERROR
-                  : undefined)
-              }
-              disabled={sending}
-            />
+            <AuthRise index={1} className="w-full">
+              <TextField
+                label="First name"
+                placeholder="Enter your first name"
+                autoComplete="given-name"
+                className="w-full"
+                // The endpoint caps each name at 100 characters.
+                maxLength={100}
+                aria-required
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                error={
+                  field.state.meta.errors.at(0)?.message ??
+                  (field.state.meta.isBlurred && field.state.value.trim() === ""
+                    ? FIRST_NAME_ERROR
+                    : undefined)
+                }
+                disabled={sending}
+              />
+            </AuthRise>
           )}
         </form.Field>
         <form.Field name="last_name">
           {(field) => (
-            <TextField
-              label="Last name (optional)"
-              placeholder="Enter your last name"
-              autoComplete="family-name"
-              className="w-full"
-              maxLength={100}
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              disabled={sending}
-            />
+            <AuthRise index={2} className="w-full">
+              <TextField
+                label="Last name (optional)"
+                placeholder="Enter your last name"
+                autoComplete="family-name"
+                className="w-full"
+                maxLength={100}
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                disabled={sending}
+              />
+            </AuthRise>
           )}
         </form.Field>
         <form.Field name="email">
           {(field) => (
-            <TextField
-              label="Email"
-              inputMode="email"
-              placeholder="Enter your email"
-              trailingIcon={EnvelopeSimpleIcon}
-              autoComplete="email"
-              className="w-full"
-              aria-required
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              error={field.state.meta.errors.at(0)?.message}
-              disabled={sending}
-            />
+            <AuthRise index={3} className="w-full">
+              <TextField
+                label="Email"
+                inputMode="email"
+                placeholder="Enter your email"
+                trailingIcon={EnvelopeSimpleIcon}
+                autoComplete="email"
+                className="w-full"
+                aria-required
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                error={field.state.meta.errors.at(0)?.message}
+                disabled={sending}
+              />
+            </AuthRise>
           )}
         </form.Field>
-        <Button
-          label="Sign up"
-          type="submit"
-          className="w-full"
-          loading={sending}
-          loadingLabel="Signing up…"
-          disabled={fieldEmpty}
-        />
-        <TextButton label="Back" leadingIcon={ArrowLeftIcon} onClick={onBack} disabled={sending} />
+        <AuthRise index={4} className="flex w-full flex-col">
+          <Button
+            label="Sign up"
+            type="submit"
+            className="w-full"
+            loading={sending}
+            loadingLabel="Signing up…"
+            disabled={fieldEmpty}
+          />
+        </AuthRise>
+        <AuthRise index={5}>
+          <TextButton
+            label="Back"
+            leadingIcon={ArrowLeftIcon}
+            onClick={onBack}
+            disabled={sending}
+          />
+        </AuthRise>
       </Form>
-    </AuthScreen>
+    </>
   );
 }

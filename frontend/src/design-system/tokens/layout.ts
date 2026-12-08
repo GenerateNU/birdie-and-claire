@@ -8,7 +8,7 @@ export const ModalImageWidth = "360px";
 // photo down the left, the welcome card, the answer rows, the stepper, and the Next button.
 export const OnboardingWidth = {
   photo: "400px",
-  card: "591px",
+  card: "582px",
   choices: "565px",
   stepper: "468px",
   next: "200px",
@@ -35,8 +35,9 @@ export const EmptyStateIconSize = "56px";
 // circle 2px inside it.
 export const VerifiedIconSize = "84px";
 
-// The login and sign-up card's width (`max-w-auth-card`), from Figma's Login and Sign up frames.
-export const AuthCardWidth = "440px";
+// The login and sign-up card's width, from Figma's Login and Sign up frames. Verified's card is wider,
+// so its caption fits on one line.
+export const AuthCardWidth = { form: "440px", verified: "518px" } as const;
 
 // Widths for page content, narrowest first. Each becomes `max-w-content-<key>` and
 // `w-content-<key>`.

@@ -11,7 +11,8 @@ export type ToastAction = {
   onClick: () => void;
 };
 
-// Success looks like neutral except for its check icon.
+// Success looks like neutral except for its check icon. Error has no icon: an X beside the close
+// button read as a second close button.
 const variantClasses = {
   neutral: "bg-primary",
   success: "bg-primary",
@@ -21,7 +22,7 @@ const variantClasses = {
 const variantIcons = {
   neutral: null,
   success: CheckIcon,
-  error: XIcon,
+  error: null,
 } as const;
 
 type ToastProps = {
