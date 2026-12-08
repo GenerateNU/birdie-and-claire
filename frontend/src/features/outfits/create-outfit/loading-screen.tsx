@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { useRef, useState } from "react";
 
 import beigeLongSleeve from "@/design-system/assets/loading/beige-long-sleeve.png";
 import creamTee from "@/design-system/assets/loading/cream-tee.png";
@@ -62,11 +63,22 @@ const shirts = [
   },
 ];
 
-const lines = [
-  { text: "Mixing and matching…", variants: firstLineCycle },
-  { text: "Finding your fit…", variants: secondLineCycle },
-  { text: "Sliding hangers around…", variants: thirdLineCycle },
+// One per beat, in order. Each slot shows a new phrase every time it comes back.
+const lineCycles = [firstLineCycle, secondLineCycle, thirdLineCycle];
+
+const phrases = [
+  "Mixing and matching…",
+  "Finding your fit…",
+  "Sliding hangers around…",
+  "Pulling from the rack…",
+  "Pairing up colors…",
+  "Trying on a few looks…",
+  "Checking the mirror…",
+  "Finishing touches…",
 ];
+
+// A phrase comes back only after this many others, so none repeats on screen or right after.
+const PHRASE_GAP = 4;
 
 /** Fetches the rack and shirt drawings ahead of time, since they only load once the screen mounts. */
 export function preloadLoadingScreenImages() {
@@ -114,23 +126,63 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
             ))}
           </MotionBox>
         </Box>
-        <MotionBox
-          aria-hidden="true"
-          className="grid justify-items-center"
-          initial="still"
-          animate="loop"
-        >
-          {lines.map((line) => (
-            <MotionBox
-              key={line.text}
-              variants={line.variants}
-              className="col-start-1 row-start-1 whitespace-nowrap font-serif text-loading-message text-primary"
-            >
-              {line.text}
-            </MotionBox>
-          ))}
-        </MotionBox>
+        <LoadingLines />
       </Box>
     </Box>
+  );
+}
+
+/** The lines under the rack, one per beat. A line swaps to a random phrase once it has faded out,
+ * so the loop doesn't read the same three in the same order. */
+function LoadingLines() {
+  const recentPhrases = useRef<string[]>([]);
+  const shownSinceSwap = useRef(lineCycles.map(() => false));
+
+  function drawPhrase() {
+    const fresh = phrases.filter((phrase) => !recentPhrases.current.includes(phrase));
+    const phrase = fresh[Math.floor(Math.random() * fresh.length)];
+    recentPhrases.current = [...recentPhrases.current, phrase].slice(-PHRASE_GAP);
+
+    return phrase;
+  }
+
+  const [slotPhrases, setSlotPhrases] = useState(() => lineCycles.map(drawPhrase));
+
+  // Swaps on the frame a line reaches zero, after it has been seen, so a change never shows.
+  function swapWhenHidden(slot: number, opacity: number) {
+    if (opacity > 0) {
+      shownSinceSwap.current[slot] = true;
+
+      return;
+    }
+
+    if (!shownSinceSwap.current[slot]) {
+      return;
+    }
+
+    shownSinceSwap.current[slot] = false;
+    const phrase = drawPhrase();
+    setSlotPhrases((current) => current.map((shown, index) => (index === slot ? phrase : shown)));
+  }
+
+  return (
+    <MotionBox
+      aria-hidden="true"
+      className="grid justify-items-center"
+      initial="still"
+      animate="loop"
+    >
+      {lineCycles.map((variants, slot) => (
+        <MotionBox
+          // Slots never reorder, so the index names each one.
+          key={slot}
+          variants={variants}
+          onUpdate={(latest) => swapWhenHidden(slot, Number(latest.opacity))}
+          className="col-start-1 row-start-1 whitespace-nowrap font-serif text-loading-message text-primary"
+        >
+          {slotPhrases[slot]}
+        </MotionBox>
+      ))}
+    </MotionBox>
   );
 }
