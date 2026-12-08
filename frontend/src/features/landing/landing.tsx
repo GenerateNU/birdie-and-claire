@@ -14,9 +14,10 @@ export function Landing({ signedIn }: LandingProps) {
   const threadRef = useRef<HTMLDivElement>(null);
 
   return (
-    <Box className="flex min-h-screen flex-col">
+    // The spacer sizes the header and hero together, independent of the features below.
+    <Box className="grid grid-rows-[auto_1fr_auto] before:pointer-events-none before:col-start-1 before:row-span-2 before:row-start-1 before:h-[100dvh] [html:has(&)]:overscroll-y-none">
       <LandingHeader signedIn={signedIn} />
-      <main className="flex flex-1 flex-col">
+      <main className="col-start-1 row-span-2 row-start-2 grid min-w-0 grid-rows-subgrid">
         <Hero signedIn={signedIn} />
         <Box
           id="features"
@@ -44,14 +45,14 @@ function Hero({ signedIn }: HeroProps) {
   const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, mode: "crop" });
 
   return (
-    <Box className="relative flex flex-1 flex-col items-center justify-center gap-lg px-md py-xxxl overflow-hidden text-inverse lg:min-h-landing-hero lg:px-xxxl">
-      {/* Figma crops 72px from the top at 1512px wide. Keep the model at 70% across on narrow
-          screens and clamp the drift to the part of the photo outside the frame. */}
+    // Even on ultrawide screens, the crop needs enough height to fit the model's head.
+    <Box className="relative flex min-h-[22vw] flex-col items-center justify-center gap-lg overflow-hidden px-md py-xxxl text-inverse lg:px-xxxl">
+      {/* Clamp the drift to the photo edges and keep the model's head inside the crop. */}
       <img
         ref={photoRef}
         src={heroPhoto}
         alt=""
-        className="absolute inset-0 size-full object-cover object-[70%_clamp(100%,calc(-4.76vw_+_var(--parallax-y,0px)),0%)]"
+        className="absolute inset-0 size-full object-cover object-[70%_clamp(100%,clamp(-7.8vw,calc(18%_+_var(--parallax-y,0px)),calc(100%_+_51vw)),0px)]"
       />
       <Box className="absolute inset-0 bg-photo-overlay" />
       {/* Figma's hero text is 1054px wide, about the feature column, so the title fits on one line. */}

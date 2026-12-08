@@ -5,7 +5,7 @@ type ParallaxOptions = {
   strength: number;
   // The furthest it drifts either way, in px.
   maxShift: number;
-  // The hero shifts the crop inside a fixed frame instead of moving the element.
+  // Crop mode moves the photo within its frame rather than moving the element.
   mode?: "translate" | "crop";
 };
 
