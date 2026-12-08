@@ -394,8 +394,7 @@ type FeatureThreadProps = {
  * A hand-drawn style thread down the landing page. It drops from the hero, curls, runs behind each
  * feature screenshot, curls in the gaps, makes a heart, and drops into the closing band, where it
  * ends in a hanger beside a second one. The container marks what it passes through with
- * data-thread attributes. As the page scrolls, the thread is drawn down to the bottom of the
- * screen, so it keeps pace and has reached each part by the time that part scrolls into view.
+ * data-thread attributes. The thread draws near the middle of the screen as the page scrolls.
  */
 export function FeatureThread({ containerRef }: FeatureThreadProps) {
   const [drawing, setDrawing] = useState<Thread & { width: number; height: number }>();
@@ -436,10 +435,22 @@ export function FeatureThread({ containerRef }: FeatureThreadProps) {
       frame = 0;
 
       if (!container) return;
-      const screenBottom = window.innerHeight - container.getBoundingClientRect().top;
+      const bounds = container.getBoundingClientRect();
+      const viewport = window.innerHeight;
+      const entered = viewport - bounds.top;
+
+      // Start drawing as the hero scrolls away, then follow the middle of the viewport. In the
+      // last screenful, let the tip run lower so both hangers finish before scrolling stops.
+      const inset = Math.min(
+        viewport / 2,
+        Math.max(0, entered) / 2,
+        Math.max(0, bounds.bottom - viewport),
+      );
+
+      const drawTo = entered - inset;
 
       for (const stretch of stretches) {
-        stretch.path.style.strokeDashoffset = String(1 - drawnShare(stretch, screenBottom));
+        stretch.path.style.strokeDashoffset = String(1 - drawnShare(stretch, drawTo));
       }
     }
 
@@ -542,13 +553,10 @@ function stretchOf(path: SVGPathElement): Stretch {
   return { path, top: path.getPointAtLength(0).y, bottom: box.y + box.height };
 }
 
-// How much of a stretch is drawn with the bottom of the screen at screenBottom: none until that
-// passes where the stretch starts, all of it once it reaches the stretch's lowest point. Each
-// stretch starts where the one above ends, so the thread draws on without a pause.
-function drawnShare({ top, bottom }: Stretch, screenBottom: number) {
-  if (bottom <= top) return screenBottom >= top ? 1 : 0;
+function drawnShare({ top, bottom }: Stretch, drawTo: number) {
+  if (bottom <= top) return drawTo >= top ? 1 : 0;
 
-  return Math.max(0, Math.min(1, (screenBottom - top) / (bottom - top)));
+  return Math.max(0, Math.min(1, (drawTo - top) / (bottom - top)));
 }
 
 function threadPieces(container: HTMLElement): Thread | undefined {
@@ -666,8 +674,7 @@ function threadPieces(container: HTMLElement): Thread | undefined {
     y: bandTop - (HEART_TAIL.y + END_DROP) * scale,
   };
 
-  // Ends at the band's top edge, so it has reached the band by the time the band scrolls in. It
-  // leaves the heart along the tail, so the drop doesn't kink where the heart ends.
+  // Leave along the heart's tail so the drop to the band doesn't kink.
   commands = [`M ${point(current)}`];
   commands.push(curveTo(current, endHeart, { approach: scaled(HEART_APPROACH, scale) }));
   const tail = trace(commands, HEART, endHeart, scale);
