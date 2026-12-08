@@ -1,10 +1,8 @@
 import { useRef } from "react";
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import heroPhoto from "@/design-system/assets/landing/hero.jpg";
 import { Box, Link, Text } from "@/design-system";
 import { FeatureSections } from "@/features/landing/feature-sections";
 import { FeatureThread } from "@/features/landing/feature-thread";
-import { featuresScroll } from "@/features/landing/features-scroll";
 import { LandingHeader } from "@/features/landing/landing-header";
 import { useParallax } from "@/features/landing/use-parallax";
 
@@ -20,30 +18,14 @@ export function Landing({ signedIn }: LandingProps) {
       <LandingHeader signedIn={signedIn} />
       <main className="flex flex-1 flex-col">
         <Hero signedIn={signedIn} />
-        <Box
-          id="features"
-          className="overflow-x-clip px-md pb-landing-cta pt-landing-features lg:scroll-mt-landing-header lg:px-xxxl"
-        >
-          <Box ref={threadRef} className="relative mx-auto w-full max-w-landing-features">
-            <FeatureThread containerRef={threadRef} />
-            <FeatureSections signedIn={signedIn} />
-            <Box
-              data-thread="cta-row"
-              className="reveal-on-scroll relative mt-landing-cta flex flex-col items-start gap-xxl lg:flex-row lg:items-center lg:justify-between lg:px-lg"
-            >
-              <Box data-thread="cta-copy" className="flex flex-col gap-xs">
-                <Text variant="headline" className="max-lg:text-heading-m">
-                  Ready to get started?
-                </Text>
-                <Text variant="body-l">Visualize your next outfit.</Text>
-              </Box>
-              {!signedIn && (
-                <Link to="/login" search={{ mode: "signup" }} variant="primary" data-thread="cta">
-                  Create account
-                </Link>
-              )}
+        <Box ref={threadRef} className="relative overflow-x-clip">
+          <FeatureThread containerRef={threadRef} />
+          <Box className="px-md pb-landing-features-end pt-landing-features lg:px-xxxl">
+            <Box data-thread="column" className="mx-auto w-full max-w-landing-features">
+              <FeatureSections signedIn={signedIn} />
             </Box>
           </Box>
+          <ClosingBand signedIn={signedIn} />
         </Box>
       </main>
     </Box>
@@ -66,8 +48,9 @@ function Hero({ signedIn }: HeroProps) {
         className="absolute inset-0 size-full object-cover"
       />
       <Box className="absolute inset-0 bg-photo-overlay" />
-      <Box className="relative flex w-full flex-col items-center gap-xxl">
-        <Box className="flex max-w-content-xl flex-col items-center gap-xs text-center">
+      {/* Figma's hero text is 1054px wide, about the feature column, so the title fits on one line. */}
+      <Box className="relative flex w-full max-w-landing-features flex-col items-center gap-xxl">
+        <Box className="flex flex-col items-center gap-xs text-center">
           <Text variant="display" className="max-lg:text-heading-l">
             Meet Birdie & Claire’s closet curator
           </Text>
@@ -77,28 +60,50 @@ function Hero({ signedIn }: HeroProps) {
             on at any time. Ready to get started?
           </Text>
         </Box>
-        <Box className="flex flex-col gap-xs">
+        {!signedIn && (
           <Link
-            to="/"
-            hash="features"
-            hashScrollIntoView={featuresScroll()}
+            to="/login"
+            search={{ mode: "signup" }}
             variant="secondary"
-            trailingIcon={ArrowRightIcon}
             className="focus-visible:outline-focus-inverse"
           >
-            Explore features
+            Create account
           </Link>
-          {!signedIn && (
-            <Link
-              to="/login"
-              search={{ mode: "signup" }}
-              variant="primary"
-              className="focus-visible:outline-focus-inverse"
-            >
-              Create an account
-            </Link>
-          )}
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+type ClosingBandProps = {
+  signedIn: boolean;
+};
+
+// Not positioned, so the thread is painted over its dark ground and the hangers show. A `relative`,
+// a transform, or a scroll reveal here would cover them.
+function ClosingBand({ signedIn }: ClosingBandProps) {
+  return (
+    <Box
+      data-thread="band"
+      className="flex flex-col items-center bg-primary px-md pb-landing-band-bottom pt-landing-band-top text-inverse"
+    >
+      <Box data-thread="band-copy" className="flex flex-col items-center gap-xl text-center">
+        <Box className="flex flex-col gap-xs">
+          <Text variant="headline" className="max-lg:text-heading-m">
+            Ready to get started?
+          </Text>
+          <Text variant="body-l">Visualize your next outfit.</Text>
         </Box>
+        {!signedIn && (
+          <Link
+            to="/login"
+            search={{ mode: "signup" }}
+            variant="secondary"
+            className="focus-visible:outline-focus-inverse"
+          >
+            Create account
+          </Link>
+        )}
       </Box>
     </Box>
   );

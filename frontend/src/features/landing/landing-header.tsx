@@ -1,5 +1,4 @@
 import { Box, ExternalLink, Link, Logo } from "@/design-system";
-import { featuresScroll } from "@/features/landing/features-scroll";
 import { shoppingUrl, STORE_URL } from "@/lib/shopping-url";
 
 const navItemClasses = "text-label-m uppercase focus-ring";
@@ -21,14 +20,6 @@ export function LandingHeader({ signedIn }: LandingHeaderProps) {
       >
         <Link to="/" aria-current="page" className="text-label-l-strong uppercase focus-ring">
           Home
-        </Link>
-        <Link
-          to="/"
-          hash="features"
-          hashScrollIntoView={featuresScroll()}
-          className={navItemClasses}
-        >
-          Features
         </Link>
         <ExternalLink href={shoppingUrl(STORE_URL)} className={navItemClasses}>
           Birdie & Claire website

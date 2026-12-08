@@ -124,17 +124,18 @@ export const OutfitCardSize = {
 export const HomeHeroSize = { height: "19.375rem", photoWidth: "27.0625rem" } as const;
 
 // The landing page's feature sections, from Figma's long Features tab frame: the widest the column
-// gets (`max-w-landing-features`), the room above the first section for the thread's heart
-// (`pt-landing-features`), the space between sections (`gap-landing-features`), the space above
-// the closing call to action (`mt-landing-cta`), and the space below its text at the end of the
-// page (`pb-landing-cta`). The gaps are Figma's at its 1512px frame and shrink with the viewport so
-// the thread still has room to curl.
+// gets (`max-w-landing-features`), the room between the hero and the first section for the
+// thread's lead-in (`pt-landing-features`), the space between sections (`gap-landing-features`),
+// and the room below the last one for the thread's heart (`pb-landing-features-end`). The gaps are
+// Figma's at its 1512px frame and shrink with the viewport so the thread still has room to curl.
+// The closing band's padding (`pt-landing-band-top`, `pb-landing-band-bottom`) is Figma's too.
 export const LandingFeaturesSize = {
   width: "65rem",
-  top: "clamp(4rem, 8vw, 7rem)",
+  top: "clamp(4rem, 13.3vw, 12.5625rem)",
   sectionGap: "clamp(3rem, 15vw, 14rem)",
-  ctaGap: "clamp(3rem, 22vw, 20.875rem)",
-  ctaBottom: "clamp(3rem, 18vw, 16.5625rem)",
+  end: "clamp(10rem, 30vw, 28.6875rem)",
+  bandTop: "3.6875rem",
+  bandBottom: "6rem",
 } as const;
 
 // A collection card on Home (`w-home-collection`, `h-home-collection`), its photo's width

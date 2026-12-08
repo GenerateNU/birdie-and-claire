@@ -51,8 +51,8 @@ export const BackgroundColor = {
   // Fill of a disabled field, checkbox, radio, tile or chip.
   disabled: Palette.slateFaint,
   overlay: "rgba(36, 36, 36, 0.4)",
-  // Darkens a photo enough for inverse text to read on it. The opacity is the lofi homescreen's.
-  "photo-overlay": "rgba(0, 0, 0, 0.69)",
+  // Darkens a photo enough for inverse text to read on it. The opacity is the landing hero's.
+  "photo-overlay": "rgba(0, 0, 0, 0.4)",
 } as const;
 
 // DEFAULT is the color the plain `border` class uses.

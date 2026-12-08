@@ -143,7 +143,6 @@ export default {
       margin: {
         "onboarding-photo": OnboardingWidth.photo,
         "card-hover": CardHoverOutlineWidth,
-        "landing-cta": LandingFeaturesSize.ctaGap,
         "loading-rail": LoadingRackSize.railOffset,
         ...Object.fromEntries(
           Object.entries(LoadingShirtBox).flatMap(([key, box]) => [
@@ -226,11 +225,11 @@ export default {
         "card-hover": CardHoverOutlineWidth,
         "home-collection-text": HomeCollectionCardSize.textPadding,
         "home-product": HomeProductCardSize.padding,
-        "landing-cta": LandingFeaturesSize.ctaBottom,
         "landing-features": LandingFeaturesSize.top,
+        "landing-features-end": LandingFeaturesSize.end,
+        "landing-band-top": LandingFeaturesSize.bandTop,
+        "landing-band-bottom": LandingFeaturesSize.bandBottom,
       },
-      // An anchor jump stops this far down, so the sticky header doesn't cover the section.
-      scrollMargin: { "landing-header": landingHeaderHeight },
       inset: { "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {
