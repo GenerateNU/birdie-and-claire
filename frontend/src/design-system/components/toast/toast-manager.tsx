@@ -73,8 +73,7 @@ function ToastList() {
               },
             }
           }
-          // Figma's error toast has no close button, only its leading X icon.
-          onClose={variant === "error" ? undefined : () => toastManager.close(toast.id)}
+          onClose={() => toastManager.close(toast.id)}
         />
       </BaseToast.Root>
     );

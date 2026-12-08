@@ -14,6 +14,7 @@ import {
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
 import { Box } from "@/design-system/primitives/box";
+import { BackgroundColor } from "@/design-system/tokens/color";
 
 const sizeClasses = {
   md: {
@@ -137,7 +138,8 @@ export function ItemCard({
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="absolute left-xs top-xs bg-card"
+          className="absolute left-xs top-xs"
+          iconStyle={{ filter: `drop-shadow(0 0 2px ${BackgroundColor.card})` }}
         />
       )}
       <CardFooter menu={menu} className="gap-xxs">

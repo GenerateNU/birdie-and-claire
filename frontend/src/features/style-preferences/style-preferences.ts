@@ -52,7 +52,6 @@ type Question = {
     readonly value: PreferenceValue;
     readonly label: string;
     readonly image: string;
-    readonly description?: string;
   }[];
 };
 
@@ -77,19 +76,16 @@ export const questions: Readonly<Record<PreferenceField, Question>> = {
         value: "high",
         image: highImage,
         label: "High",
-        description: "Close to the neck, like a turtleneck or mock neck",
       },
       {
         value: "modest",
         image: modestImage,
         label: "Modest",
-        description: "A shallow V with a collar, like a polo",
       },
       {
         value: "low",
         image: lowImage,
         label: "Low",
-        description: "Dips lower, like a deep V or scoop",
       },
     ],
   },

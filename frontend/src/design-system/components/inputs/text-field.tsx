@@ -45,6 +45,11 @@ export function TextField({
   const state = { disabled, invalid: Boolean(error) };
   const iconClasses = disabled ? "shrink-0 text-disabled" : "shrink-0 text-primary";
 
+  const required =
+    inputProps.required ||
+    inputProps["aria-required"] === true ||
+    inputProps["aria-required"] === "true";
+
   // Added to the caller's aria-describedby, not in place of it.
   let describedBy = inputProps["aria-describedby"];
 
@@ -54,7 +59,15 @@ export function TextField({
 
   return (
     <Field.Root disabled={disabled} className={joinClasses("flex flex-col gap-xs", className)}>
-      <Field.Label className={hideLabel ? "sr-only" : fieldLabelClasses}>{label}</Field.Label>
+      <Field.Label className={hideLabel ? "sr-only" : fieldLabelClasses}>
+        {label}
+        {required && (
+          <span aria-hidden="true" className="text-error">
+            {" "}
+            *
+          </span>
+        )}
+      </Field.Label>
       <Box className={`flex h-xxl items-center gap-xs px-sm ${fieldBoxClasses(state)}`}>
         {LeadingIcon && <LeadingIcon size={iconSize} aria-hidden="true" className={iconClasses} />}
         <BaseInput
