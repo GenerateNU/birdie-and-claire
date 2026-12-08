@@ -31,7 +31,6 @@ import { Route as SignedInOnboardedOutfitsOutfitIdEditRouteImport } from './rout
 import { Route as SignedInOnboardedNavOutfitsOutfitIdIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/outfits/$outfitId/index'
 import { Route as SignedInOnboardedNavProfileCollectionsIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/collections/index'
 import { Route as SignedInOnboardedNavProfileCollectionsCollectionIdRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/collections/$collectionId'
-import { Route as SignedInOnboardedNavProfileSettingsIndexRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/settings/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -153,12 +152,6 @@ const SignedInOnboardedNavProfileCollectionsCollectionIdRoute =
     path: '/collections/$collectionId',
     getParentRoute: () => SignedInOnboardedNavProfileRouteRoute,
   } as any)
-const SignedInOnboardedNavProfileSettingsIndexRoute =
-  SignedInOnboardedNavProfileSettingsIndexRouteImport.update({
-    id: '/settings/',
-    path: '/settings/',
-    getParentRoute: () => SignedInOnboardedNavProfileRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -180,7 +173,6 @@ export interface FileRoutesByFullPath {
   '/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
   '/outfits/$outfitId/': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/profile/collections/': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
-  '/profile/settings/': typeof SignedInOnboardedNavProfileSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -201,7 +193,6 @@ export interface FileRoutesByTo {
   '/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
   '/outfits/$outfitId': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/profile/collections': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
-  '/profile/settings': typeof SignedInOnboardedNavProfileSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -227,7 +218,6 @@ export interface FileRoutesById {
   '/_signedIn/_onboarded/_nav/profile/collections/$collectionId': typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
   '/_signedIn/_onboarded/_nav/outfits/$outfitId/': typeof SignedInOnboardedNavOutfitsOutfitIdIndexRoute
   '/_signedIn/_onboarded/_nav/profile/collections/': typeof SignedInOnboardedNavProfileCollectionsIndexRoute
-  '/_signedIn/_onboarded/_nav/profile/settings/': typeof SignedInOnboardedNavProfileSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,7 +241,6 @@ export interface FileRouteTypes {
     | '/profile/collections/$collectionId'
     | '/outfits/$outfitId/'
     | '/profile/collections/'
-    | '/profile/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -272,7 +261,6 @@ export interface FileRouteTypes {
     | '/profile/collections/$collectionId'
     | '/outfits/$outfitId'
     | '/profile/collections'
-    | '/profile/settings'
   id:
     | '__root__'
     | '/'
@@ -297,7 +285,6 @@ export interface FileRouteTypes {
     | '/_signedIn/_onboarded/_nav/profile/collections/$collectionId'
     | '/_signedIn/_onboarded/_nav/outfits/$outfitId/'
     | '/_signedIn/_onboarded/_nav/profile/collections/'
-    | '/_signedIn/_onboarded/_nav/profile/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -464,13 +451,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInOnboardedNavProfileCollectionsCollectionIdRouteImport
       parentRoute: typeof SignedInOnboardedNavProfileRouteRoute
     }
-    '/_signedIn/_onboarded/_nav/profile/settings/': {
-      id: '/_signedIn/_onboarded/_nav/profile/settings/'
-      path: '/settings'
-      fullPath: '/profile/settings/'
-      preLoaderRoute: typeof SignedInOnboardedNavProfileSettingsIndexRouteImport
-      parentRoute: typeof SignedInOnboardedNavProfileRouteRoute
-    }
   }
 }
 
@@ -480,7 +460,6 @@ interface SignedInOnboardedNavProfileRouteRouteChildren {
   SignedInOnboardedNavProfileIndexRoute: typeof SignedInOnboardedNavProfileIndexRoute
   SignedInOnboardedNavProfileCollectionsCollectionIdRoute: typeof SignedInOnboardedNavProfileCollectionsCollectionIdRoute
   SignedInOnboardedNavProfileCollectionsIndexRoute: typeof SignedInOnboardedNavProfileCollectionsIndexRoute
-  SignedInOnboardedNavProfileSettingsIndexRoute: typeof SignedInOnboardedNavProfileSettingsIndexRoute
 }
 
 const SignedInOnboardedNavProfileRouteRouteChildren: SignedInOnboardedNavProfileRouteRouteChildren =
@@ -495,8 +474,6 @@ const SignedInOnboardedNavProfileRouteRouteChildren: SignedInOnboardedNavProfile
       SignedInOnboardedNavProfileCollectionsCollectionIdRoute,
     SignedInOnboardedNavProfileCollectionsIndexRoute:
       SignedInOnboardedNavProfileCollectionsIndexRoute,
-    SignedInOnboardedNavProfileSettingsIndexRoute:
-      SignedInOnboardedNavProfileSettingsIndexRoute,
   }
 
 const SignedInOnboardedNavProfileRouteRouteWithChildren =

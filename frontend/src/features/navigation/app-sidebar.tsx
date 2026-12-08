@@ -12,6 +12,7 @@ import { useState } from "react";
 import { listCollectionsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Sidebar, useToast } from "@/design-system";
 import { currentUserQuery } from "@/features/account/account";
+import { SettingsModal } from "@/features/account/settings-modal";
 import { CollectionFormDialog } from "@/features/collections/collection-form-dialog";
 import { useCreateCollection } from "@/features/collections/use-create-collection";
 import { useSidebarCollapsed } from "@/features/navigation/use-sidebar-collapsed";
@@ -54,6 +55,7 @@ export function AppSidebar() {
   const sidebar = useSidebarCollapsed();
   const toast = useToast();
   const [creatingCollection, setCreatingCollection] = useState(false);
+  const [showingSettings, setShowingSettings] = useState(false);
   const createCollectionMutation = useCreateCollection();
 
   function toSidebarItem({ label, icon, to, activeOn }: AppSidebarItem) {
@@ -119,8 +121,13 @@ export function AppSidebar() {
           },
         ]}
         // The name fills in once the account loads.
-        account={{ name: nameQuery.data ?? "", detail: "My account", to: "/profile/settings" }}
+        account={{
+          name: nameQuery.data ?? "",
+          detail: "My account",
+          onClick: () => setShowingSettings(true),
+        }}
       />
+      {showingSettings && <SettingsModal onClose={() => setShowingSettings(false)} />}
       {creatingCollection && (
         <CollectionFormDialog
           title="New collection"

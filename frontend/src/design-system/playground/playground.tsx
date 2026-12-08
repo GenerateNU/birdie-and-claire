@@ -921,7 +921,7 @@ function SidebarExample({ initiallyCollapsed, collectionsOpen }: SidebarExampleP
           : savedOutfitsItem,
       ]}
       secondaryItems={[...sidebarSecondaryItems]}
-      account={{ name: "Agnes", detail: "My account", to: "/playground" }}
+      account={{ name: "Agnes", detail: "My account", onClick: () => {} }}
     />
   );
 }
