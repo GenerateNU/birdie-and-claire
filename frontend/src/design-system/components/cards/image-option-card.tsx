@@ -60,7 +60,8 @@ export function ImageOptionCard({
 
   return (
     <BaseToggle
-      render={<motion.button whileTap={{ scale: 0.98 }} />}
+      // The hover variant reaches the checkbox, which draws its check in.
+      render={<motion.button initial="rest" whileHover="hover" whileTap={{ scale: 0.98 }} />}
       pressed={pressed}
       onPressedChange={onPressedChange}
       disabled={disabled}

@@ -166,11 +166,9 @@ export const RowThumbnailSize = { width: "64px", height: "80px" } as const;
 // by this much, so the outline stays inside it.
 export const CardHoverOutlineWidth = "0.625rem";
 
-// How far a card's overlays reach past its box (`inset-card-ring`, `inset-card-hover`), from Figma:
-// a selected or picked photo's ring sits 6px outside the photo (4px gap plus 2px border), and the
-// hover and selected outlines sit CardHoverOutlineWidth outside the whole card. The hover reach is
-// derived, not set by hand, so it always equals the list's padding and margin.
-export const CardOverlayInset = { ring: "-6px", hover: `-${CardHoverOutlineWidth}` } as const;
+// How far a card's hover and selected outlines reach past the whole card (`inset-card-hover`), from
+// Figma. It is derived, not set by hand, so it always equals the list's padding and margin.
+export const CardOverlayInset = { hover: `-${CardHoverOutlineWidth}` } as const;
 
 // The space between rows of outfit cards (`gap-y-outfit-row`), from Figma: 20px, which is 1.25rem
 // at the default font size. No spacing token has this value.

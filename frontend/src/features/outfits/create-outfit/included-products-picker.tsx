@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BirdieAndClaireProductResponse } from "@/api/generated/types.gen";
 import { Box, Button, ItemCard, SearchField, SidePanel, TabBar } from "@/design-system";
 import { withIncludedProduct } from "@/features/outfits/create-outfit/included-products";
-import { catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { useCatalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { Catalog } from "@/features/pieces/piece-picker";
 import { SEARCH_MAX_LENGTH, useProductSearch } from "@/features/pieces/product-search";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
@@ -19,8 +19,9 @@ type IncludedProductsPickerProps = {
 export function IncludedProductsPicker({ initialProducts, onStyle }: IncludedProductsPickerProps) {
   const [products, setProducts] = useState(initialProducts);
   const [showingSelectedProducts, setShowingSelectedProducts] = useState(false);
-  const [tabValue, setTabValue] = useState(catalogTabs[0].value);
-  const tab = catalogTabs.find((catalogTab) => catalogTab.value === tabValue) ?? catalogTabs[0];
+  const tabs = useCatalogTabs();
+  const [tabValue, setTabValue] = useState(tabs[0].value);
+  const tab = tabs.find((catalogTab) => catalogTab.value === tabValue) ?? tabs[0];
   const [typedSearch, setTypedSearch] = useState("");
   const search = useProductSearch(typedSearch);
   useWarmEmbedder();
@@ -48,7 +49,7 @@ export function IncludedProductsPicker({ initialProducts, onStyle }: IncludedPro
   return (
     <Box className="flex flex-col gap-lg">
       <TabBar
-        tabs={catalogTabs}
+        tabs={tabs}
         value={tab.value}
         onValueChange={setTabValue}
         disabled={false}

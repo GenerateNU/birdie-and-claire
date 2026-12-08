@@ -9,7 +9,7 @@ import {
   CardHoverOutline,
   CardOpenCover,
   CardSelectCover,
-  CardSelectedOutline,
+  CardSelectedRing,
   CardWash,
 } from "@/design-system/components/cards/card-parts";
 import type { MenuProps } from "@/design-system/components/menu/menu";
@@ -66,12 +66,12 @@ type ItemCardProps = {
   onOpen?: () => void;
   /** The ⋯ menu beside the name. */
   menu?: MenuProps;
-  /** Adds a trash button on the photo and a thin ring around it, for a list of picks. */
+  /** Adds a trash button and a ring on the photo, for a list of picks. */
   onRemove?: () => void;
   disabled?: boolean;
 };
 
-/** One clothing piece: its photo on white, a name, and an optional detail line. */
+/** One clothing piece: its photo, a name, and an optional detail line. */
 export function ItemCard({
   name,
   detail,
@@ -94,22 +94,18 @@ export function ItemCard({
   } = sizeClasses[size];
 
   const selected = selection?.selected ?? false;
-  // A selected card already shows its outline, so it drops the hover look.
-  const showHover = !disabled && !selected;
+  // A selected card already shows its ring, and a picked one is only a trash button, so neither
+  // takes the hover look.
+  const showHover = !disabled && !selected && !onRemove;
 
   return (
     <Box
       className={`group relative flex flex-col gap-xs text-primary ${card} ${disabled ? "opacity-disabled-item" : ""}`}
     >
-      <Box className={`relative w-full shrink-0 bg-card ${photo}`}>
+      <Box className={`relative w-full shrink-0 bg-surface ${photo}`}>
         <CardImage src={src} fit="contain" className="size-full" />
         {showHover && <CardWash />}
-        {onRemove && (
-          <Box
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-card-ring border border-primary"
-          />
-        )}
+        {(selected || onRemove) && <CardSelectedRing />}
         {bcStamp && (
           <img
             src={stamp}
@@ -139,7 +135,7 @@ export function ItemCard({
           size="sm"
           disabled={disabled}
           onClick={onRemove}
-          className="absolute left-xs top-xs"
+          className="absolute left-xxxs top-xxxs"
           iconStyle={{ filter: `drop-shadow(0 0 2px ${BackgroundColor.card})` }}
         />
       )}
@@ -148,7 +144,6 @@ export function ItemCard({
         {detail && <Box className="text-body-s text-secondary">{detail}</Box>}
       </CardFooter>
       {showHover && <CardHoverOutline />}
-      {selected && <CardSelectedOutline />}
     </Box>
   );
 }

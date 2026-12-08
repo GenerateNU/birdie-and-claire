@@ -22,9 +22,9 @@ import {
   Text,
 } from "@/design-system";
 import {
-  catalogTabs,
   invalidateBirdieAndClaireCatalog,
   ownedCatalogFilter,
+  useCatalogTabs,
   type CatalogFilter,
 } from "@/features/pieces/birdie-and-claire-catalog";
 import {
@@ -68,8 +68,9 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
   const [showingSelectedItems, setShowingSelectedItems] = useState(false);
-  const [tabValue, setTabValue] = useState(catalogTabs[0].value);
-  const tab = catalogTabs.find((catalogTab) => catalogTab.value === tabValue) ?? catalogTabs[0];
+  const tabs = useCatalogTabs();
+  const [tabValue, setTabValue] = useState(tabs[0].value);
+  const tab = tabs.find((catalogTab) => catalogTab.value === tabValue) ?? tabs[0];
   const [typedSearch, setTypedSearch] = useState("");
   const search = useProductSearch(typedSearch);
   useWarmEmbedder();
@@ -147,7 +148,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   return (
     <Box className="flex flex-col gap-lg">
       <TabBar
-        tabs={catalogTabs}
+        tabs={tabs}
         value={tab.value}
         onValueChange={setTabValue}
         disabled={saving}
