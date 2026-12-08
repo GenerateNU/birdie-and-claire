@@ -24,10 +24,18 @@
   max-width: min(18%, 26dvh);
 }
 
-.choices :global(.h-card-lg),
+/* Figma's 236 × 290 photo and 196 × 290 add tile, scaled down together on a short screen. Without the
+   zero minimum and the clip, a ratio lets the photo's own height stretch its box past it. */
+.choices :global(.h-card-lg) {
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  aspect-ratio: 236 / 290;
+}
+
 .choices :global(.h-add-tile-lg) {
   height: auto;
-  aspect-ratio: 236 / 290;
+  aspect-ratio: 196 / 290;
 }
 
 .results {
