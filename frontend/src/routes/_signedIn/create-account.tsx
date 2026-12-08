@@ -1,3 +1,4 @@
+import { Box } from "@/design-system";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import {
   requireAccountStatus,
   signOut,
 } from "@/features/account/account";
-import { AuthHeading, AuthRise, AuthScreen } from "@/features/auth/auth-screen";
+import { AuthHeading, AuthScreen } from "@/features/auth/auth-screen";
 import { VERIFIED_REDIRECT_MS, VerifiedScreen } from "@/features/auth/verified-screen";
 
 export const Route = createFileRoute("/_signedIn/create-account")({
@@ -75,7 +76,7 @@ function CreateAccount() {
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="first_name">
           {(field) => (
-            <AuthRise index={1} className="w-full">
+            <Box className="w-full">
               <TextField
                 label="First name"
                 placeholder="Enter your first name"
@@ -89,12 +90,12 @@ function CreateAccount() {
                 onBlur={field.handleBlur}
                 error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
               />
-            </AuthRise>
+            </Box>
           )}
         </form.Field>
         <form.Field name="last_name">
           {(field) => (
-            <AuthRise index={2} className="w-full">
+            <Box className="w-full">
               <TextField
                 label="Last name (optional)"
                 placeholder="Enter your last name"
@@ -105,7 +106,7 @@ function CreateAccount() {
                 onValueChange={field.handleChange}
                 onBlur={field.handleBlur}
               />
-            </AuthRise>
+            </Box>
           )}
         </form.Field>
         {createMutation.isError && (
@@ -113,7 +114,7 @@ function CreateAccount() {
             Couldn't create your account. Try again.
           </Text>
         )}
-        <AuthRise index={3} className="flex w-full flex-col">
+        <Box className="flex w-full flex-col">
           <Button
             label="Create account"
             type="submit"
@@ -121,15 +122,15 @@ function CreateAccount() {
             loading={busy}
             loadingLabel="Creating…"
           />
-        </AuthRise>
-        <AuthRise index={4}>
+        </Box>
+        <Box>
           <TextButton
             label="Sign out"
             leadingIcon={ArrowLeftIcon}
             onClick={() => void signOut()}
             disabled={busy}
           />
-        </AuthRise>
+        </Box>
       </Form>
     </AuthScreen>
   );

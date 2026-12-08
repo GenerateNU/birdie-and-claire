@@ -1,9 +1,10 @@
+import { Box } from "@/design-system";
 import { useForm, useStore } from "@tanstack/react-form";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { z } from "zod";
 
 import { Button, Divider, Form, Text, TextButton, TextField } from "@/design-system";
-import { AuthHeading, AuthRise } from "@/features/auth/auth-screen";
+import { AuthHeading } from "@/features/auth/auth-screen";
 import { emailSchema } from "@/features/auth/email-schema";
 
 const loginSchema = z.object({ email: emailSchema });
@@ -39,7 +40,7 @@ export function LoginEmailScreen({
       <Form form={form} className="flex flex-col gap-md">
         <form.Field name="email">
           {(field) => (
-            <AuthRise index={1}>
+            <Box>
               <TextField
                 label="Email"
                 inputMode="email"
@@ -53,10 +54,10 @@ export function LoginEmailScreen({
                 error={field.state.meta.errors.at(0)?.message}
                 disabled={sending}
               />
-            </AuthRise>
+            </Box>
           )}
         </form.Field>
-        <AuthRise index={2} className="flex flex-col">
+        <Box className="flex flex-col">
           <Button
             label="Log in"
             type="submit"
@@ -64,18 +65,18 @@ export function LoginEmailScreen({
             loadingLabel="Sending…"
             disabled={emailEmpty}
           />
-        </AuthRise>
+        </Box>
       </Form>
-      <AuthRise index={3} className="flex items-center gap-sm">
+      <Box className="flex items-center gap-sm">
         <Divider className="flex-1" />
         <Text variant="caption" className="uppercase text-secondary">
           Or
         </Text>
         <Divider className="flex-1" />
-      </AuthRise>
-      <AuthRise index={4} className="text-center">
+      </Box>
+      <Box className="text-center">
         <TextButton label="Create an account" onClick={onSignUp} disabled={sending} />
-      </AuthRise>
+      </Box>
     </>
   );
 }

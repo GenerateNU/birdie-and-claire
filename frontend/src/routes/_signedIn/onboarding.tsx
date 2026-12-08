@@ -11,12 +11,7 @@ import {
 import { Box, Button, ImageOptionCard, Modal, Page, Text, useToast } from "@/design-system";
 import { AccountError, requireAccountStatus } from "@/features/account/account";
 import { takeReturnPath } from "@/features/auth/return-path";
-import {
-  ghostLeave,
-  OnboardingRise,
-  riseStagger,
-  screenFade,
-} from "@/features/onboarding/onboarding-motion";
+import { ghostLeave, screenFade } from "@/features/onboarding/onboarding-motion";
 import {
   ChoiceQuestion,
   ExploreStyle,
@@ -108,7 +103,6 @@ function Onboarding() {
   const [lastStage, setLastStage] = useState<OnboardingStage>("owned-items");
   // A preference screen keeps its place between neckline, bottoms, and shoes. Only the question it
   // opened on gets the full rise; later ones ease in quicker.
-  const [firstFieldOnScreen, setFirstFieldOnScreen] = useState<PreferenceField | null>(null);
   const reducedMotion = useReducedMotion();
 
   const [preferences, setPreferences] = useState<PreferenceDraft>(noPreferences);
@@ -152,10 +146,6 @@ function Onboarding() {
 
     if (shownStage !== null) {
       setLastStage(shownStage);
-    }
-
-    if (isPreferenceField(next) && stageOf(next) !== shownStage) {
-      setFirstFieldOnScreen(next);
     }
 
     setLastStep(step);
@@ -275,8 +265,6 @@ function Onboarding() {
       );
     }
 
-    const switched = step !== firstFieldOnScreen;
-
     return (
       <MotionBox key={step === "style" ? "style" : "fit"}>
         <Page className="relative flex flex-col items-center gap-xl py-md">
@@ -293,24 +281,18 @@ function Onboarding() {
           <OnboardingStepper stage={step === "style" ? "style" : "fit"} previousStage={lastStage} />
 
           <Box className="flex w-full flex-1 flex-col items-center justify-center gap-lg">
-            <OnboardingRise
-              key={`prompt-${step}`}
-              intro={switched}
-              delay={switched ? 0 : riseStagger}
-              duration={switched ? 0.5 : 1}
-              className="flex flex-col items-center gap-sm text-center"
-            >
+            <Box key={`prompt-${step}`} className="flex flex-col items-center gap-sm text-center">
               <Text variant="heading-l" className="max-sm:text-heading-m">
                 {questions[step].prompt}
               </Text>
               {questions[step].subtitle !== undefined && (
                 <Text variant="heading-m-italic">{questions[step].subtitle}</Text>
               )}
-            </OnboardingRise>
+            </Box>
             <Box className="flex w-full flex-col items-center gap-md">
-              <OnboardingRise delay={riseStagger * 3} duration={1}>
+              <Box>
                 <Text variant="body-l">{preferences[step].length} selected</Text>
-              </OnboardingRise>
+              </Box>
               <Cards
                 key={step}
                 field={step}
@@ -321,7 +303,7 @@ function Onboarding() {
             </Box>
             {/* Keyed by step so a repeated Enter doesn't land on the next screen's button. Clicks past
                 the first of a double-click are ignored for the same reason. */}
-            <OnboardingRise key={`next-${step}`} delay={0.45} duration={0.5}>
+            <Box key={`next-${step}`}>
               <Button
                 label={nextButtonLabel(step)}
                 variant={preferences[step].length === 0 ? "secondary" : "primary"}
@@ -335,7 +317,7 @@ function Onboarding() {
                   nextFieldOrFinish(step);
                 }}
               />
-            </OnboardingRise>
+            </Box>
             {step === lastField && saveMutation.isError && (
               <Text variant="body" className="text-error">
                 Couldn't save your preferences. Try again.
@@ -370,15 +352,10 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
   // so the step fits the screen height instead of wrapping to a second row.
   return (
     <Box className="grid w-full grid-cols-2 gap-lg sm:flex sm:flex-wrap sm:justify-center lg:flex-nowrap">
-      {options.map((option, index) => (
+      {options.map((option) => (
         // A grid cell on phones, so the card fills it; a flex box from sm up, so the card can still
         // shrink to keep a row of five on one line.
-        <OnboardingRise
-          key={option.value}
-          delay={0.45 + 0.06 * index}
-          duration={0.5}
-          className="grid min-w-0 sm:flex"
-        >
+        <Box key={option.value} className="grid min-w-0 sm:flex">
           <ImageOptionCard
             label={option.label}
             src={option.image}
@@ -389,7 +366,7 @@ function Cards({ field, preferences, onToggle, disabled }: CardsProps) {
             fit={field === "style" ? "cover" : "contain"}
             disabled={disabled}
           />
-        </OnboardingRise>
+        </Box>
       ))}
     </Box>
   );

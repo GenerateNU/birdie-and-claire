@@ -1,5 +1,5 @@
+import { Box } from "@/design-system";
 import { ProgressStepper } from "@/design-system";
-import { OnboardingRise } from "@/features/onboarding/onboarding-motion";
 
 export type OnboardingStage = "owned-items" | "style" | "fit";
 
@@ -23,13 +23,13 @@ type OnboardingStepperProps = {
 
 export function OnboardingStepper({ stage, previousStage }: OnboardingStepperProps) {
   return (
-    <OnboardingRise delay={0} duration={1} className="mx-auto w-onboarding-stepper max-w-full">
+    <Box className="mx-auto w-onboarding-stepper max-w-full">
       <ProgressStepper
         steps={stepLabels}
         currentStep={stageIndex(stage)}
         previousStep={stageIndex(previousStage)}
         shrinkToFit
       />
-    </OnboardingRise>
+    </Box>
   );
 }

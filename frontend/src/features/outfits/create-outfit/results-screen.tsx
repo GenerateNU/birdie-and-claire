@@ -215,12 +215,7 @@ export function ResultsScreen({
                 You can finetune it after.
               </Text>
             </Box>
-            <MotionBox
-              className={styles.outfits}
-              initial="hidden"
-              animate="shown"
-              transition={{ staggerChildren: 0.2 }}
-            >
+            <MotionBox className={styles.outfits} initial="hidden" animate="shown">
               {outfits.map((outfit, index) => (
                 // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
                 <MotionBox key={index} variants={outfitReveal}>

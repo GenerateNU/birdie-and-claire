@@ -9,9 +9,7 @@ import welcomeLeft from "@/design-system/assets/onboarding/welcome-left.jpg";
 import welcomeRight from "@/design-system/assets/onboarding/welcome-right.jpg";
 import { Box, Button, CardImage, ChoiceGroup, Logo, Page, Text } from "@/design-system";
 import {
-  OnboardingRise,
   questionLeave,
-  riseStagger,
   stripPhotoMotion,
   welcomeCardMotion,
   welcomePhotosMotion,
@@ -46,7 +44,7 @@ export function Welcome({ onStart, enteredBack }: WelcomeProps) {
           <CardImage key={photo} src={photo} className="size-full" />
         ))}
       </MotionBox>
-      <OnboardingRise delay={0} duration={1} still={enteredBack} className="max-w-full">
+      <Box className="max-w-full">
         <MotionBox
           className="relative flex w-onboarding-card max-w-full flex-col items-center bg-card text-center"
           variants={welcomeCardMotion}
@@ -54,33 +52,28 @@ export function Welcome({ onStart, enteredBack }: WelcomeProps) {
           animate="shown"
           exit="leave"
         >
-          <OnboardingRise delay={0} duration={1} still={enteredBack}>
+          <Box>
             <Logo className="h-logo-onboarding w-logo-onboarding object-cover object-bottom" />
-          </OnboardingRise>
+          </Box>
           <Box className="flex w-full flex-col items-center gap-md p-xxl">
             <Box className="flex flex-col items-center gap-xs">
-              <OnboardingRise delay={riseStagger} duration={1} still={enteredBack}>
+              <Box>
                 <Text variant="heading-l" className="max-sm:text-heading-m sm:whitespace-nowrap">
                   Let’s Get To Know You!
                 </Text>
-              </OnboardingRise>
-              <OnboardingRise delay={riseStagger * 2} duration={1} still={enteredBack}>
+              </Box>
+              <Box>
                 <Text variant="body-l">
                   Enter your preferences so the styler can personalize your recommendations!
                 </Text>
-              </OnboardingRise>
+              </Box>
             </Box>
-            <OnboardingRise
-              delay={riseStagger * 3}
-              duration={1}
-              still={enteredBack}
-              className="w-full"
-            >
+            <Box className="w-full">
               <Button label="Start" className="w-full" onClick={onStart} />
-            </OnboardingRise>
+            </Box>
           </Box>
         </MotionBox>
-      </OnboardingRise>
+      </Box>
     </Page>
   );
 }
@@ -106,19 +99,19 @@ export function ExploreStyle({ onContinue, onBack }: ExploreStyleProps) {
       />
       {/* Slower than the other screens on purpose: design wants shoppers to pause and read this one. */}
       <Box className="flex flex-col items-center gap-xxl text-center">
-        <OnboardingRise intro delay={0.6} duration={1.4}>
+        <Box>
           <Text variant="heading-l" className="max-sm:text-heading-m">
             Now let’s explore your style and preferences!
           </Text>
-        </OnboardingRise>
-        <OnboardingRise intro delay={1.4} duration={1.4}>
+        </Box>
+        <Box>
           <Text variant="heading-m-italic">
             Input your vibe and preferences for {fitFieldNames}
           </Text>
-        </OnboardingRise>
-        <OnboardingRise intro delay={2.3} duration={1.2}>
+        </Box>
+        <Box>
           <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onContinue} />
-        </OnboardingRise>
+        </Box>
       </Box>
     </Page>
   );
@@ -208,7 +201,7 @@ export function ChoiceQuestion<T extends string>({
   return (
     <Box className="flex w-full flex-col items-center gap-xxl">
       <Box className="flex flex-col items-center gap-xs text-center">
-        <OnboardingRise delay={riseStagger} duration={1}>
+        <Box>
           {subtitle === null ? (
             <Text variant="heading">{title}</Text>
           ) : (
@@ -216,20 +209,16 @@ export function ChoiceQuestion<T extends string>({
               {title}
             </Text>
           )}
-        </OnboardingRise>
+        </Box>
         {subtitle !== null && (
-          <OnboardingRise delay={riseStagger * 2} duration={1}>
+          <Box>
             <Text variant="heading-m">{subtitle}</Text>
-          </OnboardingRise>
+          </Box>
         )}
       </Box>
-      <OnboardingRise
-        delay={riseStagger * (subtitle === null ? 2 : 3)}
-        duration={1}
-        className="w-onboarding-choices max-w-full"
-      >
+      <Box className="w-onboarding-choices max-w-full">
         <ChoiceGroup options={options} value={null} onValueChange={onSelect} hideRadio />
-      </OnboardingRise>
+      </Box>
     </Box>
   );
 }
