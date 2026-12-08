@@ -46,39 +46,41 @@ export function Welcome({ onStart, enteredBack }: WelcomeProps) {
           <CardImage key={photo} src={photo} className="size-full" />
         ))}
       </MotionBox>
-      <MotionBox
-        className="relative flex w-onboarding-card max-w-full flex-col items-center bg-card text-center"
-        variants={welcomeCardMotion}
-        initial={entrance}
-        animate="shown"
-        exit="leave"
-      >
-        <OnboardingRise delay={0} duration={1} still={enteredBack}>
-          <Logo className="h-logo-onboarding w-logo-onboarding object-cover object-bottom" />
-        </OnboardingRise>
-        <Box className="flex w-full flex-col items-center gap-md p-xxl">
-          <Box className="flex flex-col items-center gap-xs">
-            <OnboardingRise delay={riseStagger} duration={1} still={enteredBack}>
-              <Text variant="heading-l" className="max-sm:text-heading-m sm:whitespace-nowrap">
-                Let’s Get To Know You!
-              </Text>
-            </OnboardingRise>
-            <OnboardingRise delay={riseStagger * 2} duration={1} still={enteredBack}>
-              <Text variant="body-l">
-                Enter your preferences so the styler can personalize your recommendations!
-              </Text>
+      <OnboardingRise delay={0} duration={1} still={enteredBack} className="max-w-full">
+        <MotionBox
+          className="relative flex w-onboarding-card max-w-full flex-col items-center bg-card text-center"
+          variants={welcomeCardMotion}
+          initial={entrance}
+          animate="shown"
+          exit="leave"
+        >
+          <OnboardingRise delay={0} duration={1} still={enteredBack}>
+            <Logo className="h-logo-onboarding w-logo-onboarding object-cover object-bottom" />
+          </OnboardingRise>
+          <Box className="flex w-full flex-col items-center gap-md p-xxl">
+            <Box className="flex flex-col items-center gap-xs">
+              <OnboardingRise delay={riseStagger} duration={1} still={enteredBack}>
+                <Text variant="heading-l" className="max-sm:text-heading-m sm:whitespace-nowrap">
+                  Let’s Get To Know You!
+                </Text>
+              </OnboardingRise>
+              <OnboardingRise delay={riseStagger * 2} duration={1} still={enteredBack}>
+                <Text variant="body-l">
+                  Enter your preferences so the styler can personalize your recommendations!
+                </Text>
+              </OnboardingRise>
+            </Box>
+            <OnboardingRise
+              delay={riseStagger * 3}
+              duration={1}
+              still={enteredBack}
+              className="w-full"
+            >
+              <Button label="Start" className="w-full" onClick={onStart} />
             </OnboardingRise>
           </Box>
-          <OnboardingRise
-            delay={riseStagger * 3}
-            duration={1}
-            still={enteredBack}
-            className="w-full"
-          >
-            <Button label="Start" className="w-full" onClick={onStart} />
-          </OnboardingRise>
-        </Box>
-      </MotionBox>
+        </MotionBox>
+      </OnboardingRise>
     </Page>
   );
 }
