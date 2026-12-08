@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -8,10 +8,10 @@ import {
   Button,
   EmptyState,
   ErrorState,
-  IconButton,
   Skeleton,
   Spinner,
   Text,
+  TextButton,
 } from "@/design-system";
 import {
   collectionQueryOptions,
@@ -65,20 +65,34 @@ function CollectionDetailPage() {
 
   return (
     <>
-      <Box className="mb-lg flex items-start gap-md">
-        <IconButton
-          icon={ArrowLeftIcon}
-          label="Back to collections"
-          variant="ghost"
+      <Box className="mb-lg flex flex-col gap-md">
+        <TextButton
+          label="All collections"
+          leadingIcon={ArrowLeftIcon}
+          typography="overline"
           onClick={backToCollections}
+          className="self-start uppercase text-secondary hover:text-primary"
         />
-        <Box className="flex min-w-0 flex-1 flex-col gap-xxs">
-          <Text variant="heading">{collection.name}</Text>
-          {collection.description && <Text variant="body">{collection.description}</Text>}
+        <Box className="flex items-center justify-between gap-md">
+          <Box className="flex min-w-0 flex-col gap-xs">
+            <Text variant="heading" className="break-words">
+              {collection.name}
+            </Text>
+            {collection.description && (
+              <Text variant="caption" className="text-secondary">
+                {collection.description}
+              </Text>
+            )}
+          </Box>
+          <Button
+            label="Edit collection"
+            variant="secondary"
+            leadingIcon={PencilSimpleIcon}
+            onClick={() => setEditing(true)}
+          />
         </Box>
-        <Button label="Edit" variant="secondary" size="sm" onClick={() => setEditing(true)} />
       </Box>
-      <CollectionOutfits collectionId={collection.id} />
+      <CollectionOutfits collectionId={collection.id} collectionName={collection.name} />
       {editing && (
         <EditCollection
           collection={collection}
@@ -91,7 +105,12 @@ function CollectionDetailPage() {
   );
 }
 
-function CollectionOutfits({ collectionId }: { collectionId: string }) {
+type CollectionOutfitsProps = {
+  collectionId: string;
+  collectionName: string;
+};
+
+function CollectionOutfits({ collectionId, collectionName }: CollectionOutfitsProps) {
   const navigate = useNavigate();
   const outfits = useCollectionOutfits(collectionId);
 
@@ -131,7 +150,15 @@ function CollectionOutfits({ collectionId }: { collectionId: string }) {
   return (
     <>
       {isEmptyList(outfits.outfits.length, outfits.hasMore) ? (
-        <EmptyState title="No outfits in this collection yet" />
+        <EmptyState
+          title="Nothing here yet"
+          description={`Add outfits to ${collectionName} to see them here`}
+          action={{
+            label: "Browse all outfits",
+            onClick: () => void navigate({ to: "/profile/outfits" }),
+          }}
+          className="my-auto"
+        />
       ) : (
         <OutfitList
           outfits={outfits.outfits}

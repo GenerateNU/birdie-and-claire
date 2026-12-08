@@ -1,6 +1,7 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Toggle as BaseToggle } from "@base-ui/react/toggle";
 import { CheckIcon } from "@phosphor-icons/react";
+import { motion, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 
 import { Menu, type MenuProps } from "@/design-system/components/menu/menu";
@@ -58,11 +59,21 @@ export function CardSelectedOutline() {
   );
 }
 
+// Wipes the check in from the left when the card's `hover` variant runs, standing in for the
+// Playground prototype's stroke drawing: Phosphor's check is a filled shape, not a stroke.
+const hoverCheckDraw: Variants = {
+  rest: { clipPath: "inset(0 100% 0 0)" },
+  hover: {
+    clipPath: "inset(0 0% 0 0)",
+    transition: { duration: 0.3, delay: 0.1, ease: [0, 0, 0.2, 1] },
+  },
+};
+
 type CardCheckBoxProps = {
   checked: boolean;
   iconSize: number;
   /** Sets the box's size, position and border width. An unchecked box shows only on hover when
-   * `hoverOnly` is set. */
+   * `hoverOnly` is set, and draws its check in when the card runs the `hover` variant. */
   className: string;
   hoverOnly?: boolean;
 };
@@ -88,6 +99,11 @@ export function CardCheckBox({
       className={`pointer-events-none absolute flex items-center justify-center ${stateClasses} ${hoverClasses} ${className}`}
     >
       {checked && <CheckIcon size={iconSize} />}
+      {showOnHover && (
+        <motion.span variants={hoverCheckDraw} className="flex">
+          <CheckIcon size={iconSize} />
+        </motion.span>
+      )}
     </Box>
   );
 }

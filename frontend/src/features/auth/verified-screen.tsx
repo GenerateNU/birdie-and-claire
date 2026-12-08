@@ -2,6 +2,9 @@ import verifiedCheck from "@/design-system/assets/auth/verified-check.svg";
 import { Box, Text, TextButton } from "@/design-system";
 import { AuthRise } from "@/features/auth/auth-screen";
 
+/** How long Verified shows before moving on by itself. */
+export const VERIFIED_REDIRECT_MS = 2000;
+
 type VerifiedScreenProps = {
   onContinue: () => void;
 };

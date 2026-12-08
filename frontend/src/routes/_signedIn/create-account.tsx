@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { createCurrentUserMutation } from "@/api/generated/@tanstack/react-query.gen";
 import type { ErrorModel } from "@/api/generated/types.gen";
@@ -14,6 +15,7 @@ import {
   signOut,
 } from "@/features/account/account";
 import { AuthHeading, AuthRise, AuthScreen } from "@/features/auth/auth-screen";
+import { VERIFIED_REDIRECT_MS, VerifiedScreen } from "@/features/auth/verified-screen";
 
 export const Route = createFileRoute("/_signedIn/create-account")({
   beforeLoad: ({ context }) => requireAccountStatus(context, ["none"]),
@@ -37,15 +39,19 @@ function alreadyCreated(error: ErrorModel | null) {
 const createAccountSchema = zCreateUserInputBody.required({ last_name: true });
 
 function CreateAccount() {
-  const createMutation = useMutation({
-    ...createCurrentUserMutation(),
-    onSuccess: finishAccountCreation,
-    onError: (error) => {
-      if (alreadyCreated(error)) {
-        finishAccountCreation();
-      }
-    },
-  });
+  const createMutation = useMutation(createCurrentUserMutation());
+  const created = createMutation.isSuccess || alreadyCreated(createMutation.error);
+
+  // Verified and the welcome come after the name, the order sign-up shows them in.
+  useEffect(() => {
+    if (!created) {
+      return;
+    }
+
+    const timer = setTimeout(finishAccountCreation, VERIFIED_REDIRECT_MS);
+
+    return () => clearTimeout(timer);
+  }, [created]);
 
   const form = useForm({
     defaultValues: { first_name: "", last_name: "" },
@@ -53,9 +59,15 @@ function CreateAccount() {
     onSubmit: ({ value }) => createMutation.mutate({ body: value }),
   });
 
-  const headingHome = createMutation.isSuccess || alreadyCreated(createMutation.error);
-  // Stays on while the reload starts.
-  const busy = createMutation.isPending || headingHome;
+  const busy = createMutation.isPending;
+
+  if (created) {
+    return (
+      <AuthScreen step="verified" cardWidth="verified">
+        <VerifiedScreen onContinue={finishAccountCreation} />
+      </AuthScreen>
+    );
+  }
 
   return (
     <AuthScreen step="create-account" cardWidth="form">
@@ -96,7 +108,7 @@ function CreateAccount() {
             </AuthRise>
           )}
         </form.Field>
-        {createMutation.isError && !headingHome && (
+        {createMutation.isError && (
           <Text variant="body" className="w-full text-error">
             Couldn't create your account. Try again.
           </Text>

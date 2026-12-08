@@ -322,7 +322,7 @@ function Onboarding() {
 
   // popLayout lifts a screen that is leaving out of the flow, so it can fade out over the next one.
   return (
-    <AnimatePresence mode="popLayout" initial={false} custom={step}>
+    <AnimatePresence mode="popLayout" custom={step}>
       {screen()}
     </AnimatePresence>
   );

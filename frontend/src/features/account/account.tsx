@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 // Shown for a first name error, which is only ever a blank name: the inputs stop at 100
 // characters. The schema comes from the spec, which can't carry wording, so zod's own messages read
 // like "Invalid string: must match pattern /\S/".
-export const FIRST_NAME_ERROR = "Enter your first name.";
+export const FIRST_NAME_ERROR = "Please enter your name.";
 
 /**
  * Where the signed-in user is in sign-up: no row in our users table yet, an account that
@@ -96,7 +96,7 @@ export function AccountError() {
   const retrying = useRouterState({ select: (state) => state.isLoading });
 
   return (
-    <Page>
+    <Page className="flex flex-col items-center justify-center text-center">
       <Text variant="heading" className="mb-xs">
         Couldn't load your account
       </Text>

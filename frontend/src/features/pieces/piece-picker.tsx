@@ -22,9 +22,10 @@ import {
   Text,
 } from "@/design-system";
 import {
-  catalogTabs,
   invalidateBirdieAndClaireCatalog,
   ownedCatalogFilter,
+  useCatalogTabs,
+  wholeCatalogFilter,
   type CatalogFilter,
 } from "@/features/pieces/birdie-and-claire-catalog";
 import {
@@ -68,8 +69,9 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   const queryClient = useQueryClient();
   const [selection, setSelection] = useState<PieceSelection>(noChanges);
   const [showingSelectedItems, setShowingSelectedItems] = useState(false);
-  const [tabValue, setTabValue] = useState(catalogTabs[0].value);
-  const tab = catalogTabs.find((catalogTab) => catalogTab.value === tabValue) ?? catalogTabs[0];
+  const tabs = useCatalogTabs();
+  const [tabValue, setTabValue] = useState(tabs[0].value);
+  const tab = tabs.find((catalogTab) => catalogTab.value === tabValue) ?? tabs[0];
   const [typedSearch, setTypedSearch] = useState("");
   const search = useProductSearch(typedSearch);
   useWarmEmbedder();
@@ -147,7 +149,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
   return (
     <Box className="flex flex-col gap-lg">
       <TabBar
-        tabs={catalogTabs}
+        tabs={tabs}
         value={tab.value}
         onValueChange={setTabValue}
         disabled={saving}
@@ -176,7 +178,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
-            filter={tab.filter}
+            filter={search === undefined ? tab.filter : wholeCatalogFilter}
             search={search}
             isSelected={(product) => isPicked(selection, product)}
             onToggle={(product, pressed) =>
@@ -291,8 +293,8 @@ const catalogLayouts = {
   },
 } as const;
 
-/** One catalog tab's pieces as selectable cards, narrowed by search. Add Items and the occasion
- * flow's Style Birdie & Claire Items picker both use it. */
+/** The catalog pieces `filter` allows as selectable cards, narrowed by search. Add Items and the
+ * occasion flow's Style Birdie & Claire Items picker both use it. */
 export function Catalog({
   filter,
   search,

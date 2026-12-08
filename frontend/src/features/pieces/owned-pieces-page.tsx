@@ -1,4 +1,4 @@
-import { CoatHangerIcon } from "@phosphor-icons/react";
+import { CoatHangerIcon, PlusIcon } from "@phosphor-icons/react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState, type RefObject } from "react";
@@ -17,7 +17,7 @@ import {
   Text,
   useToast,
 } from "@/design-system";
-import { catalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { useCatalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
 import { OwnedPieceCard } from "@/features/pieces/owned-piece-card";
 import { PiecePicker, saveOwnedPiecesMutationKey } from "@/features/pieces/piece-picker";
 import { useLoadMore } from "@/lib/use-load-more";
@@ -32,6 +32,7 @@ type OwnedPiecesPageProps = {
 export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
   const navigate = useNavigate();
   const toast = useToast();
+  const tabs = useCatalogTabs();
   const [adding, setAdding] = useState(false);
 
   function showCategories(nextCategories: ProductCategory[]) {
@@ -51,10 +52,10 @@ export function OwnedPiecesPage({ categories }: OwnedPiecesPageProps) {
           <Text variant="heading">My Pieces</Text>
           <FilterMenu
             label="Filter"
-            options={catalogTabs}
+            options={tabs}
             selected={categories}
             onSelectedChange={showCategories}
-            onSelectAll={() => showCategories(catalogTabs.map((tab) => tab.value))}
+            onSelectAll={() => showCategories(tabs.map((tab) => tab.value))}
           />
         </Box>
         <Text variant="body-l">Pieces that I own from Birdie & Claire</Text>
@@ -96,9 +97,9 @@ type OwnedPiecesProps = {
 };
 
 function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
+  const tabs = useCatalogTabs();
   // Every category together covers every piece, so Select all lists the same pieces as no filter.
-  const filtered =
-    categories.length > 0 && !catalogTabs.every((tab) => categories.includes(tab.value));
+  const filtered = categories.length > 0 && !tabs.every((tab) => categories.includes(tab.value));
 
   const { data, isPending, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError, refetch } =
     usePagination(
@@ -138,7 +139,13 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
+    <Box
+      ref={piecesRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="My pieces"
+      className="flex flex-1 flex-col focus-ring"
+    >
       {pieces.length === 0 ? (
         <NoPieces filtered={filtered} onAdd={onAdd} />
       ) : (
@@ -184,6 +191,7 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
           label: "Show all pieces",
           onClick: () => void navigate({ to: "/profile/pieces" }),
         }}
+        className="my-auto"
       />
     );
   }
@@ -191,9 +199,10 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
   return (
     <EmptyState
       title="No pieces yet"
-      description="Add the Birdie & Claire pieces you own."
+      description="Add the Birdie & Claire pieces you own"
       icon={CoatHangerIcon}
-      action={{ label: "Add items", onClick: onAdd }}
+      action={{ label: "Add piece", icon: PlusIcon, onClick: onAdd }}
+      className="my-auto"
     />
   );
 }

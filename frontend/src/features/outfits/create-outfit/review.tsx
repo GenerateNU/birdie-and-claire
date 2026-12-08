@@ -143,7 +143,14 @@ export function Review({
   }
 
   return (
-    <Page className="flex flex-col items-center justify-center gap-xl">
+    <Page className="relative flex flex-col items-center justify-center gap-xl">
+      <Button
+        label="Back"
+        variant="ghost"
+        leadingIcon={ArrowLeftIcon}
+        className="absolute left-md top-md max-sm:static max-sm:self-start"
+        onClick={onBack}
+      />
       <Text variant="display">Let’s Review</Text>
       <Box className="w-full max-w-content-xl">
         <AnswerList
@@ -162,7 +169,6 @@ export function Review({
         autoFocus={!recommendMutation.isIdle}
         onClick={() => recommendMutation.mutate()}
       />
-      <Button label="Back" variant="ghost" size="sm" leadingIcon={ArrowLeftIcon} onClick={onBack} />
     </Page>
   );
 }

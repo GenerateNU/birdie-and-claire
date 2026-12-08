@@ -1,5 +1,6 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import { useState } from "react";
 
 import {
@@ -42,6 +43,8 @@ import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
 import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
 import styles from "@/features/outfits/create-outfit/occasion-flow.module.css";
+
+const MotionBox = motion.create(Box);
 
 /** The occasion questions, from the greeting to the results. Back on the greeting leaves the flow. */
 export function CreateOutfitFlow() {
@@ -210,13 +213,24 @@ export function CreateOutfitFlow() {
             value={setting}
             onValueChange={changeSetting}
           />
-          <OptionTileGroup
-            options={weatherTilesForSetting(setting)}
-            value={weatherTile}
-            onValueChange={setWeatherTile}
-          />
-          {setting === RecommendationSetting.OUTDOORS && (
-            <Box className="flex flex-wrap justify-center gap-xs">
+          {/* Keyed by setting, so switching fades the new options in. */}
+          <MotionBox
+            key={setting}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="flex flex-col items-center gap-xl"
+          >
+            <OptionTileGroup
+              options={weatherTilesForSetting(setting)}
+              value={weatherTile}
+              onValueChange={setWeatherTile}
+            />
+            {/* Hidden indoors rather than removed, so the screen keeps its height and the title
+                doesn't move when the setting switches. */}
+            <Box
+              className={`flex flex-wrap justify-center gap-xs ${setting === RecommendationSetting.OUTDOORS ? "" : "invisible"}`}
+            >
               {weatherConditions.map(({ label, value }) => (
                 <Chip
                   key={value}
@@ -232,7 +246,7 @@ export function CreateOutfitFlow() {
                 />
               ))}
             </Box>
-          )}
+          </MotionBox>
         </Box>
       </StepScreen>
     );

@@ -50,7 +50,7 @@ export function Tabs<T extends string>({
           </BaseTabs.Tab>
         ))}
       </BaseTabs.List>
-      <BaseTabs.Panel value={value} className="min-h-0 w-full flex-1 overflow-y-auto">
+      <BaseTabs.Panel value={value} className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
         {children}
       </BaseTabs.Panel>
     </BaseTabs.Root>

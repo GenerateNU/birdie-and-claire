@@ -53,6 +53,7 @@ import {
   SidebarWidth,
   SidePanelWidth,
   StampSize,
+  StepTitleWidth,
   StepWidth,
   TextAreaHeight,
   ThumbnailSize,
@@ -160,6 +161,7 @@ export default {
       maxWidth: {
         "landing-features": LandingFeaturesSize.width,
         "empty-state": EmptyStateWidth,
+        "step-title": StepTitleWidth,
         ...Object.fromEntries(
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
         ),
@@ -227,7 +229,7 @@ export default {
       },
       // An anchor jump stops this far down, so the sticky header doesn't cover the section.
       scrollMargin: { "landing-header": landingHeaderHeight },
-      inset: { "card-ring": CardOverlayInset.ring, "card-hover": CardOverlayInset.hover },
+      inset: { "card-hover": CardOverlayInset.hover },
       aspectRatio: AspectRatio,
       size: {
         control: ControlSize,

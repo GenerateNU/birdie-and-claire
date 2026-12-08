@@ -1,6 +1,9 @@
-import type { Query, QueryClient } from "@tanstack/react-query";
+import { useQuery, type Query, type QueryClient } from "@tanstack/react-query";
 
-import { listBirdieAndClaireProductsInfiniteQueryKey } from "@/api/generated/@tanstack/react-query.gen";
+import {
+  listBirdieAndClaireProductsInfiniteQueryKey,
+  listBirdieAndClaireProductsOptions,
+} from "@/api/generated/@tanstack/react-query.gen";
 import type { ListBirdieAndClaireProductsData, ProductCategory } from "@/api/generated/types.gen";
 
 export type CatalogFilter = Omit<
@@ -19,8 +22,8 @@ type CatalogTab = {
 // Shopify's product type for sweaters, which sit in the top slot with every other top.
 const sweaterProductType = "Sweaters";
 
-/** The Add Items tabs from Figma, plus Shoes, which Figma leaves out. A dress sits under Jumpsuits.
- * My Pieces' filter lists the same labels, in this order. */
+/** The Add Items tabs from Figma, plus Shoes, which Figma leaves out. My Pieces' filter lists the same
+ * labels, in this order. Show them through useCatalogTabs, which hides Shoes while the catalog has none. */
 export const catalogTabs: CatalogTab[] = [
   {
     label: "Tops",
@@ -33,16 +36,34 @@ export const catalogTabs: CatalogTab[] = [
     filter: { slot: ["top"], product_type: sweaterProductType },
   },
   { label: "Bottoms", value: "bottoms", filter: { slot: ["bottom"] } },
-  { label: "Jumpsuits", value: "jumpsuits", filter: { slot: ["one_piece"] } },
+  { label: "Dresses & Jumpsuits", value: "jumpsuits", filter: { slot: ["one_piece"] } },
   { label: "Accessories", value: "accessories", filter: { slot: ["accessory"] } },
   { label: "Shoes", value: "shoes", filter: { slot: ["shoe"] } },
 ];
 
+/** The catalog tabs to show. Birdie & Claire sells no shoes yet, so Shoes appears only once the
+ * catalog has one. */
+export function useCatalogTabs(): CatalogTab[] {
+  const hasShoesQuery = useQuery({
+    ...listBirdieAndClaireProductsOptions({ query: { slot: ["shoe"], limit: 1 } }),
+    select: (page) => page.items.length > 0,
+  });
+
+  if (hasShoesQuery.data) {
+    return catalogTabs;
+  }
+
+  return catalogTabs.filter((tab) => tab.value !== "shoes");
+}
+
+const catalogSlots = [...new Set(catalogTabs.flatMap((tab) => tab.filter.slot))];
+
+/** Every product some tab shows. A search looks through all of them, not only the open tab's, so
+ * a name finds its piece whichever tab is open. */
+export const wholeCatalogFilter: CatalogFilter = { slot: catalogSlots };
+
 /** The owned pieces some tab shows, for the Selected Items count and panel. */
-export const ownedCatalogFilter: CatalogFilter = {
-  slot: [...new Set(catalogTabs.flatMap((tab) => tab.filter.slot))],
-  owned_only: true,
-};
+export const ownedCatalogFilter: CatalogFilter = { slot: catalogSlots, owned_only: true };
 
 /** Refetches every list of Birdie & Claire products, such as these tabs and the outfit editor's
  * picker. They mark or show owned pieces, so adding or removing one changes them. */

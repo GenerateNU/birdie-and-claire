@@ -15,7 +15,10 @@ const AUTH_OTP_LENGTH = 8;
 // Supabase's default minimum time between codes sent to one address; an earlier resend is refused.
 const RESEND_COUNTDOWN_SECONDS = 60;
 
-const codeSchema = z.object({ code: z.string().length(AUTH_OTP_LENGTH, "Enter the full code.") });
+const WRONG_CODE_MESSAGE = "Incorrect code entered. Please try again.";
+
+// A code with too few digits gets the same message as a wrong one, as design asked.
+const codeSchema = z.object({ code: z.string().length(AUTH_OTP_LENGTH, WRONG_CODE_MESSAGE) });
 
 // Supabase answers a wrong code and an expired one the same way.
 function isWrongCode(error: Error | null) {
@@ -30,7 +33,7 @@ function resendErrorMessage(error: Error) {
 
 type VerifyScreenProps = {
   email: string;
-  onVerified: () => void;
+  onVerified: (userId: string) => void | Promise<void>;
   onChangeEmail: () => void;
 };
 
@@ -125,11 +128,7 @@ export function VerifyScreen({ email, onVerified, onChangeEmail }: VerifyScreenP
                   verifyMutation.reset();
                 }}
                 onBlur={field.handleBlur}
-                error={
-                  wrongCode
-                    ? "Incorrect code entered. Please try again."
-                    : field.state.meta.errors.at(0)?.message
-                }
+                error={wrongCode ? WRONG_CODE_MESSAGE : field.state.meta.errors.at(0)?.message}
                 disabled={busy}
               />
             </AuthRise>

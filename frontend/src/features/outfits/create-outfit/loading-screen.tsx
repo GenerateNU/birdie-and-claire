@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
 import beigeLongSleeve from "@/design-system/assets/loading/beige-long-sleeve.png";
 import creamTee from "@/design-system/assets/loading/cream-tee.png";
@@ -9,14 +10,11 @@ import sageLongSleeve from "@/design-system/assets/loading/sage-long-sleeve.png"
 import whiteTop from "@/design-system/assets/loading/white-top.png";
 import { Box, PageHeader } from "@/design-system";
 import {
-  firstLineCycle,
   firstShirtArrives,
   firstShirtLeaves,
   railCycle,
-  secondLineCycle,
   secondShirtArrives,
   secondShirtLeaves,
-  thirdLineCycle,
   thirdShirtArrives,
   thirdShirtLeaves,
 } from "@/features/outfits/create-outfit/loading-screen-motion";
@@ -62,11 +60,24 @@ const shirts = [
   },
 ];
 
-const lines = [
-  { text: "Mixing and matching…", variants: firstLineCycle },
-  { text: "Finding your fit…", variants: secondLineCycle },
-  { text: "Sliding hangers around…", variants: thirdLineCycle },
+const phrases = [
+  "Mixing and matching…",
+  "Finding your fit…",
+  "Sliding hangers around…",
+  "Pulling from the rack…",
+  "Pairing up colors…",
+  "Trying on a few looks…",
+  "Checking the mirror…",
+  "Finishing touches…",
 ];
+
+// A phrase comes back only after this many others, so none repeats on screen or right after.
+const PHRASE_GAP = 4;
+
+// How long each phrase stays up, fades included. One per hanger beat read as too fast.
+const PHRASE_MS = 2400;
+
+const phraseFade = { duration: 0.3, ease: "easeInOut" } as const;
 
 /** Fetches the rack and shirt drawings ahead of time, since they only load once the screen mounts. */
 export function preloadLoadingScreenImages() {
@@ -114,23 +125,48 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
             ))}
           </MotionBox>
         </Box>
-        <MotionBox
-          aria-hidden="true"
-          className="grid justify-items-center"
-          initial="still"
-          animate="loop"
-        >
-          {lines.map((line) => (
-            <MotionBox
-              key={line.text}
-              variants={line.variants}
-              className="col-start-1 row-start-1 whitespace-nowrap font-serif text-loading-message text-primary"
-            >
-              {line.text}
-            </MotionBox>
-          ))}
-        </MotionBox>
+        <LoadingLines />
       </Box>
+    </Box>
+  );
+}
+
+/** The line under the rack: a random phrase every few seconds, so the wait doesn't read the same
+ * few lines in the same order. */
+function LoadingLines() {
+  const recentPhrases = useRef<string[]>([]);
+
+  function drawPhrase() {
+    const fresh = phrases.filter((phrase) => !recentPhrases.current.includes(phrase));
+    const phrase = fresh[Math.floor(Math.random() * fresh.length)];
+    recentPhrases.current = [...recentPhrases.current, phrase].slice(-PHRASE_GAP);
+
+    return phrase;
+  }
+
+  const [phrase, setPhrase] = useState(drawPhrase);
+
+  useEffect(() => {
+    const timer = setInterval(() => setPhrase(drawPhrase()), PHRASE_MS);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <Box aria-hidden="true" className="grid justify-items-center">
+      {/* Waits for the old phrase to fade out before the new one fades in. */}
+      <AnimatePresence mode="wait">
+        <MotionBox
+          key={phrase}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={phraseFade}
+          className="whitespace-nowrap font-serif text-loading-message text-primary"
+        >
+          {phrase}
+        </MotionBox>
+      </AnimatePresence>
     </Box>
   );
 }

@@ -1,3 +1,4 @@
+import { Button as BaseButton } from "@base-ui/react/button";
 import { GearIcon, PlusIcon, SidebarSimpleIcon, type Icon } from "@phosphor-icons/react";
 import type { LinkProps } from "@tanstack/react-router";
 import { motion } from "motion/react";
@@ -42,7 +43,8 @@ type SidebarProps = {
   items: SidebarItem[];
   /** A second group, pinned to the bottom above the account. */
   secondaryItems: SidebarItem[];
-  account: { name: string; detail: string; to: LinkProps["to"] };
+  /** The account row at the bottom, which opens the account settings. */
+  account: { name: string; detail: string; onClick: () => void };
 };
 
 /** Home-base navigation. Expanded shows labels, collapsed only icons. Fills its parent's height. */
@@ -114,7 +116,7 @@ export function Sidebar({
       <Box className="mt-auto flex w-full flex-col gap-lg">
         <SidebarGroup items={secondaryItems} collapsed={collapsed} />
         <Divider className="w-full" />
-        <AccountLink account={account} collapsed={collapsed} />
+        <AccountButton account={account} collapsed={collapsed} />
       </Box>
     </nav>
   );
@@ -150,20 +152,24 @@ function SidebarGroup({ items, collapsed }: SidebarGroupProps) {
   );
 }
 
-type AccountLinkProps = {
+type AccountButtonProps = {
   account: SidebarProps["account"];
   collapsed: boolean;
 };
 
-function AccountLink({ account, collapsed }: AccountLinkProps) {
-  const { name, detail, to } = account;
+function AccountButton({ account, collapsed }: AccountButtonProps) {
+  const { name, detail, onClick } = account;
 
+  // Sized like a nav row, with the same hover fill, so it reads as a control.
   return (
-    <Link
-      to={to}
+    <BaseButton
+      type="button"
+      onClick={onClick}
       aria-label={collapsed ? `${name}, ${detail}` : undefined}
       title={collapsed ? name : undefined}
-      className={`flex items-center gap-sm focus-ring ${collapsed ? "" : "px-sm"}`}
+      className={`group flex items-center gap-sm text-left hover:bg-hover focus-ring motion-safe:transition-colors ${
+        collapsed ? "size-xxl justify-center" : "w-full px-sm py-xs"
+      }`}
     >
       <Box className="flex size-xl shrink-0 items-center justify-center bg-surface text-label-l-strong uppercase">
         {name.charAt(0)}
@@ -174,9 +180,13 @@ function AccountLink({ account, collapsed }: AccountLinkProps) {
             <Box className="truncate text-label-l-strong">{name}</Box>
             <Box className="truncate text-body-s text-secondary">{detail}</Box>
           </Box>
-          <GearIcon size={16} aria-hidden="true" />
+          <GearIcon
+            size={16}
+            aria-hidden="true"
+            className="text-secondary group-hover:text-primary"
+          />
         </>
       )}
-    </Link>
+    </BaseButton>
   );
 }

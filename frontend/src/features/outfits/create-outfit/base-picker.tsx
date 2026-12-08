@@ -25,7 +25,7 @@ export function BasePicker() {
 }
 
 function SavedOutfitBases() {
-  const saved = useSavedOutfits([]);
+  const saved = useSavedOutfits();
   const navigate = useNavigate();
 
   if (saved.status === "loading") {

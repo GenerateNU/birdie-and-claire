@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile")({
 
 function ProfileLayout() {
   return (
-    <main className="p-xxxl">
+    <main className="flex min-h-screen flex-col p-xxxl">
       <Outlet />
     </main>
   );

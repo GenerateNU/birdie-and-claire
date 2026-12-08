@@ -1,38 +1,30 @@
 import { ArrowRightIcon, TShirtIcon } from "@phosphor-icons/react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Box, Divider, Modal, Text } from "@/design-system";
 import { signOut } from "@/features/account/account";
-import { AllOutfitsPage } from "@/features/outfits/all-outfits-page";
 import { StylePreferencesModal } from "@/features/style-preferences/style-preferences-modal";
 
-export const Route = createFileRoute("/_signedIn/_onboarded/_nav/profile/settings/")({
-  component: SettingsPage,
-});
-
-function SettingsPage() {
-  const { email } = Route.useRouteContext();
-  const navigate = useNavigate();
+/** Your Info, with style preferences and sign out, over whatever page is open. Mount it only while
+ * it shows. */
+export function SettingsModal({ onClose }: { onClose: () => void }) {
+  // Home is outside /_signedIn, so this reads whichever route is open. Both give the email.
+  const email = useRouteContext({ strict: false, select: (context) => context.email });
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [showingStylePreferences, setShowingStylePreferences] = useState(false);
 
   return (
     <>
-      <AllOutfitsPage collectionIds={[]} />
       {/* Hidden while the sign out confirmation is up, and back if it's cancelled. */}
       <Modal
         open={!confirmingSignOut}
-        onClose={() => void navigate({ to: "/profile/outfits" })}
+        onClose={onClose}
         title="Your Info"
         size="md"
         actions={[
           { label: "Sign out", variant: "destructive", onClick: () => setConfirmingSignOut(true) },
-          {
-            label: "Done",
-            variant: "primary",
-            onClick: () => void navigate({ to: "/profile/outfits" }),
-          },
+          { label: "Done", variant: "primary", onClick: onClose },
         ]}
       >
         <Box className="flex flex-col gap-lg">

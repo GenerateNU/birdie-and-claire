@@ -21,13 +21,19 @@ export async function sendCode(email: string, { createUser }: { createUser: bool
   }
 }
 
-/** Signs in with the code sent to `email`. */
-export async function verifyCode(email: string, code: string) {
-  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+/** Signs in with the code sent to `email`, and returns the signed-in user's id. */
+export async function verifyCode(email: string, code: string): Promise<string> {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
 
   if (error) {
     throw error;
   }
+
+  if (!data.user) {
+    throw new Error("verified code returned no user");
+  }
+
+  return data.user.id;
 }
 
 /** Whether `sendCode` with `createUser` off was refused because the email has no auth user. */
