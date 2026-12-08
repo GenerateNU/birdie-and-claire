@@ -7,7 +7,7 @@ import { useEditorSelection } from "@/features/outfits/editor-selection";
 import { EditorTour } from "@/features/outfits/editor-tour";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
 import { useOutfitDraft } from "@/features/outfits/outfit-draft";
-import { cardFor, type Product } from "@/features/outfits/outfit-items";
+import { CARDS_TAKING_SEVERAL, cardFor, type Product } from "@/features/outfits/outfit-items";
 import { OutfitSlotsPanel } from "@/features/outfits/outfit-slots-panel";
 import { SaveOutfitDialog, type SaveOutfitValues } from "@/features/outfits/save-outfit-dialog";
 import { SlotPicker } from "@/features/outfits/slot-picker";
@@ -118,9 +118,13 @@ export function OutfitEditor({
 
     if ("card" in panel) {
       draft.add(product);
-      // The added product is its spot's original, so selecting it moves the panel onto that spot
-      // and the next pick swaps it instead of adding another.
-      selection.select(product.id);
+
+      // A card that takes several stays open, so the next pick adds another. On any other card, the
+      // added product is its spot's original, so selecting it moves the panel onto that spot and
+      // the next pick swaps it.
+      if (!CARDS_TAKING_SEVERAL.includes(panel.card)) {
+        selection.select(product.id);
+      }
 
       return;
     }
@@ -282,14 +286,24 @@ function EditorPanel({
   };
 
   if ("card" in panel) {
+    // A card that takes several shows the pieces it already holds checked, beside the ones to add.
+    const picked = CARDS_TAKING_SEVERAL.includes(panel.card)
+      ? draft.items.filter((item) => cardFor(item.product) === panel.card)
+      : [];
+
     return (
       <SlotPicker
         // Keyed by card, so a new card starts on its default tab, and filling an empty card moves
         // the picker onto the new spot without jumping tabs.
         key={panel.card}
         card={panel.card}
-        spot={null}
-        takenProductIds={new Set(draft.items.map((item) => item.product.id))}
+        original={null}
+        pickedSpots={new Map(picked.map((item) => [item.product.id, item.original.id]))}
+        takenProductIds={
+          new Set(
+            draft.items.filter((item) => !picked.includes(item)).map((item) => item.product.id),
+          )
+        }
         {...pickerProps}
       />
     );
@@ -307,7 +321,8 @@ function EditorPanel({
       // The original's card, so the picker holds still if a swap lands on another card's type.
       key={cardFor(current.original)}
       card={cardFor(current.original)}
-      spot={{ original: current.original, currentProductId: current.product.id }}
+      original={current.original}
+      pickedSpots={new Map([[current.product.id, current.original.id]])}
       takenProductIds={
         new Set(draft.items.filter((item) => item !== current).map((item) => item.product.id))
       }

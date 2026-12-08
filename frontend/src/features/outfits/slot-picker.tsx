@@ -39,12 +39,12 @@ import {
 import { useLoadMore } from "@/lib/use-load-more";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
 
-/** The spot being swapped, or null when the picker fills an empty card. */
-type PickerSpot = { original: Product; currentProductId: string };
-
 type SlotPickerProps = {
   card: OutfitCard;
-  spot: PickerSpot | null;
+  /** The original of the spot being swapped, or null when the picker adds to the card. */
+  original: Product | null;
+  /** The products shown checked, each mapped to the origin id of the spot it fills. */
+  pickedSpots: Map<string, string>;
   /** The outfit to ask for suggestions, or null for a draft with no saved outfit behind it. */
   suggestionsOutfitId: string | null;
   /** Products held by the draft's other spots, which can't be picked again. */
@@ -102,10 +102,11 @@ export function slotProductsQuery(
   };
 }
 
-/** Picks a product for one card of the outfit: a swap for a filled spot, or an add for an empty card. */
+/** Picks a product for one card of the outfit: a swap for a filled spot, or an add to the card. */
 export function SlotPicker({
   card,
-  spot,
+  original,
+  pickedSpots,
   suggestionsOutfitId,
   takenProductIds,
   onPick,
@@ -115,29 +116,38 @@ export function SlotPicker({
   const tabs: PickerTab[] =
     suggestionsOutfitId === null ? ["owned", "catalog"] : ["suggested", "owned", "catalog"];
 
-  // Adding to an empty card makes the product its spot's original, and the picker stays open on
+  // Adding to a card that takes one product makes it its spot's original, and the picker moves onto
   // that spot. Suggestions stay on the card's list until the user opens a different spot, so the
   // list they picked from doesn't change.
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
   const suggestionsFor: SuggestionsFor =
-    spot === null || spot.original.id === addedProductId ? { card } : { original: spot.original };
+    original === null || original.id === addedProductId ? { card } : { original };
 
   function pick(product: Product) {
-    if (spot === null) {
+    if (original === null) {
       setAddedProductId(product.id);
     }
 
     onPick(product);
   }
 
-  // Only the spot's current product shows as picked, so unpicking means taking it out of the outfit.
+  // Unpicking a product takes the spot it fills out of the outfit.
   function changePicked(product: Product, picked: boolean) {
     if (picked) {
       pick(product);
-    } else if (spot !== null) {
-      onRemove(spot.original.id);
+
+      return;
     }
+
+    const originId = pickedSpots.get(product.id);
+
+    // Only a picked product shows checked, so only a picked one can be unchecked.
+    if (originId === undefined) {
+      throw new Error(`slot picker: product ${product.id} is not picked`);
+    }
+
+    onRemove(originId);
   }
 
   const [tab, setTab] = useState<PickerTab>(suggestionsOutfitId === null ? "catalog" : "suggested");
@@ -145,7 +155,7 @@ export function SlotPicker({
   const search = useProductSearch(typedSearch);
   useWarmEmbedder();
   const { title, plural } = outfitCard(card);
-  const currentProductId = spot?.currentProductId ?? null;
+  const pickedProductIds = new Set(pickedSpots.keys());
 
   return (
     <Box className="flex h-full min-h-0 flex-col gap-md">
@@ -159,10 +169,10 @@ export function SlotPicker({
           className="justify-self-start"
         />
         <Text variant="subheading">
-          {spot === null ? "Add" : "Edit"} {title}
+          {original === null ? "Add" : "Edit"} {title}
         </Text>
         <Text variant="caption" className="justify-self-end text-secondary">
-          Click an item to {spot === null ? "add" : "swap"}
+          Click an item to {original === null ? "add" : "swap"}
         </Text>
       </header>
       <SearchField
@@ -188,7 +198,7 @@ export function SlotPicker({
             outfitId={suggestionsOutfitId}
             suggestionsFor={suggestionsFor}
             search={search}
-            currentProductId={currentProductId}
+            pickedProductIds={pickedProductIds}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
           />
@@ -198,7 +208,7 @@ export function SlotPicker({
             card={card}
             list="owned"
             search={search}
-            currentProductId={currentProductId}
+            pickedProductIds={pickedProductIds}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
           />
@@ -208,7 +218,7 @@ export function SlotPicker({
             card={card}
             list="catalog"
             search={search}
-            currentProductId={currentProductId}
+            pickedProductIds={pickedProductIds}
             takenProductIds={takenProductIds}
             onPickedChange={changePicked}
           />
@@ -225,7 +235,7 @@ type SuggestedItemsProps = {
   outfitId: string;
   suggestionsFor: SuggestionsFor;
   search: string | undefined;
-  currentProductId: string | null;
+  pickedProductIds: Set<string>;
   takenProductIds: Set<string>;
   onPickedChange: (product: Product, picked: boolean) => void;
 };
@@ -234,7 +244,7 @@ function SuggestedItems({
   outfitId,
   suggestionsFor,
   search,
-  currentProductId,
+  pickedProductIds,
   takenProductIds,
   onPickedChange,
 }: SuggestedItemsProps) {
@@ -279,7 +289,7 @@ function SuggestedItems({
   return (
     <ItemGrid
       products={products.filter((product) => !takenProductIds.has(product.id))}
-      currentProductId={currentProductId}
+      pickedProductIds={pickedProductIds}
       emptyTitle={search === undefined ? "No suggestions yet" : `No suggestions match “${search}”`}
       onPickedChange={onPickedChange}
     />
@@ -338,7 +348,7 @@ type SlotProductsProps = {
   card: OutfitCard;
   list: ProductList;
   search: string | undefined;
-  currentProductId: string | null;
+  pickedProductIds: Set<string>;
   takenProductIds: Set<string>;
   onPickedChange: (product: Product, picked: boolean) => void;
 };
@@ -348,7 +358,7 @@ function SlotProducts({
   card,
   list,
   search,
-  currentProductId,
+  pickedProductIds,
   takenProductIds,
   onPickedChange,
 }: SlotProductsProps) {
@@ -401,7 +411,7 @@ function SlotProducts({
           products: similarProducts,
         }}
         detail={copy.detail}
-        currentProductId={currentProductId}
+        pickedProductIds={pickedProductIds}
         emptyTitle={emptyListTitle(copy, plural, loaded.length, search)}
         onLoadMore={hasNextPage ? loadMore : undefined}
         onPickedChange={onPickedChange}
@@ -422,7 +432,7 @@ type ItemGridProps = {
   /** Shown after products, under the heading, when there are any. */
   similar?: { heading: string; products: Product[] };
   detail?: string;
-  currentProductId: string | null;
+  pickedProductIds: Set<string>;
   emptyTitle: string;
   /** Set while more pages remain; called when the end of the grid scrolls into view. */
   onLoadMore?: () => void;
@@ -433,7 +443,7 @@ function ItemGrid({
   products,
   similar,
   detail,
-  currentProductId,
+  pickedProductIds,
   emptyTitle,
   onLoadMore,
   onPickedChange,
@@ -455,7 +465,7 @@ function ItemGrid({
           bcStamp={product.source === "birdie_and_claire"}
           size="sm"
           selection={{
-            selected: product.id === currentProductId,
+            selected: pickedProductIds.has(product.id),
             onSelectedChange: (selected) => onPickedChange(product, selected),
           }}
         />
