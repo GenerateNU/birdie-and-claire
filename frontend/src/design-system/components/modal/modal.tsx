@@ -79,7 +79,12 @@ export function Modal({
       }}
     >
       <ModalParts.Portal>
-        <ModalParts.Backdrop render={<Scrim className={`fixed inset-0 ${modalFadeClasses}`} />} />
+        {/* Base UI leaves out a nested dialog's backdrop. Rendering it anyway dims the modal under
+            this one, like SidePanel does. */}
+        <ModalParts.Backdrop
+          forceRender
+          render={<Scrim className={`fixed inset-0 ${modalFadeClasses}`} />}
+        />
         <ModalParts.Popup
           aria-labelledby={titleId}
           aria-describedby={message ? messageId : undefined}
