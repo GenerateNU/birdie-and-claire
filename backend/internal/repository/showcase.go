@@ -1,10 +1,9 @@
 package repository
 
-// Temporary showcase exclusions from the December 8 Shopify gallery review. Both totes retain a
-// white block inside the handles. Donna shows a mannequin, Claire a rack, and the Heirloom scarf
-// a studio backdrop. The gift card and pet sweater aren't outfit pieces.
+// These three pieces still show a mannequin (Donna), a rack (Claire), or a studio
+// backdrop (Heirloom) after the outfit canvas removes the background.
 const showcasePick = `(p.shopify_id IS NULL OR p.shopify_id NOT IN (
-	6171258847404, 8658965725356, 7628027723948, 7800523456684, 8464491446444, 7024526950572, 7730438897836
+	7628027723948, 7800523456684, 8464491446444
 ))`
 
 // Prefer the reviewed Shopify media for the showcase. Media IDs are unique across products.
@@ -16,5 +15,6 @@ const showcaseImageOrder = `(pi.shopify_id IN (
 	29017691357356, 28619138400428, 28618635935916, 41799624556716, 29017748865196,
 	28618630889644, 28618889330860, 28618569384108, 28921155420332, 31306652713132,
 	32018540003500, 32018804965548, 32996520100012, 32996516561068, 33691524628652,
-	41797854199980, 41862750765228, 41886963925164, 41862866895020
+	41797854199980, 41862750765228, 41886963925164, 41862866895020,
+	27953277436076, 34294528245932
 )) DESC NULLS LAST, pi.position, pi.id`
