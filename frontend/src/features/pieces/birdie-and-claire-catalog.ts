@@ -3,6 +3,7 @@ import { useQuery, type Query, type QueryClient } from "@tanstack/react-query";
 import {
   listBirdieAndClaireProductsInfiniteQueryKey,
   listBirdieAndClaireProductsOptions,
+  listCurrentUserPiecesInfiniteQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { ListBirdieAndClaireProductsData, ProductCategory } from "@/api/generated/types.gen";
 
@@ -58,17 +59,18 @@ export function useCatalogTabs(): CatalogTab[] {
 
 const catalogSlots = [...new Set(catalogTabs.flatMap((tab) => tab.filter.slot))];
 
-/** Every product some tab shows. A search looks through all of them, not only the open tab's, so
- * a name finds its piece whichever tab is open. */
+/** Every slot covered by a catalog tab. */
 export const wholeCatalogFilter: CatalogFilter = { slot: catalogSlots };
 
 /** The owned pieces some tab shows, for the Selected Items count and panel. */
 export const ownedCatalogFilter: CatalogFilter = { slot: catalogSlots, owned_only: true };
 
-/** Refetches every list of Birdie & Claire products, such as these tabs and the outfit editor's
- * picker. They mark or show owned pieces, so adding or removing one changes them. */
-export function invalidateBirdieAndClaireCatalog(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ predicate: isBirdieAndClaireProductList });
+/** Ownership changes affect both My Pieces and the owned marks in the catalog pickers. */
+export function invalidateOwnedPieces(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: listCurrentUserPiecesInfiniteQueryKey() }),
+    queryClient.invalidateQueries({ predicate: isBirdieAndClaireProductList }),
+  ]);
 }
 
 const [{ _id: productListId }] = listBirdieAndClaireProductsInfiniteQueryKey({

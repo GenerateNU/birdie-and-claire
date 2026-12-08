@@ -350,6 +350,33 @@ func TestPiecesRemove(t *testing.T) {
 	}
 }
 
+func TestClearOwnedBirdieAndClaireProducts(t *testing.T) {
+	db := openTestDB(t)
+	owner, other := insertTestUser(t, db), insertTestUser(t, db)
+	service := services.NewOwnedProductService(repository.New(db))
+	now := time.Now()
+	top := insertCatalogProduct(t, db, models.SourceBirdieAndClaire, models.SlotTop, nil, true, now)
+	inactive := insertCatalogProduct(t, db, models.SourceBirdieAndClaire, models.SlotBottom, nil, false, now)
+	demo := insertCatalogProduct(t, db, models.SourceDemo, models.SlotTop, nil, true, now)
+	pieces := []uuid.UUID{top, inactive, demo}
+	for _, userID := range []uuid.UUID{owner, other} {
+		if err := service.AddOwnedProducts(auth.WithUserID(context.Background(), userID), pieces); err != nil {
+			t.Fatalf("add pieces: %v", err)
+		}
+	}
+	for range 2 {
+		if err := service.ClearOwnedBirdieAndClaireProducts(auth.WithUserID(context.Background(), owner)); err != nil {
+			t.Fatalf("clear pieces: %v", err)
+		}
+	}
+	if got := ownedProductIDs(t, db, owner); !slices.Equal(got, []uuid.UUID{demo}) {
+		t.Errorf("owner's pieces = %v, want only the demo piece", got)
+	}
+	if got := ownedProductIDs(t, db, other); !slices.Equal(got, sortedIDs(pieces...)) {
+		t.Errorf("other user's pieces = %v, want %v", got, pieces)
+	}
+}
+
 func TestPiecesCascadeWithUserAndProduct(t *testing.T) {
 	db := openTestDB(t)
 	repo := repository.New(db).OwnedProduct

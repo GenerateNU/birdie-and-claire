@@ -195,7 +195,7 @@ type ChoiceQuestionProps<T extends string> = {
   title: string;
   /** Welcome back's second line. With one, the title is set larger, as in Figma. */
   subtitle: string | null;
-  options: { value: T; label: string; subtitle?: string }[];
+  options: { value: T; label: string; subtitle?: string; disabled?: boolean }[];
   onSelect: (value: T) => void;
 };
 

@@ -32,6 +32,7 @@ type OwnedProductRepository interface {
 	UpdateOwnedProducts(ctx context.Context, userID uuid.UUID, addIDs, removeIDs []uuid.UUID) error
 	// RemoveOwnedProduct returns ErrNotFound when userID doesn't own the product.
 	RemoveOwnedProduct(ctx context.Context, userID uuid.UUID, productID uuid.UUID) error
+	ClearOwnedBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID) error
 }
 
 type ownedProductRepository struct {
@@ -122,6 +123,17 @@ func (r *ownedProductRepository) RemoveOwnedProduct(ctx context.Context, userID 
 	}
 	if err != nil {
 		return fmt.Errorf("remove owned product %s for user %s: %w", productID, userID, err)
+	}
+	return nil
+}
+
+func (r *ownedProductRepository) ClearOwnedBirdieAndClaireProducts(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, `
+		DELETE FROM owned_products op USING products p
+		WHERE op.user_id = $1 AND op.product_id = p.id AND p.source = $2
+	`, userID, models.SourceBirdieAndClaire)
+	if err != nil {
+		return fmt.Errorf("clear owned Birdie & Claire products for user %s: %w", userID, err)
 	}
 	return nil
 }
