@@ -1,5 +1,5 @@
-import { motion, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
 import beigeLongSleeve from "@/design-system/assets/loading/beige-long-sleeve.png";
 import creamTee from "@/design-system/assets/loading/cream-tee.png";
@@ -10,14 +10,11 @@ import sageLongSleeve from "@/design-system/assets/loading/sage-long-sleeve.png"
 import whiteTop from "@/design-system/assets/loading/white-top.png";
 import { Box, PageHeader } from "@/design-system";
 import {
-  firstLineCycle,
   firstShirtArrives,
   firstShirtLeaves,
   railCycle,
-  secondLineCycle,
   secondShirtArrives,
   secondShirtLeaves,
-  thirdLineCycle,
   thirdShirtArrives,
   thirdShirtLeaves,
 } from "@/features/outfits/create-outfit/loading-screen-motion";
@@ -63,9 +60,6 @@ const shirts = [
   },
 ];
 
-// One per beat, in order. Each slot shows a new phrase every time it comes back.
-const lineCycles = [firstLineCycle, secondLineCycle, thirdLineCycle];
-
 const phrases = [
   "Mixing and matching…",
   "Finding your fit…",
@@ -79,6 +73,11 @@ const phrases = [
 
 // A phrase comes back only after this many others, so none repeats on screen or right after.
 const PHRASE_GAP = 4;
+
+// How long each phrase stays up, fades included. One per hanger beat read as too fast.
+const PHRASE_MS = 2400;
+
+const phraseFade = { duration: 0.3, ease: "easeInOut" } as const;
 
 /** Fetches the rack and shirt drawings ahead of time, since they only load once the screen mounts. */
 export function preloadLoadingScreenImages() {
@@ -132,11 +131,10 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
   );
 }
 
-/** The lines under the rack, one per beat. A line swaps to a random phrase once it has faded out,
- * so the loop doesn't read the same three in the same order. */
+/** The line under the rack: a random phrase every few seconds, so the wait doesn't read the same
+ * few lines in the same order. */
 function LoadingLines() {
   const recentPhrases = useRef<string[]>([]);
-  const shownSinceSwap = useRef(lineCycles.map(() => false));
 
   function drawPhrase() {
     const fresh = phrases.filter((phrase) => !recentPhrases.current.includes(phrase));
@@ -146,43 +144,29 @@ function LoadingLines() {
     return phrase;
   }
 
-  const [slotPhrases, setSlotPhrases] = useState(() => lineCycles.map(drawPhrase));
+  const [phrase, setPhrase] = useState(drawPhrase);
 
-  // Swaps on the frame a line reaches zero, after it has been seen, so a change never shows.
-  function swapWhenHidden(slot: number, opacity: number) {
-    if (opacity > 0) {
-      shownSinceSwap.current[slot] = true;
+  useEffect(() => {
+    const timer = setInterval(() => setPhrase(drawPhrase()), PHRASE_MS);
 
-      return;
-    }
-
-    if (!shownSinceSwap.current[slot]) {
-      return;
-    }
-
-    shownSinceSwap.current[slot] = false;
-    const phrase = drawPhrase();
-    setSlotPhrases((current) => current.map((shown, index) => (index === slot ? phrase : shown)));
-  }
+    return () => clearInterval(timer);
+  }, []);
 
   return (
-    <MotionBox
-      aria-hidden="true"
-      className="grid justify-items-center"
-      initial="still"
-      animate="loop"
-    >
-      {lineCycles.map((variants, slot) => (
+    <Box aria-hidden="true" className="grid justify-items-center">
+      {/* Waits for the old phrase to fade out before the new one fades in. */}
+      <AnimatePresence mode="wait">
         <MotionBox
-          // Slots never reorder, so the index names each one.
-          key={slot}
-          variants={variants}
-          onUpdate={(latest) => swapWhenHidden(slot, Number(latest.opacity))}
-          className="col-start-1 row-start-1 whitespace-nowrap font-serif text-loading-message text-primary"
+          key={phrase}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={phraseFade}
+          className="whitespace-nowrap font-serif text-loading-message text-primary"
         >
-          {slotPhrases[slot]}
+          {phrase}
         </MotionBox>
-      ))}
-    </MotionBox>
+      </AnimatePresence>
+    </Box>
   );
 }

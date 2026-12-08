@@ -120,36 +120,3 @@ export const thirdShirtArrives = shirtArrives({
   wobbleDegrees: [6, -2],
   wobbleEase: fadeEase,
 });
-
-export const firstLineCycle: Variants = {
-  still: { opacity: 1 },
-  loop: {
-    opacity: [0, 1, 1, 0, 0],
-    transition: {
-      opacity: loopTransition([0, 0.15, 0.9, 1.2, 3.55], ["easeIn", "linear", fadeEase, "linear"]),
-    },
-  },
-};
-
-export const secondLineCycle: Variants = {
-  still: { opacity: 0 },
-  loop: {
-    opacity: [0, 0, 1, 1, 0, 0],
-    transition: {
-      opacity: loopTransition(
-        [0, 0.9, 1.2, 2, 2.3, 3.55],
-        ["linear", fadeEase, "linear", fadeEase, "linear"],
-      ),
-    },
-  },
-};
-
-export const thirdLineCycle: Variants = {
-  still: { opacity: 0 },
-  loop: {
-    opacity: [0, 0, 1, 1, 0],
-    transition: {
-      opacity: loopTransition([0, 2, 2.3, 3.4, 3.55], ["linear", fadeEase, "linear", "easeOut"]),
-    },
-  },
-};
