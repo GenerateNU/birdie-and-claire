@@ -16,7 +16,15 @@ type StepScreenProps = {
 
 export function StepScreen({ step, title, description, next, onBack, children }: StepScreenProps) {
   return (
-    <Page className="flex flex-col items-center gap-xxxl">
+    <Page className="relative flex flex-col items-center gap-xxxl">
+      {/* Figma's corner. On a phone it would cover the stepper, so it sits above it instead. */}
+      <Button
+        label="Back"
+        variant="ghost"
+        leadingIcon={ArrowLeftIcon}
+        className="absolute left-md top-md max-sm:static max-sm:self-start"
+        onClick={onBack}
+      />
       <Box className="w-full max-w-content-lg">
         <ProgressStepper
           steps={barSteps.map((barStep) => barStep.label)}
@@ -25,7 +33,7 @@ export function StepScreen({ step, title, description, next, onBack, children }:
       </Box>
       <Box className="flex w-full max-w-content-2xl flex-1 flex-col items-center justify-center gap-lg">
         <Box className="flex flex-col items-center gap-xs text-center">
-          <Text variant="display" className="max-w-content-xl">
+          <Text variant="display" className="max-w-step-title">
             {title}
           </Text>
           {description !== null && (
@@ -36,13 +44,6 @@ export function StepScreen({ step, title, description, next, onBack, children }:
         </Box>
         <Box className="w-full">{children}</Box>
         {next && <Button label="Next" disabled={next.disabled} onClick={next.onClick} />}
-        <Button
-          label="Back"
-          variant="ghost"
-          size="sm"
-          leadingIcon={ArrowLeftIcon}
-          onClick={onBack}
-        />
       </Box>
     </Page>
   );

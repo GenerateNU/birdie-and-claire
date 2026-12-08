@@ -53,6 +53,7 @@ import {
   SidebarWidth,
   SidePanelWidth,
   StampSize,
+  StepTitleWidth,
   StepWidth,
   TextAreaHeight,
   ThumbnailSize,
@@ -160,6 +161,7 @@ export default {
       maxWidth: {
         "landing-features": LandingFeaturesSize.width,
         "empty-state": EmptyStateWidth,
+        "step-title": StepTitleWidth,
         ...Object.fromEntries(
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
         ),

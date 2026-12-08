@@ -49,6 +49,11 @@ export const ContentWidth = {
   "2xl": "1339px",
 } as const;
 
+// The widest a create outfit step's title runs (`max-w-step-title`). Figma sets the weather title on
+// one line at 926px and wraps the specific items and additional info titles, which run 1972px and
+// 962px on one line. 940px fits the first and still wraps the other two where Figma does.
+export const StepTitleWidth = "940px";
+
 export const ScrollAreaHeight = "384px";
 
 // The thin scroll track (`.scrollbar-thin`), from Figma.

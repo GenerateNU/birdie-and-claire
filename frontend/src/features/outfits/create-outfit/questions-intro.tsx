@@ -10,7 +10,14 @@ type QuestionsIntroProps = {
 
 export function QuestionsIntro({ onStart, onSkip, onBack }: QuestionsIntroProps) {
   return (
-    <Page className="flex flex-col items-center justify-center gap-xl text-center">
+    <Page className="relative flex flex-col items-center justify-center gap-xl text-center">
+      <Button
+        label="Back"
+        variant="ghost"
+        leadingIcon={ArrowLeftIcon}
+        className="absolute left-md top-md max-sm:static max-sm:self-start"
+        onClick={onBack}
+      />
       <Box className="flex max-w-content-md flex-col gap-lg">
         <Text variant="display">Sounds like a plan!</Text>
         <Text variant="body-l">
@@ -20,16 +27,7 @@ export function QuestionsIntro({ onStart, onSkip, onBack }: QuestionsIntroProps)
         </Text>
       </Box>
       <Button label="Let’s go" trailingIcon={ArrowRightIcon} onClick={onStart} />
-      <Box className="flex flex-col items-center gap-xs">
-        <Button label="Skip" variant="ghost" size="sm" onClick={onSkip} />
-        <Button
-          label="Back"
-          variant="ghost"
-          size="sm"
-          leadingIcon={ArrowLeftIcon}
-          onClick={onBack}
-        />
-      </Box>
+      <Button label="Skip" variant="ghost" size="sm" onClick={onSkip} />
     </Page>
   );
 }
