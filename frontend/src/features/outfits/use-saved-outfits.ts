@@ -21,19 +21,10 @@ type SavedOutfitsFlow =
   | { status: "error"; message: string; retry: () => void }
   | SavedOutfitsLoaded;
 
-/** The saved outfits in any of `collectionIds`, or every one when it is empty, newest first, a page
- * at a time. */
-export function useSavedOutfits(collectionIds: string[]): SavedOutfitsFlow {
+/** The saved outfits, newest first, a page at a time. */
+export function useSavedOutfits(): SavedOutfitsFlow {
   const { data, isPending, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, refetch } =
-    usePagination(
-      listOutfitsInfiniteOptions({
-        // Left out rather than empty when unfiltered, so the unfiltered list has one cache entry.
-        query: {
-          limit: OUTFIT_LIST_PAGE_SIZE,
-          collection_id: collectionIds.length > 0 ? collectionIds : undefined,
-        },
-      }),
-    );
+    usePagination(listOutfitsInfiniteOptions({ query: { limit: OUTFIT_LIST_PAGE_SIZE } }));
 
   const loadMore = useLoadMore({ fetchNextPage, isFetching, isFetchNextPageError });
 

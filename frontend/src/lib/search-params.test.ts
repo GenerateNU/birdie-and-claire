@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { defaultParseSearch } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { repeatedSearchParam, stringifySearch, uuidsSearchParam } from "@/lib/search-params";
+import { repeatedSearchParam, stringifySearch } from "@/lib/search-params";
 
 describe("stringifySearch", () => {
   test("repeats the key for each value in an array", () => {
@@ -67,12 +67,6 @@ describe("repeatedSearchParam", () => {
       id,
     ]);
     expect(ids.parse("not-a-uuid")).toEqual([]);
-  });
-
-  test("lowercases UUIDs and drops a repeat that differs only in case", () => {
-    const id = crypto.randomUUID();
-
-    expect(uuidsSearchParam.parse([id.toUpperCase(), id])).toEqual([id]);
   });
 
   test("reads the URLs the router makes", () => {

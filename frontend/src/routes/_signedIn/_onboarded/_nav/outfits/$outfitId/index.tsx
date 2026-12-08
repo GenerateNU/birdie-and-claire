@@ -8,16 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 
-import {
-  Box,
-  Button,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  Link,
-  Spinner,
-  Text,
-} from "@/design-system";
+import { Box, Button, EmptyState, ErrorState, Link, Spinner, Text } from "@/design-system";
 import { SaveToCollections } from "@/features/collections/save-to-collections";
 import { ExternalPiecesSection } from "@/features/outfits/external-pieces-section";
 import { OutfitCanvas } from "@/features/outfits/outfit-canvas";
@@ -97,49 +88,52 @@ function OutfitDetailsPage() {
 
   return (
     <main className="flex flex-col gap-xl p-md lg:h-screen lg:flex-row lg:gap-xxxl lg:p-xxl">
-      <Box
-        style={canvasRatioStyle}
-        className="order-2 aspect-[var(--canvas-ratio)] min-w-0 lg:order-none lg:aspect-auto lg:flex-1"
-      >
-        <OutfitCanvas products={products} variant="panel" />
+      {/* On phones the back button leads the page and the canvas follows the header. From lg up they
+          stack in the left column. */}
+      <Box className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-sm">
+        <Button
+          label="Back"
+          variant="secondary"
+          size="sm"
+          leadingIcon={ArrowLeftIcon}
+          onClick={goBack}
+          className="self-start"
+        />
+        <Box
+          style={canvasRatioStyle}
+          className="order-2 aspect-[var(--canvas-ratio)] min-w-0 lg:order-none lg:aspect-auto lg:min-h-0 lg:flex-1"
+        >
+          <OutfitCanvas products={products} variant="panel" />
+        </Box>
       </Box>
       {/* Content-box sizing keeps the content at content-md, while the padding and matching negative
           margin give card hover outlines room inside the scroll area. */}
       <section className="contents lg:-mx-card-hover lg:box-content lg:flex lg:min-h-0 lg:w-content-md lg:flex-col lg:gap-lg lg:overflow-y-auto lg:px-card-hover">
         <header className="order-1 flex shrink-0 flex-col gap-xxs border-b pb-lg">
-          <Box className="flex items-start justify-between gap-sm pb-sm">
-            <IconButton
-              icon={ArrowLeftIcon}
-              label="Back"
-              variant="ghost"
+          <Box className="flex flex-wrap justify-end gap-sm pb-sm">
+            <Link
+              to="/outfits/$outfitId/edit"
+              params={{ outfitId }}
+              variant="secondary"
               size="sm"
-              onClick={goBack}
+              leadingIcon={NotePencilIcon}
+            >
+              Customize
+            </Link>
+            <Button
+              label="Add to Collection"
+              accessibleLabel="Save the outfit to a collection"
+              variant="secondary"
+              size="sm"
+              leadingIcon={BookmarkSimpleIcon}
+              onClick={() => setSavePickerOpen(true)}
             />
-            <Box className="flex flex-wrap justify-end gap-sm">
-              <Link
-                to="/outfits/$outfitId/edit"
-                params={{ outfitId }}
-                variant="secondary"
-                size="sm"
-                leadingIcon={NotePencilIcon}
-              >
-                Customize
-              </Link>
-              <Button
-                label="Add to Collection"
-                accessibleLabel="Save the outfit to a collection"
-                variant="secondary"
-                size="sm"
-                leadingIcon={BookmarkSimpleIcon}
-                onClick={() => setSavePickerOpen(true)}
-              />
-              <Button
-                label="Share"
-                size="sm"
-                leadingIcon={ExportIcon}
-                onClick={() => setShareDialogOpen(true)}
-              />
-            </Box>
+            <Button
+              label="Share"
+              size="sm"
+              leadingIcon={ExportIcon}
+              onClick={() => setShareDialogOpen(true)}
+            />
           </Box>
           <Text variant="display" className="break-words">
             {name}

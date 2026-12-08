@@ -53,12 +53,14 @@ function CollectionsPage() {
           title="No collections yet"
           description="Create a collection to organize your clothing"
           action={{ label: "New collection", icon: PlusIcon, onClick: () => setCreating(true) }}
+          className="my-auto"
         />
       );
     }
 
+    // The tab panel scrolls and so clips, so the padding keeps each card's hover outline inside it.
     return (
-      <ul className="flex flex-wrap gap-lg">
+      <ul className="flex flex-wrap gap-lg p-card-hover -my-card-hover">
         {collections.map((collection) => (
           <li key={collection.id}>
             <CollectionCard

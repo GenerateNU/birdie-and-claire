@@ -1,4 +1,4 @@
-import { CoatHangerIcon } from "@phosphor-icons/react";
+import { CoatHangerIcon, PlusIcon } from "@phosphor-icons/react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState, type RefObject } from "react";
@@ -138,7 +138,13 @@ function OwnedPieces({ categories, piecesRef, onAdd }: OwnedPiecesProps) {
   return (
     // Takes focus after a removal. It wraps the empty state too, so focus survives removing the last
     // piece, when the empty state replaces the list.
-    <Box ref={piecesRef} tabIndex={-1} role="group" aria-label="My pieces" className="focus-ring">
+    <Box
+      ref={piecesRef}
+      tabIndex={-1}
+      role="group"
+      aria-label="My pieces"
+      className="flex flex-1 flex-col focus-ring"
+    >
       {pieces.length === 0 ? (
         <NoPieces filtered={filtered} onAdd={onAdd} />
       ) : (
@@ -184,6 +190,7 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
           label: "Show all pieces",
           onClick: () => void navigate({ to: "/profile/pieces" }),
         }}
+        className="my-auto"
       />
     );
   }
@@ -191,9 +198,10 @@ function NoPieces({ filtered, onAdd }: { filtered: boolean; onAdd: () => void })
   return (
     <EmptyState
       title="No pieces yet"
-      description="Add the Birdie & Claire pieces you own."
+      description="Add the Birdie & Claire pieces you own"
       icon={CoatHangerIcon}
-      action={{ label: "Add items", onClick: onAdd }}
+      action={{ label: "Add piece", icon: PlusIcon, onClick: onAdd }}
+      className="my-auto"
     />
   );
 }

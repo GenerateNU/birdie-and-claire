@@ -19,7 +19,7 @@ function SettingsPage() {
 
   return (
     <>
-      <AllOutfitsPage collectionIds={[]} />
+      <AllOutfitsPage />
       {/* Hidden while the sign out confirmation is up, and back if it's cancelled. */}
       <Modal
         open={!confirmingSignOut}

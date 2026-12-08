@@ -5,7 +5,6 @@ import {
   deleteCollectionMutation,
   getCollectionQueryKey,
   listCollectionsQueryKey,
-  listOutfitsInfiniteQueryKey,
   updateCollectionMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import type { Collection } from "@/api/generated/types.gen";
@@ -44,8 +43,6 @@ export function EditCollection({ collection, startWith, onClose, onDeleted }: Ed
     ...deleteCollectionMutation(),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: listCollectionsQueryKey() });
-      // A saved outfits list filtered to this collection now finds it missing.
-      void queryClient.invalidateQueries({ queryKey: listOutfitsInfiniteQueryKey() });
       // Invalidating would refetch a collection that no longer exists.
       queryClient.removeQueries({
         queryKey: getCollectionQueryKey({ path: { id: collection.id } }),
