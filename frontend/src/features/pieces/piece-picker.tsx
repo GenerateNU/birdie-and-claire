@@ -25,6 +25,7 @@ import {
   invalidateBirdieAndClaireCatalog,
   ownedCatalogFilter,
   useCatalogTabs,
+  wholeCatalogFilter,
   type CatalogFilter,
 } from "@/features/pieces/birdie-and-claire-catalog";
 import {
@@ -177,7 +178,7 @@ export function PiecePicker({ onSaved, fitsPhones = false }: PiecePickerProps) {
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
-            filter={tab.filter}
+            filter={search === undefined ? tab.filter : wholeCatalogFilter}
             search={search}
             isSelected={(product) => isPicked(selection, product)}
             onToggle={(product, pressed) =>
@@ -292,8 +293,8 @@ const catalogLayouts = {
   },
 } as const;
 
-/** One catalog tab's pieces as selectable cards, narrowed by search. Add Items and the occasion
- * flow's Style Birdie & Claire Items picker both use it. */
+/** The catalog pieces `filter` allows as selectable cards, narrowed by search. Add Items and the
+ * occasion flow's Style Birdie & Claire Items picker both use it. */
 export function Catalog({
   filter,
   search,

@@ -56,11 +56,14 @@ export function useCatalogTabs(): CatalogTab[] {
   return catalogTabs.filter((tab) => tab.value !== "shoes");
 }
 
+const catalogSlots = [...new Set(catalogTabs.flatMap((tab) => tab.filter.slot))];
+
+/** Every product some tab shows. A search looks through all of them, not only the open tab's, so
+ * a name finds its piece whichever tab is open. */
+export const wholeCatalogFilter: CatalogFilter = { slot: catalogSlots };
+
 /** The owned pieces some tab shows, for the Selected Items count and panel. */
-export const ownedCatalogFilter: CatalogFilter = {
-  slot: [...new Set(catalogTabs.flatMap((tab) => tab.filter.slot))],
-  owned_only: true,
-};
+export const ownedCatalogFilter: CatalogFilter = { slot: catalogSlots, owned_only: true };
 
 /** Refetches every list of Birdie & Claire products, such as these tabs and the outfit editor's
  * picker. They mark or show owned pieces, so adding or removing one changes them. */

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BirdieAndClaireProductResponse } from "@/api/generated/types.gen";
 import { Box, Button, ItemCard, SearchField, SidePanel, TabBar } from "@/design-system";
 import { withIncludedProduct } from "@/features/outfits/create-outfit/included-products";
-import { useCatalogTabs } from "@/features/pieces/birdie-and-claire-catalog";
+import { useCatalogTabs, wholeCatalogFilter } from "@/features/pieces/birdie-and-claire-catalog";
 import { Catalog } from "@/features/pieces/piece-picker";
 import { SEARCH_MAX_LENGTH, useProductSearch } from "@/features/pieces/product-search";
 import { useWarmEmbedder } from "@/lib/use-warm-embedder";
@@ -72,7 +72,7 @@ export function IncludedProductsPicker({ initialProducts, onStyle }: IncludedPro
           <Catalog
             // Keyed by tab, so a new tab doesn't show the last tab's results while loading.
             key={tab.value}
-            filter={tab.filter}
+            filter={search === undefined ? tab.filter : wholeCatalogFilter}
             search={search}
             isSelected={(product) => products.some((picked) => picked.id === product.id)}
             onToggle={toggle}
