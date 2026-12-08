@@ -14,6 +14,15 @@ export const OnboardingWidth = {
   next: "200px",
 } as const;
 
+// The Settings modal's fixed height (`h-settings-modal`), the nav down its left (`w-settings-nav`),
+// and the footer's padding (`py-settings-footer`), from Figma's Settings v2 frames. Its width is the
+// large modal's. No spacing token has the footer's 20px.
+export const SettingsModalSize = {
+  height: "680px",
+  navWidth: "232px",
+  footerPaddingY: "1.25rem",
+} as const;
+
 // A side panel's fixed width (`w-side-panel`), from Figma: two small item cards, the gap between
 // them, and the padding.
 export const SidePanelWidth = "296px";
@@ -60,11 +69,9 @@ export const ScrollAreaHeight = "384px";
 export const ScrollbarWidth = "4px";
 
 // Fixed width and photo height of an image option card (`w-card-*`, `h-card-*`), from Figma: sm is
-// for neckline, bottoms and shoes, lg for occasion and style vibe, xxs and xs for the Style
-// Preferences modal's view and edit states. A fixed width makes long labels wrap instead of
-// widening one card.
+// for neckline, bottoms and shoes, lg for occasion and style vibe, xs for the options in Settings'
+// style preferences. A fixed width makes long labels wrap instead of widening one card.
 export const CardSize = {
-  xxs: { width: "100px", photoHeight: "100px" },
   xs: { width: "120px", photoHeight: "120px" },
   sm: { width: "140px", photoHeight: "140px" },
   lg: { width: "236px", photoHeight: "290px" },

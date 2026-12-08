@@ -86,6 +86,8 @@ export { MenuPanel } from "@/design-system/components/menu/menu-panel";
 
 export { Modal } from "@/design-system/components/modal/modal";
 
+export { modalFadeClasses } from "@/design-system/components/modal/modal-fade";
+
 export { ModalPanel } from "@/design-system/components/modal/modal-panel";
 
 export { Scrim } from "@/design-system/components/modal/scrim";

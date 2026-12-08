@@ -12,11 +12,19 @@ const levelClasses = {
   main: "h-xxl w-full gap-xs px-sm",
   sub: "h-xl w-full gap-sm pl-xxl pr-sm",
   collapsed: "size-xxl justify-center",
+  // Figma's Settings / Nav Item: 44px tall, which the 20px icon and 12px padding make.
+  settings: "w-full gap-sm p-sm",
 } as const;
 
 // An active row keeps its fill on hover, so the two never look alike. A sub row has no fill at all,
 // only the tick.
 function stateClasses(level: keyof typeof levelClasses, active: boolean) {
+  if (level === "settings") {
+    return active
+      ? "border-l-thick border-primary bg-background text-label-l-strong text-primary"
+      : "text-label-l text-secondary hover:bg-hover hover:text-primary";
+  }
+
   if (active) {
     return level === "sub"
       ? "text-label-l-strong text-primary"
@@ -39,13 +47,13 @@ type NavItemCommon = {
 
 type NavItemProps = NavItemCommon &
   (
-    | { level: "main" | "collapsed"; icon: Icon }
+    | { level: "main" | "collapsed" | "settings"; icon: Icon }
     // A sub item is indented text under a main item.
     | { level: "sub"; icon?: undefined }
   );
 
 /**
- * One sidebar row. A collapsed row shows only its icon, so it carries the label as its accessible
+ * One sidebar or Settings nav row. A collapsed row shows only its icon, so it carries the label as its accessible
  * name and a native tooltip.
  */
 export function NavItem(props: NavItemProps) {
