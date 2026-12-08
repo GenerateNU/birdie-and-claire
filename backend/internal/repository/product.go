@@ -196,10 +196,11 @@ func (r *productRepository) FindActiveBirdieAndClaireProducts(ctx context.Contex
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		WHERE p.id = ANY($1::uuid[]) AND p.active AND p.source = 'birdie_and_claire'
+			AND `+showcasePick+`
 		ORDER BY array_position($1::uuid[], p.id), p.id
 	`, productIDs)
 	if err != nil {
@@ -256,6 +257,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 			) all_tags
 			WHERE p.embedding IS NOT NULL
 				AND p.active
+				AND `+showcasePick+`
 				AND p.slot = $2
 				-- a NULL list matches no tag
 				AND NOT EXISTS (SELECT 1 FROM unnest(all_tags.excludable_tags) tag WHERE tag = ANY($3::text[]))
@@ -277,7 +279,7 @@ func (r *productRepository) FindSimilar(ctx context.Context, params FindSimilarP
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = r.id
-			ORDER BY pi.position, pi.id
+			ORDER BY `+showcaseImageOrder+`
 			LIMIT 1
 		) first_image ON true
 		ORDER BY r.score, r.id
@@ -440,6 +442,7 @@ func (r *productRepository) ListUnownedProducts(ctx context.Context, userID uuid
 			SELECT p.id, p.created_at AS sorted_at
 			FROM products p
 			WHERE NOT EXISTS (SELECT 1 FROM owned_products op WHERE op.user_id = $1 AND op.product_id = p.id)
+				AND ` + showcasePick + `
 		`
 	}, userID, params, func(product models.ProductResponse, _ time.Time, _ bool) models.ProductResponse {
 		return product
@@ -511,7 +514,7 @@ func (r *productRepository) FindSimilarBirdieAndClaireProducts(ctx context.Conte
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = r.id
-			ORDER BY pi.position, pi.id
+			ORDER BY ` + showcaseImageOrder + `
 			LIMIT 1
 		) first_image ON true
 		ORDER BY r.distance, r.id
@@ -552,6 +555,7 @@ func birdieAndClaireMatchingRows(filter models.BirdieAndClaireProductFilter) (pr
 			FROM products p
 			WHERE p.source = 'birdie_and_claire'
 				AND p.active
+				AND ` + showcasePick + `
 				AND p.slot::text = ANY(` + slots + `::text[])
 				AND ` + productTypeConditions(productType, excludeProductType) + `
 				AND ` + secondaryTypeConditions(secondaryTypes, excludeSecondaryTypes) + `
@@ -670,7 +674,7 @@ func listProductPage[T any](
 			SELECT pi.url
 			FROM product_images pi
 			WHERE pi.product_id = p.id
-			ORDER BY pi.position, pi.id
+			ORDER BY ` + showcaseImageOrder + `
 			LIMIT 1
 		) first_image ON true
 		ORDER BY page.sorted_at DESC, page.id DESC
