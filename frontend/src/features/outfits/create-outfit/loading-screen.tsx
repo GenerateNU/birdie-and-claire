@@ -80,17 +80,14 @@ type LoadingScreenProps = {
 };
 
 export function LoadingScreen({ occasion }: LoadingScreenProps) {
-  // MotionConfig's reducedMotion only drops transforms, and the fades would keep looping.
-  const phase = useReducedMotion() ? "still" : "loop";
+  const railPhase = useReducedMotion() ? "still" : "loop";
 
   return (
     <Box className="flex min-h-screen flex-col">
       <PageHeader title={occasion} logoTo="/" actions={null} />
-      <MotionBox
+      <Box
         role="status"
         className="flex flex-1 flex-col items-center justify-center gap-loading-lines"
-        initial={phase}
-        animate={phase}
       >
         <span className="sr-only">Styling your outfit…</span>
         {/* One fixed cell the rack's size, so the rack is what centers and the rail hangs past it. */}
@@ -100,6 +97,8 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
         >
           <img src={rack} alt="" className="col-start-1 row-start-1 size-full" />
           <MotionBox
+            initial="still"
+            animate={railPhase}
             variants={railCycle}
             className="col-start-1 row-start-1 ml-loading-rail mt-xxs grid self-start justify-self-start"
           >
@@ -115,7 +114,12 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
             ))}
           </MotionBox>
         </Box>
-        <Box aria-hidden="true" className="grid justify-items-center">
+        <MotionBox
+          aria-hidden="true"
+          className="grid justify-items-center"
+          initial="still"
+          animate="loop"
+        >
           {lines.map((line) => (
             <MotionBox
               key={line.text}
@@ -125,8 +129,8 @@ export function LoadingScreen({ occasion }: LoadingScreenProps) {
               {line.text}
             </MotionBox>
           ))}
-        </Box>
-      </MotionBox>
+        </MotionBox>
+      </Box>
     </Box>
   );
 }

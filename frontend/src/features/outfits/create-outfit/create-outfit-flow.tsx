@@ -41,6 +41,7 @@ import { QuestionsIntro } from "@/features/outfits/create-outfit/questions-intro
 import { ResultsScreen } from "@/features/outfits/create-outfit/results-screen";
 import { Review } from "@/features/outfits/create-outfit/review";
 import { StepScreen } from "@/features/outfits/create-outfit/step-screen";
+import styles from "@/features/outfits/create-outfit/occasion-flow.module.css";
 
 /** The occasion questions, from the greeting to the results. Back on the greeting leaves the flow. */
 export function CreateOutfitFlow() {
@@ -246,7 +247,7 @@ export function CreateOutfitFlow() {
         next={{ onClick: () => advanceTo("specifics"), disabled: vibe === null }}
         onBack={() => goBackTo("weather")}
       >
-        <Box className="flex flex-wrap justify-center gap-lg">
+        <Box className={styles.choices}>
           {vibeCards.map((card) => (
             <ImageOptionCard
               key={card.vibe}
@@ -362,7 +363,7 @@ export function CreateOutfitFlow() {
     return (
       <Page className="flex flex-col items-center justify-center gap-xl">
         <Text variant="display">What’s the occasion?</Text>
-        <Box className="flex flex-wrap items-start justify-center gap-lg">
+        <Box className={styles.choices}>
           {occasions.map(({ name, src }) => (
             <ImageOptionCard
               key={name}

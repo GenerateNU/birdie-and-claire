@@ -15,7 +15,6 @@ import { FocusRing } from "./src/design-system/tokens/focus-ring";
 import {
   AddTileSize,
   AspectRatio,
-  AuthCardWidth,
   CanvasPanelPadding,
   CardHoverOutlineWidth,
   CardOverlayInset,
@@ -58,6 +57,7 @@ import {
   TextAreaHeight,
   ThumbnailSize,
   TileSize,
+  VerifiedIconSize,
 } from "./src/design-system/tokens/layout";
 import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
@@ -125,6 +125,7 @@ export default {
         "sidebar-collapsed": SidebarWidth.collapsed,
         "logo-sidebar": LogoSize.sidebar.width,
         "logo-header": LogoSize.header.width,
+        "logo-auth": LogoSize.auth.width,
         "logo-onboarding": LogoSize.onboarding.width,
         "loading-rack": LoadingRackSize.width,
         ...Object.fromEntries(
@@ -158,7 +159,6 @@ export default {
       },
       maxWidth: {
         "landing-features": LandingFeaturesSize.width,
-        "auth-card": AuthCardWidth,
         "empty-state": EmptyStateWidth,
         ...Object.fromEntries(
           Object.entries(ContentWidth).map(([key, value]) => [`content-${key}`, value]),
@@ -197,6 +197,7 @@ export default {
         "help-tour-demo": HelpTourSize.demoHeight,
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
+        "logo-auth": LogoSize.auth.height,
         "logo-onboarding": LogoSize.onboarding.height,
         "loading-rack": LoadingRackSize.height,
         ...Object.fromEntries(
@@ -232,6 +233,7 @@ export default {
         control: ControlSize,
         "radio-dot": RadioDotSize,
         "empty-state-icon": EmptyStateIconSize,
+        "verified-icon": VerifiedIconSize,
         "stamp-md": StampSize.md,
         "stamp-sm": StampSize.sm,
         "avatar-sm": AvatarSize.sm,
@@ -243,7 +245,7 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addBase, addComponents, theme }) => {
+    plugin(({ addBase, addComponents }) => {
       // An array, because an object can hold only one "@font-face" key.
       addBase([
         {
@@ -283,14 +285,6 @@ export default {
             backgroundColor: BackgroundColor.background,
             fontFamily: FontFamily.sans.join(", "),
             color: TextColor.primary,
-          },
-        },
-        // Onboarding's crossfade between steps, timed like the Figma prototype's. It's the app's
-        // only view transition.
-        {
-          "::view-transition-old(root), ::view-transition-new(root)": {
-            animationDuration: theme("transitionDuration.300"),
-            animationTimingFunction: theme("transitionTimingFunction.out"),
           },
         },
       ]);

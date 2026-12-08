@@ -1,7 +1,6 @@
-import { CheckCircleIcon } from "@phosphor-icons/react";
-
+import verifiedCheck from "@/design-system/assets/auth/verified-check.svg";
 import { Box, Text, TextButton } from "@/design-system";
-import { AuthScreen } from "@/features/auth/auth-screen";
+import { AuthRise } from "@/features/auth/auth-screen";
 
 type VerifiedScreenProps = {
   onContinue: () => void;
@@ -9,23 +8,31 @@ type VerifiedScreenProps = {
 
 export function VerifiedScreen({ onContinue }: VerifiedScreenProps) {
   return (
-    <AuthScreen>
-      <Box role="status" className="flex flex-col items-center gap-lg">
-        <Box className="flex flex-col items-center gap-md">
-          <CheckCircleIcon aria-hidden="true" className="size-xxl text-success" />
+    <Box role="status" className="flex flex-col items-center gap-lg">
+      <Box className="flex flex-col items-center gap-md">
+        <img src={verifiedCheck} alt="" className="size-verified-icon" />
+        {/* Held back until the check is drawing, as in the prototype. */}
+        <AuthRise index={6}>
           <Text variant="heading-m" className="text-success">
             Verified
           </Text>
-        </Box>
-        <Text variant="heading-m" className="italic">
-          Welcome to the styler!
-        </Text>
-        <Text variant="caption" className="text-center uppercase">
-          Click{" "}
-          <TextButton label="HERE" onClick={onContinue} typography="body-s" className="underline" />{" "}
-          if you aren't redirected automatically
-        </Text>
+        </AuthRise>
       </Box>
-    </AuthScreen>
+      <AuthRise index={9}>
+        <Text variant="heading-m-italic">Welcome to the styler!</Text>
+      </AuthRise>
+      <AuthRise index={12}>
+        <Text variant="overline" className="text-center sm:whitespace-nowrap">
+          Click{" "}
+          <TextButton
+            label="HERE"
+            onClick={onContinue}
+            typography="overline"
+            className="underline"
+          />{" "}
+          if you aren’t redirected automatically
+        </Text>
+      </AuthRise>
+    </Box>
   );
 }

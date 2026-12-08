@@ -1,0 +1,182 @@
+.flow main {
+  min-height: 100dvh;
+  padding: min(3dvh, 2rem) min(4vw, 2rem);
+}
+
+.choices {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  gap: min(1.5vw, 1.5rem);
+}
+
+.flow main :global(.py-xl) {
+  padding-block: min(2dvh, 2rem);
+}
+
+.flow :global(.gap-loading-lines) {
+  overflow-x: clip;
+}
+
+.choices > button {
+  min-width: 0;
+  max-width: min(18%, 26dvh);
+}
+
+.choices :global(.h-card-lg),
+.choices :global(.h-add-tile-lg) {
+  height: auto;
+  aspect-ratio: 236 / 290;
+}
+
+.results {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: min(5dvh, 3rem);
+  padding: 0 min(4vw, 3rem) min(4dvh, 3rem);
+}
+
+.outfits {
+  display: flex;
+  justify-content: center;
+  container-type: size;
+  flex: 1;
+  gap: min(3vw, 3rem);
+}
+
+/* Figma's result cards are 401.6 × 502. Fit the row to whichever axis runs out first. */
+.outfits > div {
+  width: min(25.1rem, 80cqh);
+  min-width: 0;
+  align-self: flex-start;
+}
+
+.outfits :global(.h-outfit-lg) {
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+
+/* A piece whose cut-out lands after its card has faded in fades in too, instead of popping in. */
+@media (prefers-reduced-motion: no-preference) {
+  .outfits img {
+    animation: appear 400ms ease-out both;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.detail {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+@media (max-width: 760px), (max-height: 740px) {
+  .flow main,
+  .flow main :global(.gap-lg),
+  .flow main :global(.gap-xl) {
+    gap: min(2dvh, 1rem);
+  }
+
+  .flow :global(.text-display),
+  .flow :global(.text-headline) {
+    font-size: clamp(1.75rem, min(7vw, 7dvh), 3rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, min(40vw, 15dvh)));
+  }
+
+  .choices > button {
+    width: 100%;
+    max-width: none;
+    gap: 0.25rem;
+  }
+
+  .choices :global(.text-heading-s) {
+    font-size: 0.875rem;
+  }
+
+  .choices :global(.h-card-lg) {
+    height: min(18dvh, 10rem);
+  }
+
+  .choices > :global(.h-add-tile-lg) {
+    grid-column: span 2;
+    flex-direction: row;
+    aspect-ratio: auto;
+    padding: 0.5rem;
+  }
+
+  .flow main ol {
+    justify-content: space-between;
+    padding: 0 2rem;
+  }
+
+  .flow main ol li {
+    flex-shrink: 1;
+  }
+
+  .flow main ol span {
+    font-size: 0.58rem;
+    letter-spacing: normal;
+  }
+
+  .flow :global(.w-tile) {
+    width: min(28vw, 7rem);
+    height: min(10dvh, 5rem);
+    padding: 0.25rem;
+    gap: 0;
+  }
+
+  .flow header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .flow header img {
+    width: min(20vw, 6rem);
+    height: auto;
+  }
+
+  .flow header h1 {
+    font-size: 1.25rem;
+  }
+
+  .flow :global(.w-tile) svg {
+    margin-bottom: 0;
+    height: 1.5rem;
+  }
+
+  .detail {
+    flex-direction: column;
+  }
+
+  .detail > div {
+    min-height: 0;
+    padding: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .detail :global(.w-outfit-lg) {
+    max-width: 100%;
+  }
+
+  .detail > :last-child {
+    max-height: 30dvh;
+  }
+}

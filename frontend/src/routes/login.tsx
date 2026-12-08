@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 
+import { AuthScreen } from "@/features/auth/auth-screen";
 import { LoginEmailScreen } from "@/features/auth/login-email-screen";
 import { forgetReturnPath, rememberReturnPath } from "@/features/auth/return-path";
 import { SignupScreen } from "@/features/auth/signup-screen";
@@ -30,6 +31,18 @@ function Login() {
     }
   }, [redirect]);
 
+  return (
+    <AuthScreen step={flow.step} cardWidth={flow.step === "verified" ? "verified" : "form"}>
+      <LoginStep flow={flow} />
+    </AuthScreen>
+  );
+}
+
+type LoginStepProps = {
+  flow: ReturnType<typeof useAuthFlow>;
+};
+
+function LoginStep({ flow }: LoginStepProps) {
   if (flow.step === "verified") {
     return <VerifiedScreen onContinue={flow.leaveVerified} />;
   }

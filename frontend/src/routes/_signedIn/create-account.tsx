@@ -13,7 +13,7 @@ import {
   requireAccountStatus,
   signOut,
 } from "@/features/account/account";
-import { AuthScreen } from "@/features/auth/auth-screen";
+import { AuthHeading, AuthRise, AuthScreen } from "@/features/auth/auth-screen";
 
 export const Route = createFileRoute("/_signedIn/create-account")({
   beforeLoad: ({ context }) => requireAccountStatus(context, ["none"]),
@@ -58,37 +58,42 @@ function CreateAccount() {
   const busy = createMutation.isPending || headingHome;
 
   return (
-    <AuthScreen title="Create an Account">
+    <AuthScreen step="create-account" cardWidth="form">
+      <AuthHeading title="Create an Account" />
       <Form form={form} className="flex flex-col items-center gap-lg">
         <form.Field name="first_name">
           {(field) => (
-            <TextField
-              label="First name"
-              placeholder="Enter your first name"
-              autoComplete="given-name"
-              className="w-full"
-              // The endpoint caps each name at 100 characters.
-              maxLength={100}
-              aria-required
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-              error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
-            />
+            <AuthRise index={1} className="w-full">
+              <TextField
+                label="First name"
+                placeholder="Enter your first name"
+                autoComplete="given-name"
+                className="w-full"
+                // The endpoint caps each name at 100 characters.
+                maxLength={100}
+                aria-required
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                error={field.state.meta.isValid ? undefined : FIRST_NAME_ERROR}
+              />
+            </AuthRise>
           )}
         </form.Field>
         <form.Field name="last_name">
           {(field) => (
-            <TextField
-              label="Last name (optional)"
-              placeholder="Enter your last name"
-              autoComplete="family-name"
-              className="w-full"
-              maxLength={100}
-              value={field.state.value}
-              onValueChange={field.handleChange}
-              onBlur={field.handleBlur}
-            />
+            <AuthRise index={2} className="w-full">
+              <TextField
+                label="Last name (optional)"
+                placeholder="Enter your last name"
+                autoComplete="family-name"
+                className="w-full"
+                maxLength={100}
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+              />
+            </AuthRise>
           )}
         </form.Field>
         {createMutation.isError && !headingHome && (
@@ -96,19 +101,23 @@ function CreateAccount() {
             Couldn't create your account. Try again.
           </Text>
         )}
-        <Button
-          label="Create account"
-          type="submit"
-          className="w-full"
-          loading={busy}
-          loadingLabel="Creating…"
-        />
-        <TextButton
-          label="Sign out"
-          leadingIcon={ArrowLeftIcon}
-          onClick={() => void signOut()}
-          disabled={busy}
-        />
+        <AuthRise index={3} className="flex w-full flex-col">
+          <Button
+            label="Create account"
+            type="submit"
+            className="w-full"
+            loading={busy}
+            loadingLabel="Creating…"
+          />
+        </AuthRise>
+        <AuthRise index={4}>
+          <TextButton
+            label="Sign out"
+            leadingIcon={ArrowLeftIcon}
+            onClick={() => void signOut()}
+            disabled={busy}
+          />
+        </AuthRise>
       </Form>
     </AuthScreen>
   );

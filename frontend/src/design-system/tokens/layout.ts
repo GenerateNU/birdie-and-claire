@@ -8,7 +8,7 @@ export const ModalImageWidth = "360px";
 // photo down the left, the welcome card, the answer rows, the stepper, and the Next button.
 export const OnboardingWidth = {
   photo: "400px",
-  card: "591px",
+  card: "582px",
   choices: "565px",
   stepper: "468px",
   next: "200px",
@@ -31,8 +31,13 @@ export const EmptyStateWidth = "400px";
 // The square behind an empty state's icon (`size-empty-state-icon`), from Figma.
 export const EmptyStateIconSize = "56px";
 
-// The login and sign-up card's width (`max-w-auth-card`), from Figma's Login and Sign up frames.
-export const AuthCardWidth = "440px";
+// The check icon on the Verified screen (`size-verified-icon`), from Figma: an 84px box with the
+// circle 2px inside it.
+export const VerifiedIconSize = "84px";
+
+// The login and sign-up card's width, from Figma's Login and Sign up frames. Verified's card is wider,
+// so its caption fits on one line.
+export const AuthCardWidth = { form: "440px", verified: "518px" } as const;
 
 // Widths for page content, narrowest first. Each becomes `max-w-content-<key>` and
 // `w-content-<key>`.
@@ -218,11 +223,13 @@ export const SidebarWidth = { expanded: "15rem", collapsed: "4.5rem" } as const;
 // The page header's height (`h-page-header`), from Figma.
 export const PageHeaderHeight = "5rem";
 
-// The logo's box in the sidebar and the page header (`w-logo-*`, `h-logo-*`), from Figma. The image
-// has an empty top edge that the box crops with `object-cover object-bottom`.
+// The logo's box in the sidebar, the page header, and above the login and sign-up card (`w-logo-*`,
+// `h-logo-*`), from Figma. The image has an empty top edge that the box crops with
+// `object-cover object-bottom`.
 export const LogoSize = {
   sidebar: { width: "9.375rem", height: "2.9375rem" },
   header: { width: "11.25rem", height: "3.5625rem" },
+  auth: { width: "12.5rem", height: "3.9375rem" },
   onboarding: { width: "20.75rem", height: "6.5625rem" },
 } as const;
 

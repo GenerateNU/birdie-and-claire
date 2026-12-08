@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { motion, type Variants } from "motion/react";
 import { useRef, useState } from "react";
 
 import {
@@ -23,11 +24,22 @@ import {
   Text,
   useToast,
 } from "@/design-system";
+import { Spacing } from "@/design-system/tokens/spacing";
 import { AnswerList } from "@/features/outfits/create-outfit/answer-list";
 import type { Step } from "@/features/outfits/create-outfit/create-outfit-options";
 import { defaultOutfitName } from "@/features/outfits/default-outfit-name";
 import { OutfitCollage } from "@/features/outfits/outfit-collage";
 import { useLeaveGuard } from "@/features/outfits/use-leave-guard";
+import styles from "@/features/outfits/create-outfit/occasion-flow.module.css";
+
+const MotionBox = motion.create(Box);
+
+// Slower than the app's default transition, so the outfits arrive one by one. Reduced motion keeps
+// the fade and drops the rise.
+const outfitReveal: Variants = {
+  hidden: { opacity: 0, y: Spacing.xl },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } },
+};
 
 type ResultsScreenProps = {
   occasion: string;
@@ -116,7 +128,8 @@ export function ResultsScreen({
   }
 
   return (
-    <Box className="flex h-screen flex-col">
+    // Clips the outfits' rise, which would otherwise flash a scrollbar while they settle.
+    <Box className="flex h-dvh flex-col overflow-hidden">
       <PageHeader
         title={occasion}
         logoTo="/"
@@ -159,7 +172,7 @@ export function ResultsScreen({
           />
         </Box>
         {selectedIndex !== null && selected ? (
-          <Box className="flex min-h-0 flex-1">
+          <Box className={styles.detail}>
             <Box className="flex min-h-0 flex-1 flex-col items-center justify-center gap-xxl p-xxxl">
               {/* Shrinks on a short screen, so the buttons stay on it without the page scrolling. */}
               <Box className="h-outfit-lg min-h-0 w-outfit-lg bg-surface">
@@ -195,19 +208,23 @@ export function ResultsScreen({
             </Box>
           </Box>
         ) : (
-          <Box className="flex flex-col items-center gap-xxxl overflow-y-auto px-xxxl pb-xxxl">
+          <Box className={styles.results}>
             <Box className="flex flex-col items-center gap-xs text-center">
               <Text variant="headline">Select your favorite outfit</Text>
               <Text variant="caption" className="text-secondary">
                 You can finetune it after.
               </Text>
             </Box>
-            <Box className="flex flex-wrap justify-center gap-xxxl">
-              {outfits.map((outfit, index) => {
-                return (
+            <MotionBox
+              className={styles.outfits}
+              initial="hidden"
+              animate="shown"
+              transition={{ staggerChildren: 0.2 }}
+            >
+              {outfits.map((outfit, index) => (
+                // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
+                <MotionBox key={index} variants={outfitReveal}>
                   <OutfitCard
-                    // An outfit's place in the list is its only identity: outfit n takes each slot's nth match.
-                    key={index}
                     mode="browse"
                     size="lg"
                     showFooter={false}
@@ -216,9 +233,9 @@ export function ResultsScreen({
                     image={<OutfitCollage products={outfitPieces(outfit)} />}
                     onOpen={() => setSelectedIndex(index)}
                   />
-                );
-              })}
-            </Box>
+                </MotionBox>
+              ))}
+            </MotionBox>
           </Box>
         )}
       </Box>

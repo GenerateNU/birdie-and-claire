@@ -4,6 +4,12 @@ import type { Icon } from "@phosphor-icons/react";
 import { textLinkBaseClasses } from "@/design-system/components/links/text-link-classes";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
+const typographyClasses = {
+  "label-l": "text-label-l",
+  "body-s": "text-body-s",
+  overline: "text-overline",
+} as const;
+
 type TextButtonProps = {
   label: string;
   accessibleLabel?: string;
@@ -11,7 +17,7 @@ type TextButtonProps = {
   onClick: () => void;
   disabled?: boolean;
   className?: string;
-  typography?: "label-l" | "body-s";
+  typography?: keyof typeof typographyClasses;
 };
 
 export function TextButton({
@@ -30,7 +36,7 @@ export function TextButton({
       disabled={disabled}
       aria-label={accessibleLabel}
       className={joinClasses(
-        `inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkBaseClasses} ${typography === "body-s" ? "text-body-s" : "text-label-l"}`,
+        `inline-flex items-center gap-xs disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:no-underline ${textLinkBaseClasses} ${typographyClasses[typography]}`,
         className,
       )}
     >

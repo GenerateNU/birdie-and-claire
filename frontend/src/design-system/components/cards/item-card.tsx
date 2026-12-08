@@ -94,7 +94,8 @@ export function ItemCard({
   } = sizeClasses[size];
 
   const selected = selection?.selected ?? false;
-  const showHover = !disabled;
+  // A selected card already shows its outline, so it drops the hover look.
+  const showHover = !disabled && !selected;
 
   return (
     <Box
