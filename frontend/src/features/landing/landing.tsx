@@ -4,6 +4,7 @@ import { Box, Link, Text } from "@/design-system";
 import { FeatureSections } from "@/features/landing/feature-sections";
 import { FeatureThread } from "@/features/landing/feature-thread";
 import { LandingHeader } from "@/features/landing/landing-header";
+import { useParallax } from "@/features/landing/use-parallax";
 
 type LandingProps = {
   signedIn: boolean;
@@ -41,14 +42,17 @@ type HeroProps = {
 };
 
 function Hero({ signedIn }: HeroProps) {
+  const photoRef = useParallax<HTMLImageElement>({ strength: 0.08, maxShift: 48, mode: "crop" });
+
   return (
     // Even on ultrawide screens, the crop needs enough height to fit the model's head.
     <Box className="relative flex min-h-[22vw] flex-col items-center justify-center gap-lg overflow-hidden px-md py-xxxl text-inverse lg:px-xxxl">
-      {/* The model's face is at 70% across and 18% down in the source photo. */}
+      {/* Clamp the drift to the photo edges and keep the model's head inside the crop. */}
       <img
+        ref={photoRef}
         src={heroPhoto}
         alt=""
-        className="absolute inset-0 size-full object-cover object-[70%_18%]"
+        className="absolute inset-0 size-full object-cover object-[70%_clamp(100%,clamp(-7.8vw,calc(18%_+_var(--parallax-y,0px)),calc(100%_+_51vw)),0px)]"
       />
       <Box className="absolute inset-0 bg-photo-overlay" />
       {/* Figma's hero text is 1054px wide, about the feature column, so the title fits on one line. */}
