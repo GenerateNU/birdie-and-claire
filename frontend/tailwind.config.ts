@@ -66,9 +66,6 @@ import { Shadow } from "./src/design-system/tokens/shadow";
 import { Spacing } from "./src/design-system/tokens/spacing";
 import { FontFamily, TypeScale } from "./src/design-system/tokens/typography";
 
-// The landing header at lg and up, where it's sticky: its logo, padding, and bottom border.
-const landingHeaderHeight = `calc(${LogoSize.header.height} + ${Spacing.xxl} * 2 + ${BorderWidth.DEFAULT})`;
-
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
@@ -213,7 +210,6 @@ export default {
         "item-md": ItemCardSize.md.photoHeight,
         "outfit-slot-photo": OutfitSlotSize.minPhotoHeight,
         // The landing hero fills the viewport below the sticky header, like the Figma frame.
-        "landing-hero": `calc(100svh - ${landingHeaderHeight})`,
       },
       padding: {
         "canvas-panel-x": CanvasPanelPadding.x,
