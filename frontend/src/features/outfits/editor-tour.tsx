@@ -1,12 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import {
-  ArrowUUpLeftIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  PauseIcon,
-  PlayIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowUUpLeftIcon, PauseIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -16,6 +9,13 @@ import { EditorTourDemo, type TourClick, type TourDemo } from "@/features/outfit
 const CHAPTERS = ["Add", "Swap", "Hide", "Remove"] as const;
 
 type Chapter = (typeof CHAPTERS)[number];
+
+const CHAPTER_TITLES: Record<Chapter, string> = {
+  Add: "Adding an item",
+  Swap: "Swapping an item",
+  Hide: "Hiding an item",
+  Remove: "Removing an item",
+};
 
 type TourStep = { chapter: Chapter; caption: string; demo: TourDemo; click: TourClick };
 
@@ -196,12 +196,6 @@ function TourPopup({ onClose }: { onClose: () => void }) {
     };
   }, [paused, stepIndex, lastStep]);
 
-  // A step the user picks holds still, so they can read it.
-  function stepTo(index: number) {
-    setPaused(true);
-    setStepIndex(index);
-  }
-
   return (
     <Dialog.Popup
       // No outline: the popup takes focus when the focused button unmounts, but it isn't a control.
@@ -214,10 +208,13 @@ function TourPopup({ onClose }: { onClose: () => void }) {
           <Box className="flex flex-col gap-help-tour-tight">
             <Box className="text-label-m uppercase">Quick tour</Box>
             <Dialog.Title className="font-serif text-heading-l">
-              How to build your outfit
+              {CHAPTER_TITLES[step.chapter]}
             </Dialog.Title>
           </Box>
-          <IconButton icon={XIcon} label="Close" variant="ghost" size="sm" onClick={onClose} />
+          {/* Figma draws the tour's close as a bare 24px X, not an Icon Button. */}
+          <Dialog.Close aria-label="Close" className="focus-ring">
+            <XIcon size={24} aria-hidden="true" />
+          </Dialog.Close>
         </Box>
         <EditorTourDemo
           demo={step.demo}
@@ -263,26 +260,8 @@ function TourPopup({ onClose }: { onClose: () => void }) {
             />
           </Box>
           <Box className="flex flex-col items-end gap-sm">
-            <Box className="flex items-center gap-xs">
-              <IconButton
-                icon={CaretLeftIcon}
-                label="Previous step"
-                variant="ghost"
-                size="sm"
-                disabled={stepIndex === 0}
-                onClick={() => stepTo(stepIndex - 1)}
-              />
-              <Box className="text-label-m text-secondary">
-                {stepIndex + 1} / {TOUR_STEPS.length}
-              </Box>
-              <IconButton
-                icon={CaretRightIcon}
-                label="Next step"
-                variant="ghost"
-                size="sm"
-                disabled={stepIndex === lastStep}
-                onClick={() => stepTo(stepIndex + 1)}
-              />
+            <Box className="text-label-m text-secondary">
+              {stepIndex + 1} / {TOUR_STEPS.length}
             </Box>
             <Button label="Got it" onClick={onClose} />
           </Box>

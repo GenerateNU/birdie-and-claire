@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ArrowUUpLeftIcon, ArrowUUpRightIcon } from "@phosphor-icons/react";
 
 import { Box, Button } from "@/design-system";
 
@@ -16,7 +16,7 @@ export function UndoRedoControls({ canUndo, canRedo, onUndo, onRedo }: UndoRedoC
         label="Undo"
         variant="ghost"
         size="sm"
-        leadingIcon={ArrowCounterClockwiseIcon}
+        leadingIcon={ArrowUUpLeftIcon}
         disabled={!canUndo}
         onClick={onUndo}
       />
@@ -24,7 +24,7 @@ export function UndoRedoControls({ canUndo, canRedo, onUndo, onRedo }: UndoRedoC
         label="Redo"
         variant="ghost"
         size="sm"
-        leadingIcon={ArrowClockwiseIcon}
+        leadingIcon={ArrowUUpRightIcon}
         disabled={!canRedo}
         onClick={onRedo}
       />
