@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { ArrowUUpLeftIcon, PauseIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, PauseIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -247,7 +247,7 @@ function TourPopup({ onClose }: { onClose: () => void }) {
               />
             ))}
             <IconButton
-              icon={ArrowUUpLeftIcon}
+              icon={ArrowCounterClockwiseIcon}
               label={`Replay ${step.chapter}`}
               variant="secondary"
               onClick={() => setStepIndex(chapterStart(step.chapter))}
