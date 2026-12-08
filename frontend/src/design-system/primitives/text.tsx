@@ -14,6 +14,7 @@ const variants = {
   "label-l-strong": { tag: "p", className: "text-label-l-strong uppercase" },
   body: { tag: "p", className: "text-body-m" },
   caption: { tag: "span", className: "text-body-s" },
+  overline: { tag: "p", className: "text-overline uppercase" },
 } as const;
 
 type TextVariant = keyof typeof variants;

@@ -58,6 +58,7 @@ import {
   TextAreaHeight,
   ThumbnailSize,
   TileSize,
+  VerifiedIconSize,
 } from "./src/design-system/tokens/layout";
 import { Opacity } from "./src/design-system/tokens/opacity";
 import { Shadow } from "./src/design-system/tokens/shadow";
@@ -125,6 +126,7 @@ export default {
         "sidebar-collapsed": SidebarWidth.collapsed,
         "logo-sidebar": LogoSize.sidebar.width,
         "logo-header": LogoSize.header.width,
+        "logo-auth": LogoSize.auth.width,
         "logo-onboarding": LogoSize.onboarding.width,
         "loading-rack": LoadingRackSize.width,
         ...Object.fromEntries(
@@ -197,6 +199,7 @@ export default {
         "help-tour-demo": HelpTourSize.demoHeight,
         "logo-sidebar": LogoSize.sidebar.height,
         "logo-header": LogoSize.header.height,
+        "logo-auth": LogoSize.auth.height,
         "logo-onboarding": LogoSize.onboarding.height,
         "loading-rack": LoadingRackSize.height,
         ...Object.fromEntries(
@@ -232,6 +235,7 @@ export default {
         control: ControlSize,
         "radio-dot": RadioDotSize,
         "empty-state-icon": EmptyStateIconSize,
+        "verified-icon": VerifiedIconSize,
         "stamp-md": StampSize.md,
         "stamp-sm": StampSize.sm,
         "avatar-sm": AvatarSize.sm,
