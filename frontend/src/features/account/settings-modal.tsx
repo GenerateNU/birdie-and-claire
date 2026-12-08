@@ -9,7 +9,8 @@ import { StylePreferencesModal } from "@/features/style-preferences/style-prefer
 /** Your Info, with style preferences and sign out, over whatever page is open. Mount it only while
  * it shows. */
 export function SettingsModal({ onClose }: { onClose: () => void }) {
-  const { email } = useRouteContext({ from: "/_signedIn" });
+  // Home is outside /_signedIn, so this reads whichever route is open. Both give the email.
+  const email = useRouteContext({ strict: false, select: (context) => context.email });
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [showingStylePreferences, setShowingStylePreferences] = useState(false);
 

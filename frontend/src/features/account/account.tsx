@@ -96,7 +96,7 @@ export function AccountError() {
   const retrying = useRouterState({ select: (state) => state.isLoading });
 
   return (
-    <Page>
+    <Page className="flex flex-col items-center justify-center text-center">
       <Text variant="heading" className="mb-xs">
         Couldn't load your account
       </Text>

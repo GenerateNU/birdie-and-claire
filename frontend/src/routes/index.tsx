@@ -29,7 +29,8 @@ export const Route = createFileRoute("/")({
       userId: session.user.id,
     });
 
-    return { signedIn: true, onboarded: status === "onboarded" };
+    // Home's sidebar opens Your Info, which shows the email.
+    return { signedIn: true, onboarded: status === "onboarded", email: session.user.email };
   },
   errorComponent: AccountError,
   component: IndexPage,
