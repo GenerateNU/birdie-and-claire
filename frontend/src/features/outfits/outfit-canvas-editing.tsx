@@ -105,7 +105,7 @@ export function EditableOutfitCanvas({ products, editing, children }: EditableOu
 }
 
 function SelectableGarment({ drawn, selected, onSelect }: SelectableGarmentProps) {
-  // multiply hides an uncut photo's white background, though the silhouette shows through.
+  // multiply hides an uncut photo's white background.
   const blend = drawn.uncut ? "mix-blend-multiply" : "";
 
   return (

@@ -6,7 +6,7 @@ type OutfitCollageProps = {
   products: Product[];
 };
 
-/** The pieces placed as on the outfit canvas, without its silhouette or padding, sized to the height it gets. */
+/** The pieces placed as on the outfit canvas, without its padding, sized to the height it gets. */
 export function OutfitCollage({ products }: OutfitCollageProps) {
   const drawnGarments = useDrawnGarments(products);
 

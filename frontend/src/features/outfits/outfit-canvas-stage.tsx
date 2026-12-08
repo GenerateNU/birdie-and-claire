@@ -1,7 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import type { CSSProperties, MouseEventHandler, ReactNode } from "react";
 
-import silhouette from "@/design-system/assets/silhouette.png";
 import { Box } from "@/design-system";
 import { joinClasses } from "@/design-system/utils/join-classes";
 import { cutOutGarment, type GarmentBox } from "@/features/outfits/garment-cutout";
@@ -83,11 +82,8 @@ type CanvasStageProps = {
   children: ReactNode;
 };
 
-// Where the Figma draws silhouette.png, in canvas pixels.
-const SILHOUETTE_BOX = { left: 241, top: -6, width: 446, height: 792 };
-
 // For a photo that couldn't be cut out, the garment's box is unknown.
-const WHOLE_PHOTO: GarmentBox = { left: 0, top: 0, right: 1, bottom: 1 };
+const WHOLE_PHOTO: GarmentBox = { left: 0, top: 0, right: 1, bottom: 1, topEdgeWidth: 1 };
 
 // Percentages of the canvas, so everything on it scales together and keeps the Figma's proportions.
 function percentOfWidth(pixels: number): string {
@@ -107,8 +103,8 @@ export function percent(fraction: number): string {
  * size, so this works without knowing the photo's height.
  */
 export function garmentPlacement({ spot, garment, photoAspect }: DrawnGarment): CSSProperties {
-  const garmentWidth = cappedGarmentWidth(spot, garment, photoAspect);
-  const photoWidth = garmentWidth / (garment.right - garment.left);
+  const photoWidth = cappedPhotoWidth(spot, garment, photoAspect);
+  const garmentWidth = photoWidth * (garment.right - garment.left);
   const anchoredEdge = spot.anchor.edge === "top" ? garment.top : garment.bottom;
 
   return {
@@ -120,16 +116,22 @@ export function garmentPlacement({ spot, garment, photoAspect }: DrawnGarment): 
   };
 }
 
-/** The spot's garment width, narrowed when the garment would be taller than the spot allows. */
-function cappedGarmentWidth(spot: CanvasSpot, garment: GarmentBox, photoAspect: number | null) {
+/**
+ * The photo's width on the canvas that gives the garment the spot's width, narrowed when the
+ * garment would be taller than the spot allows.
+ */
+function cappedPhotoWidth(spot: CanvasSpot, garment: GarmentBox, photoAspect: number | null) {
+  const measuredWidth = spot.widthAtTopEdge ? garment.topEdgeWidth : garment.right - garment.left;
+  const photoWidth = spot.garmentWidth / measuredWidth;
+
   if (spot.maxGarmentHeight === undefined || photoAspect === null) {
-    return spot.garmentWidth;
+    return photoWidth;
   }
 
-  const heightPerWidth =
-    ((garment.bottom - garment.top) * photoAspect) / (garment.right - garment.left);
-
-  return Math.min(spot.garmentWidth, spot.maxGarmentHeight / heightPerWidth);
+  return Math.min(
+    photoWidth,
+    spot.maxGarmentHeight / ((garment.bottom - garment.top) * photoAspect),
+  );
 }
 
 /**
@@ -194,14 +196,14 @@ export function GarmentImage({ drawn }: GarmentImageProps) {
     <img
       src={drawn.src}
       alt={drawn.product.title}
-      // multiply hides an uncut photo's white background, though the silhouette shows through.
+      // multiply hides an uncut photo's white background.
       className={`absolute max-w-none ${drawn.uncut ? "mix-blend-multiply" : ""}`}
       style={garmentPlacement(drawn)}
     />
   );
 }
 
-/** The panel or card, with the silhouette and the garments in a canvas that keeps the Figma's proportions. */
+/** The panel or card, with the garments in a canvas that keeps the Figma's proportions. */
 export function CanvasStage({ controls, onClick, variant, children }: CanvasStageProps) {
   const { stage, canvas, canvasSize } = canvasVariants[variant];
 
@@ -219,17 +221,6 @@ export function CanvasStage({ controls, onClick, variant, children }: CanvasStag
         className={joinClasses("relative isolate", canvas)}
         style={{ aspectRatio: `${CANVAS_SIZE.width} / ${CANVAS_SIZE.height}`, ...canvasSize }}
       >
-        <img
-          src={silhouette}
-          alt=""
-          className="absolute object-cover opacity-[0.32]"
-          style={{
-            left: percentOfWidth(SILHOUETTE_BOX.left),
-            top: percentOfHeight(SILHOUETTE_BOX.top),
-            width: percentOfWidth(SILHOUETTE_BOX.width),
-            height: percentOfHeight(SILHOUETTE_BOX.height),
-          }}
-        />
         {children}
       </Box>
       {controls}
