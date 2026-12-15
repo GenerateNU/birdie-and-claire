@@ -20,7 +20,7 @@ const remoteCompose = "docker compose -f deploy/docker-compose.yml --env-file .e
 
 func deploy(root string, args []string) error {
 	if len(args) > 0 && args[0] == "basics" {
-		return deployBasics(args[1:])
+		return deployBasics(root, args[1:])
 	}
 	if len(args) != 0 {
 		return errors.New("usage: deploy [basics --images <folder>]")
@@ -58,16 +58,17 @@ func deploy(root string, args []string) error {
 
 // deployBasics copies the basics' PNGs to the droplet and loads data/basics.json with them into the production
 // database, uploading the images to S3_BUCKET. A rerun only touches basics whose name or image changed.
-func deployBasics(args []string) error {
+func deployBasics(root string, args []string) error {
 	flags := flag.NewFlagSet("deploy basics", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	imagesDir := flags.String("images", "", "")
 	if err := flags.Parse(args); err != nil || *imagesDir == "" || flags.NArg() != 0 {
 		return errors.New("usage: mise run deploy:basics -- --images <folder>")
 	}
-	absoluteImagesDir, err := filepath.Abs(*imagesDir)
-	if err != nil {
-		return err
+	// mise runs this from backend/, so a relative folder is read from the repository root, where the README runs it.
+	absoluteImagesDir := *imagesDir
+	if !filepath.IsAbs(absoluteImagesDir) {
+		absoluteImagesDir = filepath.Join(root, absoluteImagesDir)
 	}
 	if info, err := os.Stat(absoluteImagesDir); err != nil || !info.IsDir() {
 		return fmt.Errorf("%s is not a folder", absoluteImagesDir)
