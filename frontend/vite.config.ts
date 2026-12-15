@@ -10,7 +10,7 @@ export default defineConfig({
     tanstackRouter({ target: "react" }),
     react(),
     {
-      // Matches the redirect in vercel.json, so /docs opens the backend's own docs page.
+      // In production the Caddyfile sends /docs to the backend, so match that here.
       name: "redirect-docs",
       configureServer(server) {
         server.middlewares.use("/docs", (_req, res) => {

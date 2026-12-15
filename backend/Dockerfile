@@ -10,7 +10,8 @@ RUN go mod download
 COPY . .
 # The migrate binary ships alongside the server so a deploy can apply the
 # embedded migrations from the same image it is about to run. The basics
-# loader and its list ship too, so a preview can fill its own database.
+# loader and its list ship too, so a deployed server can load basics into its
+# own database.
 RUN CGO_ENABLED=0 go build -o /out/server ./cmd \
  && CGO_ENABLED=0 go build -o /out/migrate ./cmd/migrate \
  && CGO_ENABLED=0 go build -o /out/basics ./cmd/basics

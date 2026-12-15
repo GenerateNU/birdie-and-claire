@@ -1,0 +1,63 @@
+# Production on the droplet. mise run deploy copies the source and .env to
+# /opt/birdie-and-claire and runs this file from there.
+name: birdie-and-claire
+
+x-backend: &backend
+  # Built once per service from the same context; the second build is all cache.
+  build:
+    context: ../backend
+  env_file: ../.env
+  # Docker keeps container logs forever by default, and a crash loop can fill
+  # the disk with them.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # Applies pending migrations before the API starts; the API refuses to start
+  # while any are pending.
+  migrate:
+    <<: *backend
+    entrypoint: ["/migrate", "up"]
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    environment:
+      LOG_FORMAT: json
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?VITE_SUPABASE_URL is required}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?VITE_SUPABASE_ANON_KEY is required}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Caddy's certificates. Losing them means asking Let's Encrypt again, which
+      # rate-limits repeated requests for the same domain.
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -12,21 +12,11 @@ endpoint.
 - mise
 - Git
 - PowerShell 7 on Windows
-- Node 20+ and Keyflare CLI `0.1.1`, for the Keyflare install below
-
-Install Keyflare outside the repository:
-
-```sh
-npm install -g @keyflare/cli@0.1.1
-kfl login
-```
-
-Your Keyflare account needs access to the `test_project` project and its `dev`
-environment.
 
 ## Setup
 
-Run the setup flow from the repository root:
+Copy `.env.example` to `.env` and fill it in (the root `README.md` says where
+each value comes from). Then, from the repository root:
 
 ```sh
 mise run bootstrap
@@ -38,17 +28,33 @@ mise run dev
 
 ## Secrets
 
-`.env.example` is the committed list of required variable names. It contains no
-secret values.
+`.env.example` is the committed list of variable names, with no values. `.env`
+holds the real ones and is never committed. Docker Compose and every mise task
+read it.
 
-Keyflare has two environments. `dev` holds everything the local stack needs.
-`prod` is for interacting with the production database and server/web
-deployments.
+The same file serves local development and production. For local development
+`DB_*` describes the Postgres that Compose runs, and storage points at Floci:
 
-Keyflare is confined to `backend/cmd/tasks/keyflare.go` and one `loadSecrets`
-call in `main.go`. `compose.yaml` reads plain environment variables and Docker
-Compose picks up a `.env` file on its own, so dropping Keyflare means deleting
-that file and its call site, not editing the stack.
+```sh
+DB_HOST=db
+DB_PORT=5432
+DB_USER=app
+DB_PASSWORD=<anything>
+DB_NAME=app
+API_PORT=8080
+S3_ENDPOINT=http://localhost:4566
+S3_PUBLIC_URL=http://localhost:4566/basics
+S3_REGION=us-east-1
+S3_BUCKET=basics
+AWS_ACCESS_KEY_ID=test
+AWS_SECRET_ACCESS_KEY=test
+```
+
+Run `mise run floci:start` and `mise run floci:bucket` before the API, which
+checks the bucket at startup. Supabase, Modal, OpenRouter and Shopify use the
+real accounts even locally. To run a `db:prod:*` task or
+`mise run deploy`, switch `DB_*` to the Supabase session pooler and fill in
+`DEPLOY_HOST` and `DOMAIN`.
 
 ## Development
 
@@ -190,3 +196,7 @@ prerelease's version string sorts below that range. Taking that offer brings
 the crash back.
 
 Fill in `.github/pull_request_template.md` when you open a pull request.
+
+## Deploying
+
+See the root `README.md`.

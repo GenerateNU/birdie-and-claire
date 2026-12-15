@@ -17,8 +17,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Link-preview crawlers don't run JavaScript, so the SPA's /o/{id} looks blank to them. vercel.json
-// sends only their user agents here and serves everyone else the SPA.
+// Link-preview crawlers don't run JavaScript, so the SPA's /o/{id} looks blank to them. The
+// Caddyfile sends only their user agents here and serves everyone else the SPA.
 var linkPreviewTemplate = template.Must(template.New("link-preview").Parse(`<!doctype html>
 <html lang="en">
 <head>
@@ -51,7 +51,7 @@ type OutfitLinkPreviewInput struct {
 	// Keep this a string so a malformed ID gets the generic preview instead of a JSON 422.
 	ID string `path:"id"`
 	// In the path rather than the query, so a query string on the shared link can't replace it when
-	// Vercel's rewrite forwards the request.
+	// Caddy's rewrite forwards the request.
 	Host string `path:"host" maxLength:"253" pattern:"^[a-zA-Z0-9]([a-zA-Z0-9]|-[a-zA-Z0-9]){0,31}(\\.[a-zA-Z0-9]([a-zA-Z0-9]|-[a-zA-Z0-9]){0,31})*(:[0-9]{1,5})?$"`
 }
 

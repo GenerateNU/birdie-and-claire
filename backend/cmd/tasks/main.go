@@ -40,10 +40,6 @@ func run() error {
 		return err
 	}
 
-	if err := loadSecrets(root, os.Args[1:]); err != nil {
-		return err
-	}
-
 	switch os.Args[1] {
 	case "bootstrap":
 		return command(root, "mise", "install").Run()
@@ -60,7 +56,7 @@ func run() error {
 	case "floci":
 		return floci(root, os.Args[2:])
 	case "deploy":
-		return deploy(os.Args[2:])
+		return deploy(root, os.Args[2:])
 	default:
 		return fmt.Errorf("unknown task %q", os.Args[1])
 	}
@@ -94,9 +90,6 @@ func setup(root string) error {
 		}
 	}
 	if err := command(filepath.Join(root, "backend"), "go", "mod", "download").Run(); err != nil {
-		return err
-	}
-	if err := checkSecretsTooling(root); err != nil {
 		return err
 	}
 	if err := command(filepath.Join(root, "ml", "embedder"), "uv", "sync", "--frozen").Run(); err != nil {
@@ -251,9 +244,10 @@ func deleteProductionUser(root, email string) error {
 	return cmd.Run()
 }
 
-// productionDatabaseURL assembles the connection string from the parts held in
-// the Keyflare prod environment. net/url escapes the password, which routinely
-// contains characters that would otherwise end the userinfo section early.
+// productionDatabaseURL assembles the connection string from the DB_* variables,
+// which must point at Supabase when a prod task runs. net/url escapes the
+// password, which routinely contains characters that would otherwise end the
+// userinfo section early.
 //
 // DB_PORT must be 5432, the session-mode pooler. The transaction pooler on 6543
 // hands each statement a different backend, and goose takes a session-scoped
@@ -269,7 +263,7 @@ func productionDatabaseURL() (string, error) {
 		parts[name] = value
 	}
 	if len(missing) > 0 {
-		return "", fmt.Errorf("missing in the Keyflare prod environment: %s", strings.Join(missing, ", "))
+		return "", fmt.Errorf("missing in .env: %s", strings.Join(missing, ", "))
 	}
 
 	databaseURL := url.URL{

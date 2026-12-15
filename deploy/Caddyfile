@@ -1,0 +1,34 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Link-preview crawlers opening a shared outfit get the API's page with the
+	# outfit's title and image instead of the app, which they can't run.
+	@linkPreviewCrawler {
+		path_regexp outfit ^/o/([^/]+)$
+		header_regexp User-Agent (facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|LinkedInBot|TelegramBot|Applebot|redditbot|Pinterestbot|SkypeUriPreview|Embedly|iframely)
+	}
+	handle @linkPreviewCrawler {
+		rewrite * /api/public/outfits/{re.outfit.1}/link-preview/{host}
+		reverse_proxy api:8080
+	}
+
+	# The link-preview page is only for crawlers sent above; a browser asking for
+	# it directly gets the app.
+	@linkPreviewDirect path_regexp ^/api/public/outfits/[^/]+/link-preview/
+	handle @linkPreviewDirect {
+		root * /srv
+		rewrite * /index.html
+		file_server
+	}
+
+	@api path /api/* /health /health/* /docs /docs/* /openapi* /schemas/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -95,7 +95,7 @@ func OutfitRoutes(api huma.API, params types.RouteParams) {
 		Tags:        []string{"outfits"},
 	}, controller.GetShared)
 
-	// HTML for crawlers, reached only through vercel.json's rewrite, so it stays out of the spec
+	// HTML for crawlers, reached only through the Caddyfile's rewrite, so it stays out of the spec
 	// and the generated client.
 	huma.Register(api, huma.Operation{
 		OperationID: "get-shared-outfit-link-preview",

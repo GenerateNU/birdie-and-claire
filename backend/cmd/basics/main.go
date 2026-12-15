@@ -7,7 +7,7 @@
 // lives on a different host than the S3 endpoint.
 //
 // -from-public-url replaces all three: it links each basic to the images an earlier run uploaded under that public URL,
-// and reads and uploads nothing. Preview deploys use it to fill their own database from the prod bucket.
+// and reads and uploads nothing, so a new database can be filled from a bucket an earlier run already uploaded to.
 package main
 
 import (

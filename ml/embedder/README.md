@@ -1,36 +1,46 @@
 # Embedder
 
-We're using [FashionCLIP](https://huggingface.co/patrickjohncyh/fashion-clip) deployed on Modal.
+[FashionCLIP](https://huggingface.co/patrickjohncyh/fashion-clip), served on Modal.
 `POST /embed` turns text and images into 512-d vectors in the same space, so a
 query like "clothes for a wedding" can be compared directly against product
 photos. `GET /warm` starts a container ahead of time.
 
 
-## First-time setup
-> [!CAUTION]
-> These steps are not needed for development as we are using proxy tokens and the model is already deployed on Modal
+## Deploying to Modal
 
-1. Install the pinned tools and the project's dependencies. `setup` creates
-   `ml/embedder/.venv` from `uv.lock` along with the rest of the repo. If you change dependencies, run `uv sync` in `ml/embedder`.
+Do this once per Modal account, and again whenever `app/` changes.
+
+1. `mise run setup` creates `ml/embedder/.venv` from `uv.lock`. If you change
+   dependencies, run `uv sync` in `ml/embedder`.
 
 2. Link the Modal CLI to your account. This opens a browser and writes a token
-   to `~/.modal.toml`, which every project on the machine then uses:
+   to `~/.modal.toml`:
 
    ```sh
    cd ml/embedder
    uv run modal setup
    ```
 
-3. Create the Modal environment for this app. This is a one-time
-   step per workspace + skip if the environment already exists:
+3. Create the Modal environment the deploy task targets:
 
    ```sh
    uv run modal environment create birdie-and-claire
    ```
 
-4. Create a proxy auth token in the Modal dashboard under Settings, Proxy Auth
-   Tokens. The endpoint rejects any request without one. Keep the token ID and
-   secret; callers send them as the `Modal-Key` and `Modal-Secret` headers.
+4. Deploy from the repository root. Modal prints the app's URL, which goes in
+   `EMBEDDER_URL`:
+
+   ```sh
+   mise run ml:embedder:deploy
+   ```
+
+5. Create a proxy auth token in the Modal dashboard under Settings, Proxy Auth
+   Tokens. The endpoint rejects any request without one. The token ID goes in
+   `MODAL_PROXY_KEY` and the secret in `MODAL_PROXY_SECRET`.
+
+The app runs on CPU and scales to zero when idle, so it costs nothing while
+nobody uses it. The first request after a quiet period waits for a container
+to start.
 
 ## Calling it
 
