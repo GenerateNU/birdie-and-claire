@@ -170,10 +170,12 @@ client ID and secret go in `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`.
 1. Create a DigitalOcean droplet: Ubuntu 24.04, Basic, 2 GB RAM. Add your
    computer's SSH key when asked.
 2. Point your domain's DNS **A record** at the droplet's IP address.
-3. Install Docker on it, once:
+3. Install Docker and add 2 GB of swap, once. Building the app needs more than
+   2 GB of memory, and without swap the droplet freezes during the first
+   deploy:
 
    ```sh
-   ssh root@<droplet-ip> 'apt-get update && apt-get install -y docker.io docker-compose-v2 docker-buildx'
+   ssh root@<droplet-ip> 'apt-get update && apt-get install -y docker.io docker-compose-v2 docker-buildx && fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo "/swapfile none swap sw 0 0" >> /etc/fstab'
    ```
 
 4. In `.env`, set `DEPLOY_HOST=root@<droplet-ip>` and `DOMAIN=<your-domain>`.
