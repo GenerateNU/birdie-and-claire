@@ -36,12 +36,8 @@ copy. `CONTRIBUTING.md` is the guide for developers changing the code.
 
 | Charter | What was built |
 | --- | --- |
-| The quiz asks about colors | No colors question. Style, neckline, bottoms and shoes only. |
 | Past purchases shape recommendations | Users can record pieces they own, but recommendations don't use them yet. Owned pieces are marked as owned when picking items. |
 | Start from a B&C template outfit or your own | Only from your own saved outfits. There are no B&C template outfits. |
-| Personalized recommendations | Recommendations come from the occasion flow. The home page shows recent outfits, collections and new B&C arrivals, not a personalized feed. |
-| (not in the Charter) | Weather, vibe and must-include items in the occasion flow. Generic staples ("basics") to complete outfits. Link previews for shared outfits. Swap suggestions in the editor. |
-| (not in the Charter) | Account deletion is a command an admin runs, not a button in the app. |
 
 ## How recommendations work
 
@@ -53,11 +49,13 @@ occasion answers + style quiz
  (OpenRouter)          what each piece of the outfit should look like
         |
         v
- FashionCLIP           turns those descriptions into vectors and finds the
- (Modal)               catalog items whose photos and text match best
+ FashionCLIP           turns those descriptions into vectors and ranks the
+ (Modal)               catalog items whose photos and text match best, per piece
         |
         v
- three outfits         at least one B&C piece each; basics fill the gaps
+ combine (fixed rules) takes the top matches for each piece to build three
+                       outfits and makes sure each has at least one B&C
+                       piece; basics rank slightly behind B&C items
 ```
 
 The `docs/` folder explains the bigger decisions: why the language model runs
@@ -92,7 +90,7 @@ values. Never commit or share `.env`.
 | Service | What it does | Plan | Values in `.env` |
 | --- | --- | --- | --- |
 | DigitalOcean | Runs the website and API | Basic droplet, 2 GB RAM | `DEPLOY_HOST`, `DOMAIN` |
-| Supabase | Database, sign-in, image storage | Pro (free projects pause after a week idle) | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `S3_ENDPOINT`, `S3_PUBLIC_URL`, `S3_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` |
+| Supabase | Database, sign-in, image storage | Free (a free project pauses after a week with no activity; Pro avoids that) | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `S3_ENDPOINT`, `S3_PUBLIC_URL`, `S3_REGION`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` |
 | Resend | Sends the sign-in code emails | Free tier is enough to start | Entered in Supabase, not in `.env` |
 | Modal | Runs FashionCLIP, the image and text search model | Starter, pay per use | `EMBEDDER_URL`, `MODAL_PROXY_KEY`, `MODAL_PROXY_SECRET` |
 | OpenRouter | The language model (DeepSeek V4.1 Flash) | Pay per use, add credits | `AI_URL`, `AI_API_KEY`, `AI_MODEL` |
@@ -105,7 +103,7 @@ Git installed, and the project folder unzipped.
 
 ### 1. Supabase
 
-1. Create a project on the Pro plan. Save the database password.
+1. Create a project on the free plan. Save the database password.
 2. **Connect, Session pooler:** copy host, user and database name into `DB_HOST`,
    `DB_USER`, `DB_NAME`. Set `DB_PORT=5432` and `DB_PASSWORD` to the password.
    Use the session pooler (port 5432), not the transaction pooler (6543), which
@@ -211,28 +209,6 @@ It uploads each picture to Supabase Storage and adds the basic to the catalog.
 Running it again is safe: it updates what is already there. To add or change a
 basic, edit `basics.json`, put its PNG in the folder under the name in its
 `image_file`, and run it again.
-
-## Day to day
-
-- **Ship a change:** `mise run deploy`.
-- **Delete a user and their data:** `mise run db:prod:user:delete -- someone@example.com`
-- **See the server's logs:**
-
-  ```sh
-  ssh root@<droplet-ip> 'cd /opt/birdie-and-claire && docker compose -f deploy/docker-compose.yml --env-file .env logs --tail 100 api'
-  ```
-
-## When something goes wrong
-
-- **The deploy says the API never became healthy.** Read the logs. The API
-  stops at startup and names any missing or wrong `.env` value, an unreachable
-  bucket, or a database it can't reach.
-- **"Couldn't send the code" at sign-in.** Check Supabase, Logs, Auth. It's
-  almost always SMTP: a wrong Resend key, or an unverified sender domain.
-- **The emailed code is a link, not numbers.** The `{{ .Token }}` template
-  change (Supabase step 8) is missing.
-- **"Create outfits" fails.** Check that the OpenRouter key has credits, and
-  that `EMBEDDER_URL` and the Modal proxy token are right.
 
 ## Contacts
 
