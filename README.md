@@ -98,105 +98,66 @@ values. Never commit or share `.env`.
 
 ## Setting up your own copy
 
-Do these in order. You need a computer with [mise](https://mise.jdx.dev) and
-Git installed, and the project folder unzipped.
+Set up each service below, putting its values in `.env` as you go.
+`.env.example` explains the format of every value. Then deploy from a computer
+with [mise](https://mise.jdx.dev) installed.
 
-### 1. Supabase
+### Supabase
 
-1. Create a project on the free plan. Save the database password.
-2. **Connect, Session pooler:** copy host, user and database name into `DB_HOST`,
-   `DB_USER`, `DB_NAME`. Set `DB_PORT=5432` and `DB_PASSWORD` to the password.
-   Use the session pooler (port 5432), not the transaction pooler (6543), which
-   breaks migrations.
-3. **Project Settings, API:** the project URL goes in both `SUPABASE_URL` and
-   `VITE_SUPABASE_URL`. The publishable (anon) key goes in
-   `VITE_SUPABASE_ANON_KEY`.
-4. **Storage:** create a **public** bucket named `basics`. Set
-   `S3_BUCKET=basics`, `S3_REGION` to the project's region (for example
-   `us-east-1`), `S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3`
-   and `S3_PUBLIC_URL=https://<project-ref>.supabase.co/storage/v1/object/public/basics`.
-5. **Storage, S3 Access Keys:** create a key. Its ID and secret go in
-   `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
-6. **Authentication, Sign In / Providers, Email:** set the email OTP length to
-   **8**.
-7. **Authentication, Emails, SMTP Settings:** turn on custom SMTP with your
-   Resend details (step 2 below). Supabase's built-in email only sends a few
-   messages an hour.
-8. **Authentication, Emails, Templates:** in both "Magic link or OTP" and
-   "Confirm sign up", put `{{ .Token }}` in the message. That is the code the
-   user types in.
-9. **Authentication, URL Configuration:** set the Site URL to
-   `https://<your-domain>`.
+Create a project. Its database tables are created on the first deploy, so
+there is nothing to copy across. A few settings matter:
 
-The tables are created on the first deploy. There is no data to copy across.
+- Connect the database through the **session pooler (port 5432)**, not the
+  transaction pooler. The transaction pooler breaks database migrations.
+- Create a **public** storage bucket for the basics' pictures, and S3 access
+  keys for it. The app reads pictures by public URL.
+- Sign-in uses an emailed code, not a link. Set the email code length to **8**
+  and put `{{ .Token }}` in the sign-in and sign-up email templates.
+- Turn on **custom SMTP** (see Resend). Supabase's own sender only sends a few
+  emails an hour.
 
-### 2. Resend
+### Resend
 
-1. Create an account and verify the domain the emails come from (Domains, Add
-   domain, then add the DNS records it shows). Until a domain is verified,
-   Resend only delivers to your own address.
-2. Create an API key. In Supabase's SMTP settings use host `smtp.resend.com`,
-   port `465`, user `resend`, the API key as the password, and a sender on your
-   verified domain.
+Sends the sign-in emails through Supabase's custom SMTP setting. Verify the
+domain the emails come from. Until you do, Resend only delivers to your own
+address.
 
-### 3. Modal (FashionCLIP)
+### Modal
 
-Follow `ml/embedder/README.md`. It deploys the model to your Modal account and
-gives you `EMBEDDER_URL`, `MODAL_PROXY_KEY` and `MODAL_PROXY_SECRET`. It runs on
-CPU and shuts down when idle, so a quiet day costs close to nothing.
+Runs FashionCLIP. `ml/embedder/README.md` explains how to deploy it to your
+account and create the proxy token that `.env` needs. It runs on CPU and shuts
+down when idle, so it costs little.
 
-### 4. OpenRouter
+### OpenRouter
 
-Create an account, add credits, and create an API key. Then set:
+Add credits and create an API key. The app uses
+`deepseek/deepseek-v4.1-flash`. Any OpenAI-compatible provider works instead;
+only the three `AI_*` values change.
 
-```
-AI_URL=https://openrouter.ai/api/v1
-AI_API_KEY=<your key>
-AI_MODEL=deepseek/deepseek-v4.1-flash
-```
+### Shopify
 
-Any OpenAI-compatible service works here if you ever want to switch. Only these
-three values change.
+Use a Dev Dashboard app with the `read_products` permission, installed on the
+B&C store. The app and the store must belong to the same Shopify organization.
 
-### 5. Shopify
+### DigitalOcean
 
-In the Shopify Dev Dashboard, use an app with the `read_products` permission,
-installed on the B&C store and owned by the same Shopify organization. Its
-client ID and secret go in `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`.
-`SHOPIFY_URL` is the store's `https://<store>.myshopify.com` address.
+Create an Ubuntu droplet with 2 GB of memory and your SSH key, and point your
+domain at its IP address. Install Docker on it and add **2 GB of swap**.
+Building the app needs more than 2 GB of memory, and without swap the droplet
+freezes during the first deploy.
 
-### 6. The droplet
-
-1. Create a DigitalOcean droplet: Ubuntu 24.04, Basic, 2 GB RAM. Add your
-   computer's SSH key when asked.
-2. Point your domain's DNS **A record** at the droplet's IP address.
-3. Install Docker and add 2 GB of swap, once. Building the app needs more than
-   2 GB of memory, and without swap the droplet freezes during the first
-   deploy:
-
-   ```sh
-   ssh root@<droplet-ip> 'apt-get update && apt-get install -y docker.io docker-compose-v2 docker-buildx && fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo "/swapfile none swap sw 0 0" >> /etc/fstab'
-   ```
-
-4. In `.env`, set `DEPLOY_HOST=root@<droplet-ip>` and `DOMAIN=<your-domain>`.
-
-### 7. Deploy
-
-From the project folder:
+### Deploy
 
 ```sh
-mise install
 mise run deploy
 ```
 
 This copies the code and `.env` to the droplet, builds the app there, applies
-any database changes, and waits until the site answers. It ends with
-`live at https://<your-domain>`. The first run takes several minutes and also
-gets the HTTPS certificate. On startup the app pulls in the Shopify catalog.
+any database changes, and gets the HTTPS certificate. It ends with
+`live at https://<your-domain>`. Run it again after any change to the code or
+to `.env`.
 
-Run the same command after any change to the code or to `.env`.
-
-### 8. Load the basics
+### Load the basics
 
 Basics are generic staples (white tee, jeans, flats and so on) that complete
 outfits next to B&C pieces. They are not for sale. The list is
@@ -207,10 +168,8 @@ that came with this package. Load them once after the first deploy:
 mise run deploy:basics -- --images basics-images
 ```
 
-It uploads each picture to Supabase Storage and adds the basic to the catalog.
-Running it again is safe: it updates what is already there. To add or change a
-basic, edit `basics.json`, put its PNG in the folder under the name in its
-`image_file`, and run it again.
+Running it again is safe. To add or change a basic, edit `basics.json`, add its
+picture to the folder, and run it again.
 
 ## Contacts
 
