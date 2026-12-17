@@ -9,6 +9,10 @@ ruff = "0.16.9"
 "aqua:pressly/goose" = "3.28.0"
 "aqua:air-verse/air" = "1.67.4"
 
+# Every task reads .env from the repository root; a missing file is fine.
+[env]
+_.file = ".env"
+
 [tasks.bootstrap]
 description = "Install pinned development tools"
 run = "go -C backend run ./cmd/tasks bootstrap"
@@ -194,6 +198,14 @@ run = "go -C backend run ./cmd/tasks db prod migrate status"
 description = "Delete the Supabase accounts for an email and the app data they own: mise run db:prod:user:delete -- <email>"
 run = "go -C backend run ./cmd/tasks db prod user delete"
 
+[tasks.deploy]
+description = "Build and start the app on the droplet named by DEPLOY_HOST, from the current source and .env, which must point at production"
+run = "go -C backend run ./cmd/tasks deploy"
+
+[tasks."deploy:basics"]
+description = "Load backend/data/basics.json into production, with their PNGs from --images <folder>: mise run deploy:basics -- --images <folder>"
+run = "go -C backend run ./cmd/tasks deploy basics"
+
 [tasks."floci:start"]
 description = "Start Floci in the background"
 run = "go -C backend run ./cmd/tasks floci start"
@@ -215,6 +227,6 @@ description = "Create the Floci bucket and CORS rule (rerun after every floci st
 run = "go -C backend run ./cmd/tasks floci bucket"
 
 [tasks."ml:embedder:deploy"]
-description = "Deploy the embedding API to Modal (do not run this without TL approval)"
+description = "Deploy the embedding API to the Modal account the Modal CLI is logged in to"
 dir = "ml/embedder"
 run = "uv run modal deploy --env birdie-and-claire -m app.main"

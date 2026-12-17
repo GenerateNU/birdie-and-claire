@@ -12,13 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignedInRouteRouteImport } from './routes/_signedIn/route'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as devPlaygroundRouteImport } from './routes/(dev)/playground'
 import { Route as SignedInOnboardedRouteRouteImport } from './routes/_signedIn/_onboarded/route'
 import { Route as SignedInCreateAccountRouteImport } from './routes/_signedIn/create-account'
 import { Route as SignedInOnboardingRouteImport } from './routes/_signedIn/onboarding'
 import { Route as OOutfitIdRouteImport } from './routes/o/$outfitId'
 import { Route as SignedInOnboardedNavRouteRouteImport } from './routes/_signedIn/_onboarded/_nav/route'
-import { Route as SignedInOnboardeddevDevRouteImport } from './routes/_signedIn/_onboarded/(dev)/dev'
 import { Route as SignedInOnboardedNavProfileRouteRouteImport } from './routes/_signedIn/_onboarded/_nav/profile/route'
 import { Route as SignedInOnboardedCreateOutfitIndexRouteImport } from './routes/_signedIn/_onboarded/create-outfit/index'
 import { Route as SignedInOnboardedCreateOutfitBaseRouteImport } from './routes/_signedIn/_onboarded/create-outfit/base'
@@ -46,11 +44,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const devPlaygroundRoute = devPlaygroundRouteImport.update({
-  id: '/(dev)/playground',
-  path: '/playground',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SignedInOnboardedRouteRoute = SignedInOnboardedRouteRouteImport.update({
   id: '/_onboarded',
   getParentRoute: () => SignedInRouteRoute,
@@ -75,11 +68,6 @@ const SignedInOnboardedNavRouteRoute =
     id: '/_nav',
     getParentRoute: () => SignedInOnboardedRouteRoute,
   } as any)
-const SignedInOnboardeddevDevRoute = SignedInOnboardeddevDevRouteImport.update({
-  id: '/(dev)/dev',
-  path: '/dev',
-  getParentRoute: () => SignedInOnboardedRouteRoute,
-} as any)
 const SignedInOnboardedNavProfileRouteRoute =
   SignedInOnboardedNavProfileRouteRouteImport.update({
     id: '/profile',
@@ -156,12 +144,10 @@ const SignedInOnboardedNavProfileCollectionsCollectionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/playground': typeof devPlaygroundRoute
   '/create-account': typeof SignedInCreateAccountRoute
   '/onboarding': typeof SignedInOnboardingRoute
   '/o/$outfitId': typeof OOutfitIdRoute
   '/profile': typeof SignedInOnboardedNavProfileRouteRouteWithChildren
-  '/dev': typeof SignedInOnboardeddevDevRoute
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -177,11 +163,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/playground': typeof devPlaygroundRoute
   '/create-account': typeof SignedInCreateAccountRoute
   '/onboarding': typeof SignedInOnboardingRoute
   '/o/$outfitId': typeof OOutfitIdRoute
-  '/dev': typeof SignedInOnboardeddevDevRoute
   '/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -200,13 +184,11 @@ export interface FileRoutesById {
   '/_signedIn': typeof SignedInRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/_signedIn/_onboarded': typeof SignedInOnboardedRouteRouteWithChildren
-  '/(dev)/playground': typeof devPlaygroundRoute
   '/_signedIn/create-account': typeof SignedInCreateAccountRoute
   '/_signedIn/onboarding': typeof SignedInOnboardingRoute
   '/o/$outfitId': typeof OOutfitIdRoute
   '/_signedIn/_onboarded/_nav': typeof SignedInOnboardedNavRouteRouteWithChildren
   '/_signedIn/_onboarded/_nav/profile': typeof SignedInOnboardedNavProfileRouteRouteWithChildren
-  '/_signedIn/_onboarded/(dev)/dev': typeof SignedInOnboardeddevDevRoute
   '/_signedIn/_onboarded/create-outfit/base': typeof SignedInOnboardedCreateOutfitBaseRoute
   '/_signedIn/_onboarded/create-outfit/build': typeof SignedInOnboardedCreateOutfitBuildRoute
   '/_signedIn/_onboarded/create-outfit/occasion': typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -224,12 +206,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/playground'
     | '/create-account'
     | '/onboarding'
     | '/o/$outfitId'
     | '/profile'
-    | '/dev'
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
@@ -245,11 +225,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
-    | '/playground'
     | '/create-account'
     | '/onboarding'
     | '/o/$outfitId'
-    | '/dev'
     | '/create-outfit/base'
     | '/create-outfit/build'
     | '/create-outfit/occasion'
@@ -267,13 +245,11 @@ export interface FileRouteTypes {
     | '/_signedIn'
     | '/login'
     | '/_signedIn/_onboarded'
-    | '/(dev)/playground'
     | '/_signedIn/create-account'
     | '/_signedIn/onboarding'
     | '/o/$outfitId'
     | '/_signedIn/_onboarded/_nav'
     | '/_signedIn/_onboarded/_nav/profile'
-    | '/_signedIn/_onboarded/(dev)/dev'
     | '/_signedIn/_onboarded/create-outfit/base'
     | '/_signedIn/_onboarded/create-outfit/build'
     | '/_signedIn/_onboarded/create-outfit/occasion'
@@ -291,7 +267,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SignedInRouteRoute: typeof SignedInRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
-  devPlaygroundRoute: typeof devPlaygroundRoute
   OOutfitIdRoute: typeof OOutfitIdRoute
 }
 
@@ -316,13 +291,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/(dev)/playground': {
-      id: '/(dev)/playground'
-      path: '/playground'
-      fullPath: '/playground'
-      preLoaderRoute: typeof devPlaygroundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_signedIn/_onboarded': {
@@ -358,13 +326,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SignedInOnboardedNavRouteRouteImport
-      parentRoute: typeof SignedInOnboardedRouteRoute
-    }
-    '/_signedIn/_onboarded/(dev)/dev': {
-      id: '/_signedIn/_onboarded/(dev)/dev'
-      path: '/dev'
-      fullPath: '/dev'
-      preLoaderRoute: typeof SignedInOnboardeddevDevRouteImport
       parentRoute: typeof SignedInOnboardedRouteRoute
     }
     '/_signedIn/_onboarded/_nav/profile': {
@@ -501,7 +462,6 @@ const SignedInOnboardedNavRouteRouteWithChildren =
 
 interface SignedInOnboardedRouteRouteChildren {
   SignedInOnboardedNavRouteRoute: typeof SignedInOnboardedNavRouteRouteWithChildren
-  SignedInOnboardeddevDevRoute: typeof SignedInOnboardeddevDevRoute
   SignedInOnboardedCreateOutfitBaseRoute: typeof SignedInOnboardedCreateOutfitBaseRoute
   SignedInOnboardedCreateOutfitBuildRoute: typeof SignedInOnboardedCreateOutfitBuildRoute
   SignedInOnboardedCreateOutfitOccasionRoute: typeof SignedInOnboardedCreateOutfitOccasionRoute
@@ -512,7 +472,6 @@ interface SignedInOnboardedRouteRouteChildren {
 const SignedInOnboardedRouteRouteChildren: SignedInOnboardedRouteRouteChildren =
   {
     SignedInOnboardedNavRouteRoute: SignedInOnboardedNavRouteRouteWithChildren,
-    SignedInOnboardeddevDevRoute: SignedInOnboardeddevDevRoute,
     SignedInOnboardedCreateOutfitBaseRoute:
       SignedInOnboardedCreateOutfitBaseRoute,
     SignedInOnboardedCreateOutfitBuildRoute:
@@ -550,7 +509,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SignedInRouteRoute: SignedInRouteRouteWithChildren,
   LoginRoute: LoginRoute,
-  devPlaygroundRoute: devPlaygroundRoute,
   OOutfitIdRoute: OOutfitIdRoute,
 }
 export const routeTree = rootRouteImport

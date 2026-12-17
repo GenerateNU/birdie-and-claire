@@ -8,9 +8,8 @@ import { Menu, type MenuProps } from "@/design-system/components/menu/menu";
 import { Box } from "@/design-system/primitives/box";
 import { joinClasses } from "@/design-system/utils/join-classes";
 
-// The overlays below mark themselves with data attributes so the playground can hold a hover look
-// still. They rely on the card's root carrying `group` and `relative`, and they leave hover out of
-// a disabled card by not being rendered.
+// The overlays below rely on the card's root carrying `group` and `relative`, and they leave hover
+// out of a disabled card by not being rendered.
 
 // The Figma prototype fades a card's hover look in and out over 0.15s.
 const hoverFadeClasses =

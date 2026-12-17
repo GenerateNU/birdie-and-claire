@@ -35,7 +35,7 @@ type BasicsLoaderService interface {
 	// picks up from there.
 	Load(ctx context.Context, basics []models.Basic, images fs.FS) error
 	// LoadPublished adds or updates every basic from the images an earlier Load put in the object store, linking each
-	// row to the image's public URL. It reads and uploads nothing, so a preview can fill its own database without
+	// row to the image's public URL. It reads and uploads nothing, so a new database can be filled without
 	// touching the shared bucket. It skips and stops like Load.
 	LoadPublished(ctx context.Context, basics []models.Basic) error
 }

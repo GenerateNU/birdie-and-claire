@@ -1,93 +1,53 @@
-# Basics Sourcing: Design Doc (#91)
+# Basics: filling the gaps in the store catalog
 
-B&C sells no pants, shoes, or jackets, so the recommender can't build a full outfit from their store alone. This covers where we get basics to fill those gaps, how many we need, how they get labeled and loaded, and how B&C pieces stay ahead of them.
+Birdie & Claire doesn't sell pants, shoes or jackets, so the recommender can't build a full outfit from the store alone. Basics are stock pieces (jeans, sneakers, a white tee and so on) that fill those gaps. This doc explains where they come from, how they're stored, and how the store's own pieces stay ahead of them.
 
----
+## What's in the set
 
-## Recommendation
+There are 35 basics, all womenswear, in neutral colors (black, white, denim, camel, grey):
 
-**Hand-pick existing photos from Pixabay**, real or AI-generated, for a list of basics we write ourselves. We only **generate our own images** for basics we can't find there. A person checks every photo either way.
+- 12 bottoms: jeans, trousers, skirts and shorts
+- 10 shoes: sneakers, boots, loafers, flats, pumps and sandals
+- 7 tops: tees, a button-down, a camisole, and jackets (a trench, a blazer, a denim jacket)
+- 6 accessories: belts, bags, earrings and sunglasses
 
-### Why Pixabay
+They're defined in a single list in the repo (`backend/data/basics.json`). Each entry has a fixed ID, a name, its outfit slot, its type and its tags. A person writes and checks every label by hand. No language model labels basics when they load.
 
-Pixabay's license allows commercial use without attribution, and nothing in it stops us from embedding images. Its terms ban scraping and bots, so we download each photo by hand, once. Nothing calls Pixabay after that, so it can't rate-limit or block us. We pick only front-on shots on plain white or transparent backgrounds, so they sit well next to B&C's product shots, and skip anything with a visible logo, since the license doesn't allow those for commercial use.
+## Where the images come from
 
-Pixabay has plenty of shoes on white, but few jeans or trousers on their own. Pexels has similar terms, so we search it next for anything Pixabay lacks. Expect to generate some bottoms. We'd generate them with OpenAI's image API, whose terms give us ownership of the output as far as the law allows.
+Photos were hand-picked from Pixabay, then Pexels. Anything we couldn't find there was generated with OpenAI's image tool. In the final set, 24 of 35 images are generated, 8 come from Pixabay and 3 from Pexels. A person checked every image either way.
 
-### Ruled out
+Why these sources:
 
-- **Stock photos (Adobe Stock)**: the license bans any AI or machine-learning use, and we embed every image.
-- **Unsplash**: its license restricts AI and machine-learning use.
-- **Freepik**: the free plan requires attribution, AI images need a paid plan for commercial use, and its terms on AI use are unclear.
-- **Amazon and affiliate APIs**: they require a link to the retailer and don't allow storing images.
-- **Other stores' catalogs**: that's scraping, and the photos belong to them.
-- **Open datasets**: the ones with clean product photos (Amazon Berkeley Objects, DeepFashion) are non-commercial only. The one that allows commercial use, a CC0 set of 5,000 clothing photos, is phone pictures of clothes lying on beds and rugs.
+- Pixabay's license allows commercial use without attribution and doesn't forbid embedding images. Its terms ban scraping, so each photo was downloaded by hand, once. Nothing in the app calls Pixabay.
+- Pexels has similar terms.
+- OpenAI's terms give us ownership of generated images as far as the law allows.
+- Only front-on shots on plain backgrounds were used, so basics sit well next to the store's product photos. Anything with a visible logo was skipped, since the license doesn't cover logos for commercial use.
 
----
+Ruled out:
 
-## Coverage
+- Adobe Stock: its license bans AI and machine-learning use, and every image gets embedded.
+- Unsplash: its license restricts AI and machine-learning use.
+- Freepik: the free plan requires attribution, AI images need a paid plan for commercial use, and its AI terms are unclear.
+- Amazon and affiliate APIs: they require a link to the retailer and don't allow storing images.
+- Other stores' catalogs: that would be scraping, and the photos belong to them.
+- Open datasets: the clean ones are non-commercial only. The one commercial-friendly set is phone photos of clothes lying on beds and rugs.
 
-About 35 basics, all womenswear, in black, white, denim, camel, and grey.
+## How basics are stored
 
-- **Bottoms (12):** 5 jeans, 3 trousers, 2 skirts, 2 shorts
-- **Shoes (10):** sneakers, boots, loafers, flats, pumps, sandals
-- **Tops (7):** white and black tees, a button-down, a camisole, a trench, a blazer, a denim jacket (jackets use the `top` slot)
-- **Accessories (6):** 2 belts, 2 bags, gold hoops, sunglasses
+A basic is a product like any store product, except it has no Shopify identity. The app treats it as a basic for that reason. Basics load through their own loader, not the Shopify sync, because they only change when the list changes. The loader updates each basic in place by its ID, so running it again never creates duplicates, and it skips basics whose name and image haven't changed.
 
----
+Images are copied into our own public storage bucket rather than linked from the source site, so they can't disappear. Each basic gets two versions of its image:
 
-## Labels
+- a transparent PNG, which the outfit canvas draws. A transparent background matters because the canvas removes white backgrounds and would otherwise erase a white tee.
+- the same image flattened onto white, which only the image embedder reads. The embedder ignores transparency and would see black where the PNG is clear.
 
-We write each basic's slot (and category, once #86 adds it) and tags in the list. The `expand_query` prompt has no fixed tag list, so we match the existing products' tags: lowercase, covering color, season, style, occasion, pattern, material, and fit. An LLM drafts the tags once and a person checks them. The list also keeps each photo's source link. The image comes from Pixabay, or is generated if we can't find one, and Modal embeds it when the basic is loaded. Nothing calls an LLM at load time.
+## How Birdie & Claire pieces stay ahead
 
----
+Basics exist to complete an outfit, not to compete with the store. Two rules keep them in their place:
 
-## Loading
-
-Basics load through **their own task, not the Shopify sync**, since they only change when the list changes. Each basic has a fixed `id` in the list, and the task upserts on it, so rerunning it doesn't add duplicates. Images are **copied to our bucket, not hotlinked**, so they can't disappear. We save them as transparent PNGs, cutting out the background where a photo has one, because the canvas removes white backgrounds and would erase a white tee.
-
-```mermaid
-flowchart LR
-  list["basics list<br/>slot, tags"] --> photo["find photo on Pixabay<br/>or generate one"]
-  photo --> bucket["copy to our bucket"]
-  bucket --> embed["embed (Modal)"]
-  embed --> load["load into products"]
-```
-
-### Where the images live
-
-Basics images live in the `basics-images` bucket on the prod Supabase project, not in `profile-pictures`, which holds user uploads. The bucket is public, so the embedder and the browser read objects at `https://zrjwxlrjnnohojbassya.supabase.co/storage/v1/object/public/basics-images/<key>`.
-
-Each basic has two objects under `basics/`, named by the basic's `id`:
-
-| Key | What it is |
-| --- | --- |
-| `basics/<id>.png` | The transparent PNG. `product_images.url` points here, and the canvas draws it. |
-| `basics/<id>-embed.jpg` | The same image flattened onto white. Only the embedder reads it, because it drops transparency and would see black where the PNG is clear. |
-
-The 35 basics make 70 objects. To load into this bucket from a machine with the prod S3 credentials, pass `-bucket basics-images -public-url <that URL>` to `cmd/basics`. The public URL is its own flag because Supabase serves public objects from a different host than the S3 endpoint, so it can't be derived from the bucket name.
-
-### Schema changes
-
-A basic is a product with no Shopify ID or handle, and `is_basic` marks it:
-
-```sql
-ALTER TABLE products ALTER COLUMN shopify_id DROP NOT NULL;
-ALTER TABLE products ALTER COLUMN handle DROP NOT NULL;
-ALTER TABLE products ADD COLUMN is_basic BOOLEAN GENERATED ALWAYS AS (shopify_id IS NULL) STORED;
-ALTER TABLE product_images ALTER COLUMN shopify_id DROP NOT NULL;
-```
-
-`models.Product` changes `ShopifyID` and `Handle` to pointers, and the API returns them as nullable, so a basic's missing values don't break scanning or the frontend.
-
----
-
-## How B&C pieces get priority
-
-- **A small ranking penalty.** In `FindSimilar`, a basic's score gets a small penalty, so a basic only wins its slot when it's a clearly better match than every B&C piece.
-- **At least one B&C piece per outfit.** If every slot's top pick is a basic, swap one for the best B&C option.
-
----
+- A basic gets a small ranking penalty, so it only wins a slot when it's clearly a better match than every store piece.
+- Every outfit includes at least one store piece whenever the store has one that fits. If the best match in every slot is a basic, the recommender swaps one slot for its best store option.
 
 ## Sources
 

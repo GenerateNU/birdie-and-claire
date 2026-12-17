@@ -9,8 +9,13 @@ docs from the handler types.
 cmd/
   main.go            the server
   migrate/           applies the embedded migrations
+  basics/            loads data/basics.json (generic staples) into products
+  sync/              runs the Shopify catalog sync once
+  deleteuser/        deletes a user's Supabase accounts and app data by email
   openapi/           writes the tracked openapi.yaml
   tasks/             the mise task runner
+data/
+  basics.json        the basics list the basics command loads
 internal/
   config/            one file per concern, the only place that reads the environment
   database/          connection, pool settings, embedded migrations
@@ -21,9 +26,16 @@ internal/
     app.go           builds the Fiber app and wires the layers
     middlewares/     recovery and request logging
     routers/         path to controller, one file per resource
+  auth/              verifies Supabase access tokens
+  llm/               every language model call (Genkit, any OpenAI-compatible gateway)
+  embedder/          the client for the FashionCLIP service on Modal
+  shopify/           reads the store's catalog through the Admin API
+  storage/           S3-compatible object storage
+  log/               request-scoped logging
   models/            entities and request/response types
   errs/              sentinel errors and the mapping to HTTP
   types/             wiring structs passed into routers
+  utils/             shared helpers such as pagination
   tests/             all tests, one package
 ```
 
